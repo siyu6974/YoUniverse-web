@@ -3,6 +3,7 @@ import { makeCatalog, nearestStar, pickStar } from '../src/catalog';
 import { decodeCulture, encodeCulture, forLink, polylinesOf, sanitizeCulture, segmentsOf, type SkyCulture } from '../src/culture';
 import { apparentMagnitude, cameraBasis, limitingMagnitude, splitHiLo, yawPitchOf } from '../src/math';
 import { anchorWeights } from '../src/renderer';
+import { dialogFrame, enterSubmits } from '../src/dialog';
 
 function tinyCatalog(stars: [number, number, number, number][]) {
   const buf = new ArrayBuffer(stars.length * 20), dv = new DataView(buf), meta = new Uint32Array(stars.length * 2);
@@ -283,5 +284,23 @@ describe('pictures when the clock moves', () => {
     const runaway = together.map((p, i) => (i === 4 ? [p[0], p[1] + 0.2, p[2]] : p) as [number, number, number]);
     expect(heldPins(then, runaway)).toEqual([0, 1, 2, 3]);
     expect(heldPins(then, then)).toEqual([0, 1, 2, 3, 4]);
+  });
+});
+
+describe('dialogs and the on-screen keyboard', () => {
+  it('keeps the dialog inside what the keyboard leaves visible', () => {
+    // A phone 844 tall whose keyboard leaves the top 480 visible: the dialog must end at 480, not at 844.
+    expect(dialogFrame(844, 0, 480)).toEqual({ top: 0, height: 480 });
+    // The browser may also slide the page up under the keyboard.
+    expect(dialogFrame(844, 120, 480)).toEqual({ top: 120, height: 480 });
+    // No keyboard: the whole screen.
+    expect(dialogFrame(844, 0, 844)).toEqual({ top: 0, height: 844 });
+  });
+  it('lets Enter in a one-line field press the main button, but not in a story box', () => {
+    expect(enterSubmits('INPUT', 'text')).toBe(true);
+    expect(enterSubmits('INPUT', 'url')).toBe(true);
+    expect(enterSubmits('TEXTAREA', 'textarea')).toBe(false);
+    expect(enterSubmits('INPUT', 'range')).toBe(false);
+    expect(enterSubmits('BUTTON', 'submit')).toBe(false);
   });
 });
