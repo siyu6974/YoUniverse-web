@@ -155,6 +155,8 @@ const DEEP_IDS = 1_000_000;
 /** Null until its index has arrived, and for good when the site was built without it. */
 let deep: DeepSky | null = null;
 let deepReady: Promise<unknown> = Promise.resolve(), deepSettled = false;
+/** Stars of the culture on show that could not be loaded so far. */
+let lacking: number[] = [];
 const deepSeen = { pos: null as Vec3 | null, at: 0, loaded: null as Vec3 | null, loadedAt: 0 };
 const isStar = (id: number) => cat.indexOfId.has(id) || (deep ? deep.knows(id) : id >= DEEP_IDS && id < 2 ** 25);
 
@@ -162,6 +164,9 @@ function openDeepSky() {
   deepReady = DeepSky.load(cat, 'data/deep/', (ranges) => {
     for (const [from, to] of ranges) renderer.updateStars(cat, from, to);
     hoverView = null; // what is under the mouse may be another star now
+    if (hoverStar >= cat.base) hoverStar = -1;
+    // Stars the culture on show was waiting for may be among them.
+    if (active && lacking.length && !draw.on && !place.on && lacking.every((s) => starIdx(s) >= 0)) { lacking = []; activate(active.id, true); }
   }).then((d) => { deep = d; if (clock.years) d.setYears(clock.years); }).catch((err) => console.info('No deep sky:', err)).finally(() => { deepSettled = true; });
 }
 
@@ -247,18 +252,21 @@ function segmentBuffer(segs: [number, number][]): Float32Array {
 }
 
 let activation = 0;
-async function activate(id: string | null, quiet = false) {
+/** Shows a culture, or none. False when another was picked before this one was ready. */
+async function activate(id: string | null, quiet = false): Promise<boolean> {
   closeSearch(); // its results point at figures of the culture being replaced
   if (draw.on) setDraw(false); // a draft belongs to the culture and figure it was started in
   const turn = ++activation;
   const c = id ? await getCulture(id) : null;
-  const far = c ? c.constellations.flatMap((k) => k.lines.flat()).filter((s) => s >= DEEP_IDS) : [];
+  const far = c ? c.constellations.flatMap((k) => [...k.lines.flat(), ...(k.artwork?.anchors.map((a) => a.star) ?? [])]).filter((s) => s >= DEEP_IDS) : [];
   if (far.length) {
     await deepReady;
-    await deep?.hold('next', far);
-    if (far.some((s) => starIdx(s) < 0)) toast('Some stars of this sky culture could not be loaded.');
+    if (turn === activation) await deep?.hold('next', far);
   }
-  if (turn !== activation) return; // another culture was picked meanwhile
+  if (turn !== activation) return false; // another culture was picked meanwhile
+  if (draw.on) setDraw(false);
+  lacking = far.filter((s) => starIdx(s) < 0);
+  if (lacking.length) toast('Some stars of this sky culture could not be loaded.');
   deep?.hold('culture', far); deep?.hold('next', []);
   active = c;
   selectedFigure = null;
@@ -298,6 +306,7 @@ async function activate(id: string | null, quiet = false) {
   renderer.updateLineSet(hiSet, new Float32Array(0));
   updateChip();
   if (!$('drawer').hidden) renderDrawer();
+  return true;
 }
 
 const distanceToVantage = (c: SkyCulture) => len(sub(c.vantage.pos, cam.pos));
@@ -670,7 +679,7 @@ function startDraw() {
     h('label', {}, 'Name of your sky culture'), name,
     h('label', {}, 'Author'), author,
     mine.length > 0 && h('p', { class: 'muted' }, 'Or keep drawing in one of yours:'),
-    ...mine.map((c) => h('button', { class: 'item', onclick: async () => { closeModal(); await activate(c.id); setDraw(true); } }, c.name, badge('mine'))),
+    ...mine.map((c) => h('button', { class: 'item', onclick: async () => { closeModal(); if (await activate(c.id)) setDraw(true); } }, c.name, badge('mine'))),
     h('div', { class: 'row' },
       h('button', { onclick: closeModal }, 'Cancel'),
       h('button', { class: 'primary', onclick: async () => {
@@ -683,8 +692,7 @@ function startDraw() {
         await saveLocalCulture(c);
         rebuildPlaces();
         closeModal();
-        await activate(c.id);
-        setDraw(true);
+        if (await activate(c.id)) setDraw(true);
       } }, 'Start drawing')),
   );
 }
@@ -717,6 +725,7 @@ async function figuresChanged(message: string) {
 }
 
 function editFigure(k: Constellation) {
+  if (k.lines.flat().some((s) => starIdx(s) < 0)) return toast('Some of this figure\'s stars are not loaded, so its lines cannot be changed right now. Check your connection.', 5000);
   const fig = figures.find((f) => f.c === k);
   hideCard();
   highlight(null); // the draft is the only copy on show

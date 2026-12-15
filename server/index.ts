@@ -4,6 +4,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { sanitizeCulture, type SkyCulture } from '../src/culture';
 import { artGeneratorReady, generateArt, validArtRequest, type ArtRequest } from './art';
@@ -105,7 +106,7 @@ export function createApp(opts: AppOptions): Server {
         'content-type': MIME[extname(path).toLowerCase()] ?? 'application/octet-stream', 'content-length': to - from + 1,
         'content-range': `bytes ${from}-${to}/${size}`, 'cache-control': cache, 'x-content-type-options': 'nosniff',
       });
-      createReadStream(path, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
+      pipeline(createReadStream(path, { start: from, end: to }), res, () => {}); // closes the file when the visitor leaves midway
       return;
     }
     res.writeHead(200, {
@@ -178,6 +179,7 @@ export function createApp(opts: AppOptions): Server {
     const root = resolve(opts.staticDir);
     let file = resolve(root, '.' + (path.endsWith('/') ? path + 'index.html' : path));
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); res.end(); return; }
+    if (path.startsWith('/data/') && !existsSync(file)) { res.writeHead(404); res.end(); return; }
     if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
     sendFile(res, file, file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache', req.headers.range);
   });

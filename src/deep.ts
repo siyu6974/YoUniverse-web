@@ -162,7 +162,10 @@ export class DeepSky {
     this.wanted = new Set();
     for (const f of found) { room -= Math.ceil(f.n / PAGE); if (room < 0) break; this.wanted.add(f.key); }
     // What is on its way but no longer wanted is called off.
-    for (const job of new Set(this.loading.values())) if (!job.keys.some((k) => this.wanted.has(k) || this.isHeld(k))) job.abort.abort();
+    for (const job of new Set(this.loading.values())) if (!job.keys.some((k) => this.wanted.has(k) || this.isHeld(k))) {
+      job.abort.abort();
+      for (const k of job.keys) this.loading.delete(k); // so they can be asked for again at once
+    }
     this.fetchMissing();
   }
 
@@ -194,7 +197,7 @@ export class DeepSky {
           const bytes = await this.read(b.file, from, to, abort.signal);
           this.store(keys, (k) => bytes.slice(b.before[k % 0x100000] * RECORD - from, b.before[(k % 0x100000) + 1] * RECORD - from));
         } catch { /* stays missing; asked for again the next time the visitor moves */ }
-        finally { this.next(); for (const k of keys) this.loading.delete(k); }
+        finally { this.next(); for (const k of keys) if (this.loading.get(k)?.abort === abort) this.loading.delete(k); }
       })();
       const job = { done, abort, keys };
       for (const k of keys) this.loading.set(k, job);

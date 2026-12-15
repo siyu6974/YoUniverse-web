@@ -86,6 +86,20 @@ describe('deep sky', () => {
     starPos(cat, i).forEach((v, k) => expect(v).toBeCloseTo(home[k], 3));
   });
 
+  it('gets a star that is asked for just after its load was called off', async () => {
+    const { cat } = sky(40000);
+    const slow = (f: string, from: number, to: number, signal: AbortSignal) => new Promise<Uint8Array>((ok, no) => {
+      const t = setTimeout(() => ok(packed.files[f].slice(from, to)), 20);
+      signal.addEventListener('abort', () => { clearTimeout(t); setTimeout(() => no(new Error('aborted')), 20); });
+    });
+    const deep = new DeepSky(cat, packed.index, packed.counts, slow, () => {});
+    deep.see([-300, 0, 0]); deep.see([300, 0, 0]);
+    // Stars all over the faint band: some were on their way to the first place.
+    const ids = Array.from({ length: 30 }, (_, i) => 1_000_000 + 500 + i * 100);
+    await deep.hold('culture', ids);
+    expect(ids.filter((i) => deep.indexOf(i) < 0)).toEqual([]);
+  });
+
   it('asks again for what failed, and never answers for stars it does not have', async () => {
     const base = sky(40000); let fail = true;
     const deep = new DeepSky(base.cat, packed.index, packed.counts, async (f, a, z) => { if (fail) throw new Error('offline'); return packed.files[f].slice(a, z); }, () => {});
