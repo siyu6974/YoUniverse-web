@@ -31,6 +31,8 @@ const SCENES = {
   'earth-pleiades': (page) => scene(page, { pos: [0, 0, 0], look: 17702, fov: 12, culture: null }),
   // Chinese figures: several hundred names in one sky.
   'earth-chinese': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'chinese' }),
+  // Where the catalogue runs out (needs the deep sky files to show its percentage rather than the base catalogue's).
+  'edge': (page) => scene(page, { pos: [0, 2500, 2200], look: 26311, fov: 70, culture: null }),
   // Two of the Earth cultures that bring their own illustrations. The Boorong sky is the same view as earth-orion with south up.
   'earth-boorong': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 90, culture: 'boorong' }),
   'earth-romanian': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 90, culture: 'romanian' }),

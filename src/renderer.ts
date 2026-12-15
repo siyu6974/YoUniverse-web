@@ -257,11 +257,12 @@ export class Renderer {
     gl.bindVertexArray(null);
   }
 
-  /** Sends the star data again after the stars were moved in time. */
-  updateStars(cat: Catalog) {
+  /** Sends slots of star data again, after stars were loaded, dropped or moved in time. */
+  updateStars(cat: Catalog, from = 0, to = cat.count) {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.starBuffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, cat.buffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, from * STAR_STRIDE, new Uint8Array(cat.buffer, from * STAR_STRIDE, (to - from) * STAR_STRIDE));
+    this.starCount = cat.count;
   }
 
   /** Uploads the whole catalogue. Nothing per-star is sent again unless the clock is moved. */

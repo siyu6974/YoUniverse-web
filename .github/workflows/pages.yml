@@ -19,6 +19,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The deep sky files live on a branch of their own. Without them the site still works, with the base catalogue only.
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: deep-sky-data
+          path: public/data/deep
+      - run: rm -rf public/data/deep/.git
       - run: npm ci
       - run: npm test
       - run: npm run build

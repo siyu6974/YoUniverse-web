@@ -2,8 +2,15 @@ import { apparentMagnitude, type Vec3 } from './math';
 
 export const STAR_STRIDE = 20;
 
+/** Unused slots hold a star too faint to be drawn or picked, and too far away for anyone to stand next to. */
+export const EMPTY_MAG = 99;
+export function clearSlot(f32: Float32Array, i: number) { f32.fill(1e8, i * 5, i * 5 + 3); f32[i * 5 + 3] = EMPTY_MAG; }
+
 export interface Catalog {
+  /** Slots to draw and search: the base stars, then whatever the deep sky has loaded. */
   count: number;
+  /** The base catalogue's own stars, always the first slots. */
+  base: number;
   /** Raw interleaved buffer uploaded to the GPU as is. */
   buffer: ArrayBuffer;
   /** x, y, z, absMag, packedColour per star (5 floats per star view over the same buffer). */
@@ -31,8 +38,8 @@ export async function readWithProgress(res: Response, onBytes: (n: number) => vo
   return out.buffer;
 }
 
-/** `onProgress` gets the share of the catalogue downloaded so far, from 0 to 1. */
-export async function loadCatalog(base = 'data/', onProgress: (share: number) => void = () => {}): Promise<Catalog> {
+/** `onProgress` gets the share of the catalogue downloaded so far, from 0 to 1. `room` is how many slots to keep free for the deep sky. */
+export async function loadCatalog(base = 'data/', onProgress: (share: number) => void = () => {}, room = 0): Promise<Catalog> {
   // All three requests start together. The small names file is read first because it says how many stars
   // there are, and so how many bytes to expect from the other two.
   const pending = ['names.json', 'stars.bin', 'meta.bin'].map((f) => fetch(base + f));
@@ -44,20 +51,25 @@ export async function loadCatalog(base = 'data/', onProgress: (share: number) =>
   let got = 0;
   const count = (n: number) => { got += n; onProgress(Math.min(1, got / total)); };
   const [starsBuf, metaBuf] = await Promise.all([pending[1], pending[2]].map(async (p) => readWithProgress(await p, count)));
-  return makeCatalog(starsBuf, metaBuf, names.names);
+  return makeCatalog(starsBuf, metaBuf, names.names, room);
 }
 
-export function makeCatalog(buffer: ArrayBuffer, metaBuf: ArrayBuffer, names: Record<number, [string, string, string]>): Catalog {
-  const count = buffer.byteLength / STAR_STRIDE;
+export function makeCatalog(stars: ArrayBuffer, metaBuf: ArrayBuffer, names: Record<number, [string, string, string]>, room = 0): Catalog {
+  const base = stars.byteLength / STAR_STRIDE, buffer = room ? new ArrayBuffer((base + room) * STAR_STRIDE) : stars;
+  const f32 = new Float32Array(buffer);
+  if (room) {
+    f32.set(new Float32Array(stars));
+    for (let i = base; i < base + room; i++) clearSlot(f32, i);
+  }
   const meta = new Uint32Array(metaBuf);
-  const ids = new Uint32Array(count), hips = new Uint32Array(count);
+  const ids = new Uint32Array(base + room), hips = new Uint32Array(base);
   const indexOfId = new Map<number, number>();
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < base; i++) {
     ids[i] = meta[i * 2];
     hips[i] = meta[i * 2 + 1];
     indexOfId.set(ids[i], i);
   }
-  return { count, buffer, f32: new Float32Array(buffer), ids, hips, names, indexOfId };
+  return { count: base, base, buffer, f32, ids, hips, names, indexOfId };
 }
 
 export function starPos(cat: Catalog, i: number): Vec3 {
@@ -83,21 +95,24 @@ export function starName(cat: Catalog, i: number): string {
   if (n?.[0]) return n[0];
   if (n?.[1]) return designation(n[1]);
   if (cat.hips[i]) return `HIP ${cat.hips[i]}`;
-  return `HYG ${cat.ids[i]}`;
+  return i < cat.base ? `HYG ${cat.ids[i]}` : `Unnamed star ${cat.ids[i]}`;
 }
 
 export interface PickResult { index: number; angle: number; mag: number; }
+
+/** Stretches of slots to search, as [from, to) pairs. Left out, the base catalogue is searched. */
+export type Ranges = Iterable<readonly [number, number]>;
 
 /**
  * Finds the star nearest to a view ray. Runs only on click or hover, never per frame for rendering.
  * `ray` is a unit vector in world space, `maxAngle` the search radius in radians.
  */
-export function pickStar(cat: Catalog, obs: Vec3, ray: Vec3, maxAngle: number, limitMag: number): PickResult | null {
-  const f = cat.f32, n = cat.count;
+export function pickStar(cat: Catalog, obs: Vec3, ray: Vec3, maxAngle: number, limitMag: number, ranges: Ranges = [[0, cat.base]]): PickResult | null {
+  const f = cat.f32;
   const cosMax = Math.cos(maxAngle), cos2 = cosMax * cosMax;
   const ox = obs[0], oy = obs[1], oz = obs[2], rx = ray[0], ry = ray[1], rz = ray[2];
   let best: PickResult | null = null, bestScore = Infinity;
-  for (let i = 0, o = 0; i < n; i++, o += 5) {
+  for (const [from, to] of ranges) for (let i = from, o = from * 5; i < to; i++, o += 5) {
     const x = f[o] - ox, y = f[o + 1] - oy, z = f[o + 2] - oz;
     const d = x * rx + y * ry + z * rz;
     if (d <= 0) continue;
@@ -115,13 +130,13 @@ export function pickStar(cat: Catalog, obs: Vec3, ray: Vec3, maxAngle: number, l
 }
 
 /** Nearest star to a position (used for the location readout). */
-export function nearestStar(cat: Catalog, p: Vec3): { index: number; dist: number } {
-  const f = cat.f32, n = cat.count;
+export function nearestStar(cat: Catalog, p: Vec3, ranges: Ranges = [[0, cat.base]]): { index: number; dist: number } {
+  const f = cat.f32;
   let bi = 0, bd = Infinity;
-  for (let i = 0, o = 0; i < n; i++, o += 5) {
+  for (const [from, to] of ranges) for (let i = from, o = from * 5; i < to; i++, o += 5) {
     const x = f[o] - p[0], y = f[o + 1] - p[1], z = f[o + 2] - p[2];
     const d2 = x * x + y * y + z * z;
-    if (d2 < bd) { bd = d2; bi = i; }
+    if (d2 < bd && f[o + 3] < EMPTY_MAG) { bd = d2; bi = i; }
   }
   return { index: bi, dist: Math.sqrt(bd) };
 }
