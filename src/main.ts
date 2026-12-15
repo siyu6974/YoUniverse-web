@@ -38,7 +38,8 @@ function modal(...kids: Child[]) {
   const box = $('modal-box');
   box.replaceChildren(...(kids.filter(Boolean) as (Node | string)[]));
   $('modal').hidden = false;
-  box.querySelector<HTMLElement>('input, textarea, button.primary')?.focus();
+  box.querySelector<HTMLElement>('input, textarea, button.primary')?.focus({ preventScroll: true });
+  box.scrollTop = 0;
 }
 const closeModal = () => ($('modal').hidden = true);
 
@@ -1183,22 +1184,30 @@ function bootFailed(title: string, note: string, retry = false) {
   $('loading-note').textContent = note; $('loading-note').hidden = false;
   $('loading-retry').hidden = !retry;
   $('loading-retry').onclick = () => location.reload();
+  $('loading').setAttribute('role', 'alert');
+  if (retry) $('loading-retry').focus();
 }
 
 async function boot() {
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   try {
     renderer = new Renderer($<HTMLCanvasElement>('gl'));
-  } catch {
-    return bootFailed('Your browser cannot draw this sky', 'YoUniverse needs WebGL2, which this browser does not have or has switched off. A current Chrome, Firefox, Safari or Edge will work.');
+  } catch (err) {
+    console.error(err);
+    return document.createElement('canvas').getContext('webgl2')
+      ? bootFailed('The sky could not be drawn', 'Something went wrong while setting up the picture on this device. Reloading may help.', true)
+      : bootFailed('Your browser cannot draw this sky', 'YoUniverse needs WebGL2, which this browser does not have or has switched off. A current Chrome, Firefox, Safari or Edge will work.');
   }
   try {
-    cat = await loadCatalog('data/', (share) => ($('loading-fill').style.width = `${Math.round(share * 100)}%`));
-  } catch {
+    cat = await loadCatalog('data/', (share) => {
+      const pct = Math.round(share * 100);
+      $('loading-fill').style.width = `${pct}%`;
+      $('loading-bar').setAttribute('aria-valuenow', String(pct));
+    });
+  } catch (err) {
+    console.error(err);
     return bootFailed('The stars could not be loaded', 'Check your connection and try again.', true);
   }
-  $('loading').hidden = true;
-  document.body.classList.remove('loading');
   renderer.setCatalog(cat);
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
@@ -1216,6 +1225,8 @@ async function boot() {
   await loadServerRegistry();
   setInterval(loadServerRegistry, 60_000);
   bindInput();
+  $('loading').hidden = true;
+  document.body.classList.remove('loading');
   requestAnimationFrame(step);
   if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)))); } , scene: devScene } });
 
@@ -1232,4 +1243,7 @@ async function boot() {
   }
 }
 
-boot();
+boot().catch((err) => {
+  console.error(err);
+  if (document.body.classList.contains('loading')) bootFailed('Something went wrong', 'The sky could not be started. Reloading may help.', true);
+});
