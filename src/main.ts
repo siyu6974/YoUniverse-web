@@ -1,3 +1,4 @@
+import { hoverChanged } from './pick';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
   decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
@@ -73,6 +74,7 @@ let speedIdx = 1;
 let selectedStar = -1;
 let selectedFigure: Figure | null = null;
 let hoverStar = -1;
+let hoverView: number[] | null = null;
 let places: Place[] = [];
 /** True when the page is served by the YoUniverse server, which stores published cultures and their artwork. */
 let serverOn = false;
@@ -1237,8 +1239,10 @@ function step(now: number) {
   }
   if (pointer.inside && pointer.type === 'mouse' && now - hoverAt > 60 && !overlay.classList.contains('dragging')) {
     hoverAt = now;
-    hoverStar = pickStar(cat, cam.pos, rayAt(pointer.x, pointer.y), pxToRad(12), limitingMagnitude(cam.fov) + 0.8)?.index ?? -1;
-  } else if (!pointer.inside || pointer.type !== 'mouse') hoverStar = -1;
+    const view = [pointer.x, pointer.y, cam.pos[0], cam.pos[1], cam.pos[2], cam.yaw, cam.pitch, cam.fov, cssW, cssH];
+    if (hoverChanged(hoverView, view)) hoverStar = pickStar(cat, cam.pos, rayAt(pointer.x, pointer.y), pxToRad(12), limitingMagnitude(cam.fov) + 0.8)?.index ?? -1;
+    hoverView = view;
+  } else if (!pointer.inside || pointer.type !== 'mouse') { hoverStar = -1; hoverView = null; }
   requestAnimationFrame(step);
 }
 

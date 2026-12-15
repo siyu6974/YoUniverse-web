@@ -241,3 +241,17 @@ describe('star search', () => {
     expect(found('zzz')).toEqual([]);
   });
 });
+
+describe('hover picking', () => {
+  it('looks again only when the pointer or the view has moved', async () => {
+    const { hoverChanged } = await import('../src/pick');
+    const view = [200, 300, 0, 0, 0, 1.2, 0.2, 60, 1440, 900];
+    expect(hoverChanged(null, view)).toBe(true);
+    expect(hoverChanged([...view], [...view])).toBe(false);
+    for (let i = 0; i < view.length; i++) {
+      const moved = [...view];
+      moved[i] += 0.001;
+      expect(hoverChanged(view, moved)).toBe(true);
+    }
+  });
+});
