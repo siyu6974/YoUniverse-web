@@ -1550,8 +1550,7 @@ function drawOverlay(now: number, odpr: number) {
 
 // ---------- boot ----------
 /** Development only, used by scripts/shots.mjs and `?scene=`: jump straight to a fixed view with no flight animation. */
-async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null; years?: number; style?: number }) {
-  if (s.style !== undefined) renderer.look = s.style;
+async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null; years?: number }) {
   warp = null; hideCard(); closeModal();
   cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60;
   if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
@@ -1573,8 +1572,6 @@ async function boot() {
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   try {
     renderer = new Renderer($<HTMLCanvasElement>('gl'));
-    // Prototype switch while the look of bright and near stars is being chosen: ?look=glow or ?look=flare.
-    renderer.look = ({ glow: 1, flare: 2 } as Record<string, number>)[new URLSearchParams(location.search).get('look') ?? ''] ?? 0;
   } catch (err) {
     console.error(err);
     return document.createElement('canvas').getContext('webgl2')
