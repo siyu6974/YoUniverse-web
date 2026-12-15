@@ -6,6 +6,7 @@
  * a time, and drawn again once the visitor has moved enough to notice. Each frame only looks the glow up in that cube.
  */
 import type { Vec3 } from './math';
+import { program } from './renderer';
 
 const D = Math.PI / 180;
 const dir = (ra: number, dec: number): Vec3 => [Math.cos(dec * D) * Math.cos(ra * D), Math.cos(dec * D) * Math.sin(ra * D), Math.sin(dec * D)];
@@ -25,7 +26,8 @@ const BLEND = 400;
 /** How far a visitor at `pos` may move, in light-years, before the glow is drawn again. Nothing changes while only the picture shows. */
 export function stale(drawn: Vec3, pos: Vec3): boolean {
   const moved = Math.hypot(pos[0] - drawn[0], pos[1] - drawn[1], pos[2] - drawn[2]);
-  return moved > 10 && Math.max(Math.hypot(...drawn), Math.hypot(...pos)) > FADE[0];
+  const out = Math.max(Math.hypot(...drawn), Math.hypot(...pos));
+  return out > FADE[0] && moved > Math.max(10, out / 100);
 }
 
 const VS = `#version 300 es
@@ -45,7 +47,7 @@ uniform mat3 uFace, uGal;
 uniform vec3 uPos;
 uniform sampler2D uPicture;
 out vec4 o;
-const vec3 CENTRE = vec3(26.7, 0.0, -0.07);
+const vec3 CENTRE = vec3(26.7, 0.0, -0.07), BOX = vec3(50.0, 50.0, 7.0);
 ${HASH}
 float noise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -66,9 +68,13 @@ float dust(vec3 q) {
 }
 vec3 model(vec3 p, vec3 d) {
   vec3 sum = vec3(0.0), through = vec3(1.0);
-  float t = 0.1;
-  for (int i = 0; i < 44; i++) {
-    float dt = max(0.12, t * 0.12);
+  // Only the stretch inside a box around the galaxy counts. Steps grow with distance from the visitor, and are even from far outside.
+  vec3 a = (CENTRE - BOX - p) / d, b = (CENTRE + BOX - p) / d, lo = min(a, b), hi = max(a, b);
+  float from = max(0.1, max(lo.x, max(lo.y, lo.z))), span = min(hi.x, min(hi.y, hi.z)) - from;
+  if (span <= 0.0) return sum;
+  float k = log(1.0 + span / (from + 0.9)), t = from;
+  for (int i = 1; i <= 44; i++) {
+    float dt = from + span * (exp(k * float(i) / 44.0) - 1.0) / (exp(k) - 1.0) - t;
     vec3 q = p + d * (t + dt * 0.5);
     through *= exp(-dust(q) * dt * vec3(0.55, 0.75, 1.0));
     sum += through * light(q) * dt;
@@ -148,20 +154,12 @@ export class MilkyWay {
       this.strip = 0;
       this.ready = true;
     };
+    img.onerror = () => console.error(`The glow of the Milky Way is missing: ${src}`);
     img.src = src;
   }
 
   private program(fs: string): Program {
-    const gl = this.gl, prog = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
-      gl.attachShader(prog, s);
-    }
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'program');
+    const gl = this.gl, prog = program(gl, VS, fs);
     const known = new Map<string, WebGLUniformLocation | null>();
     return { prog, at: (n) => { if (!known.has(n)) known.set(n, gl.getUniformLocation(prog, n)); return known.get(n)!; } };
   }

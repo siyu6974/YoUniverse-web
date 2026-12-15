@@ -40,7 +40,7 @@ function main([src, out]) {
     const c = bp && rp ? Math.max(-.3, Math.min(3.5, -2.5 * Math.log10(bp / rp) + .59)) - .82 : 0;
     light[0][px] = g * 10 ** (.16 * c); light[1][px] = g; light[2][px] = g * 10 ** (-.24 * c); rows++;
   }
-  console.log(`${rows} of ${N} patches`);
+  if (rows !== N) { console.error(`Only ${rows} of ${N} patches are there. Run fetch-gaia-light.mjs again.`); process.exit(1); }
 
   const sky = [0, 1, 2].map(() => new Float64Array(w * h)), SUB = 3;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let s = 0; s < SUB * SUB; s++) {

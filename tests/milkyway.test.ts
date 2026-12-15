@@ -18,6 +18,8 @@ describe('the glow of the Milky Way', () => {
     expect(stale([0, 0, 0], [0, 0, 500])).toBe(true);
     expect(stale([0, 0, 500], [0, 0, 505])).toBe(false);
     expect(stale([0, 0, 500], [0, 0, 100])).toBe(true);
+    expect(stale([0, 0, 30000], [0, 0, 30100])).toBe(false);
+    expect(stale([0, 0, 30000], [0, 0, 30400])).toBe(true);
   });
 
   it('finds the patch of sky a star is in, as Gaia numbers them', () => {

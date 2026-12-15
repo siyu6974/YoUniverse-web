@@ -34,7 +34,7 @@ async function worker() {
       console.log(`${a}-${b} ok ${((Date.now() - t0) / 1000).toFixed(0)} s, ${queue.length} left`);
     } catch (e) {
       console.log(`${a}-${b} ${e.message}`);
-      if (tries >= 1 && b > a) { const mid = (a + b) >> 1; queue.push({ a, b: mid, tries: 0 }, { a: mid + 1, b, tries: 0 }); }
+      if (tries >= 1 && b > a && /execution time|rows of/i.test(e.message)) { const mid = (a + b) >> 1; queue.push({ a, b: mid, tries: 0 }, { a: mid + 1, b, tries: 0 }); }
       else if (tries > 6) { console.log(`GAVE UP ${a}-${b}`); process.exitCode = 1; }
       else { await new Promise((r) => setTimeout(r, 10_000 * (tries + 1))); queue.push({ a, b, tries: tries + 1 }); }
     }
