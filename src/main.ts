@@ -2,7 +2,7 @@ import { hoverChanged } from './pick';
 import { dialogFrame, enterSubmits } from './dialog';
 import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { DeepSky } from './deep';
-import { baseCoverage, coverage } from './edge';
+import { BASE, DEEP, shareAt, THIN } from './edge';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
   decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
@@ -186,8 +186,8 @@ function lookDeep(now: number) {
 let nearEdge = false;
 function tellEdge(sun: number) {
   if (!deepSettled) return;
-  const share = deep ? coverage(sun, deep.bands) : baseCoverage(sun), pct = Math.round(share * 100), on = share < 0.9;
-  const text = pct < 1 ? 'Past the edge of the star map' : `Edge of the star map · about ${pct}% of visible stars known`;
+  const share = shareAt(deep ? DEEP : BASE, sun), pct = Math.round(share * 100), on = share < THIN;
+  const text = sun > 20000 ? 'Past the edge of the star map' : `Edge of the star map · about ${pct}% of visible stars known`;
   $('edge').hidden = !on;
   document.body.classList.toggle('edge', on);
   if (on && $('edge').textContent !== text) $('edge').textContent = text;

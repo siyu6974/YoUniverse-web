@@ -18,7 +18,7 @@ const COLS = [int('ra*10000', 'ra'), int('dec*10000', 'de'), int('parallax*1000'
 const brighter = (m) => `parallax < 100*POWER(10,(${m}-phot_g_mean_mag)/5)`;
 const SETS = {
   near: { where: `parallax>1 AND parallax_over_error>5 AND ${brighter(6)}`, step: 1024 },
-  far: { where: `parallax BETWEEN 0.3333 AND 1 AND parallax_over_error>5 AND ${brighter(0)}`, step: 1024 },
+  far: { where: `parallax BETWEEN 0.3333 AND 1 AND parallax_over_error>5 AND ${brighter(0)}`, step: 2048 },
 };
 
 const have = readdirSync(out).map((f) => f.match(/^(\w+)-(\d+)-(\d+)\.vot\.gz$/)).filter(Boolean).map((m) => ({ set: m[1], a: +m[2], b: +m[3] }));

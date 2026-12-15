@@ -59,7 +59,7 @@ export const readPart = (base: string): ReadPart => async (file, from, to, signa
 };
 
 export class DeepSky {
-  readonly bands: Band[];
+  private bands: Band[];
   private tiles = new Map<number, Tile>();
   private free: number[] = [];
   private wanted: Set<number> = new Set();
