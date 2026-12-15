@@ -6,8 +6,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sanitizeCulture, type SkyCulture } from '../src/culture';
+import { artGeneratorReady, generateArt, validArtRequest, type ArtRequest } from './art';
 
-const MAX_BODY = 3_000_000, MAX_ART = 600_000, MAX_CULTURES = 20_000, WRITES_PER_HOUR = 30;
+const MAX_BODY = 3_000_000, MAX_ART = 600_000, MAX_CULTURES = 20_000, WRITES_PER_HOUR = 30, DRAWINGS_PER_HOUR = 40;
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.bin': 'application/octet-stream', '.webp': 'image/webp', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg',
@@ -16,7 +17,16 @@ const MIME: Record<string, string> = {
 
 interface Stored { culture: SkyCulture; tokenHash: string; updated: string; }
 
-export function createApp(opts: { dataDir: string; staticDir?: string }): Server {
+export interface AppOptions {
+  dataDir: string;
+  staticDir?: string;
+  /** Draws line art for a figure. Defaults to asking Claude when an API key is in the environment; tests pass their own. */
+  drawArt?: (req: ArtRequest) => Promise<string>;
+}
+
+export function createApp(opts: AppOptions): Server {
+  const drawArt = opts.drawArt ?? (artGeneratorReady() ? generateArt : undefined);
+  const drawings = new Map<string, number[]>();
   const cultureDir = join(opts.dataDir, 'cultures'), artDir = join(opts.dataDir, 'art');
   mkdirSync(cultureDir, { recursive: true });
   mkdirSync(artDir, { recursive: true });
@@ -97,6 +107,20 @@ export function createApp(opts: { dataDir: string; staticDir?: string }): Server
       return json(res, 200, [...index.values()].map(({ culture: c }) => ({
         id: c.id, name: c.name, author: c.author, origin: c.origin, vantage: c.vantage, count: c.constellations.length, file: `api/cultures/${c.id}`,
       })));
+    }
+    if (path === '/api/features' && req.method === 'GET') return json(res, 200, { art: !!drawArt });
+    if (path === '/api/art/generate') {
+      if (req.method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+      if (!drawArt) return json(res, 503, { error: 'This server has no artwork generator.' });
+      const ip = req.socket.remoteAddress ?? '?', now = Date.now(), list = (drawings.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+      if (list.length >= DRAWINGS_PER_HOUR) return json(res, 429, { error: 'Too many drawings from this address. Try again in an hour.' });
+      let body: ArtRequest | null = null;
+      try { body = validArtRequest(JSON.parse((await readBody(req)).toString('utf8'))); } catch { /* handled below */ }
+      if (!body) return json(res, 400, { error: 'bad request' });
+      list.push(now);
+      drawings.set(ip, list);
+      try { return json(res, 200, { svg: await drawArt(body) }); }
+      catch (err) { return json(res, 502, { error: err instanceof Error ? err.message : 'The drawing failed.' }); }
     }
     const art = path.match(/^\/api\/art\/([a-f0-9]{32}\.(?:png|jpeg|webp|gif))$/);
     if (art && req.method === 'GET') {

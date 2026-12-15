@@ -6,7 +6,7 @@ import {
 import {
   add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3,
 } from './math';
-import { fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
+import { figureLayout, fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
 import { distortion, fadeFor, shapeSignature } from './shape';
 import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
 
@@ -74,6 +74,8 @@ let hoverStar = -1;
 let places: Place[] = [];
 /** True when the page is served by the YoUniverse server, which stores published cultures and their artwork. */
 let serverOn = false;
+/** True when the server can draw line art for a figure. */
+let serverArt = false;
 const tokens: Record<string, string> = JSON.parse(localStorage.getItem('yo.tokens') ?? '{}');
 const bundled = new Set<string>();
 const draw = { on: false, start: -1, segs: [] as [number, number][] };
@@ -433,6 +435,8 @@ function saveFigure() {
         rebuildPlaces();
         await activate(active.id, true);
         toast(`${k.name} is now part of ${active.name}.`);
+        const fig = figures.find((f) => f.c.id === k.id);
+        if (fig && studioLayout(fig)) artStudio(fig, serverArt ? 'generate' : 'draw', true);
       } }, 'Save')),
   );
 }
@@ -506,16 +510,151 @@ function chooseArt(f: Figure) {
   modal(
     h('h2', {}, `Artwork for ${f.c.name}`),
     h('p', { class: 'muted' }, 'A picture from a web address travels with your share link. An uploaded picture stays on this device and in exported files.'),
-    h('div', { class: 'row', style: 'justify-content:flex-start' }, h('button', { class: 'primary', onclick: () => {
-      artTarget = f;
-      $<HTMLInputElement>('file-art').click();
-    } }, 'Upload a picture')),
+    h('div', { class: 'row', style: 'justify-content:flex-start' },
+      serverArt && studioLayout(f) && h('button', { class: 'primary', onclick: () => artStudio(f, 'generate') }, 'Generate line art'),
+      studioLayout(f) && h('button', { class: serverArt ? '' : 'primary', onclick: () => artStudio(f, 'draw') }, 'Draw it'),
+      h('button', { onclick: () => {
+        artTarget = f;
+        $<HTMLInputElement>('file-art').click();
+      } }, 'Upload a picture')),
     h('label', {}, 'Or a picture web address'), url,
     h('div', { class: 'row' },
       f.c.artwork && h('button', { class: 'danger', onclick: async () => { delete f.c.artwork; await saveLocalCulture(active!); closeModal(); activate(active!.id, true); } }, 'Remove artwork'),
       h('button', { onclick: closeModal }, 'Cancel'),
       h('button', { onclick: () => { if (/^https:\/\//i.test(url.value.trim())) { closeModal(); beginArt(f, url.value.trim()); } else toast('Enter an https address.'); } }, 'Use address')),
   );
+}
+
+// ---------- artwork studio: generated line art, or draw it yourself ----------
+const STUDIO = 512;
+
+/** The figure's stars on the studio canvas, as seen from where it was drawn. Null when it cannot hold a picture. */
+function studioLayout(f: Figure) {
+  const l = figureLayout(f.stars.map((i) => normalize(sub(starPos(cat, i), f.from))));
+  return l && { ...l, px: l.points.map(([u, v]) => [u * STUDIO, v * STUDIO] as [number, number]) };
+}
+
+async function svgToPng(svg: string): Promise<string> {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = STUDIO;
+  c.getContext('2d')!.drawImage(img, 0, 0, STUDIO, STUDIO);
+  return c.toDataURL('image/png');
+}
+
+function artStudio(f: Figure, start: 'generate' | 'draw', justSaved = false) {
+  const layout = studioLayout(f);
+  if (!layout || !active || active.origin !== 'mine') return;
+  const culture = active;
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = STUDIO; return c; };
+  const sky = mk(), ink = mk();
+  const picture = h('img', { alt: '', draggable: 'false' }) as HTMLImageElement;
+  const status = h('p', { class: 'muted studio-status' });
+  const stage = h('div', { class: 'studio' }, sky, picture, ink);
+  const buttons = h('div', { class: 'row' });
+  const at = new Map(f.stars.map((i, n) => [cat.ids[i], layout.px[n]]));
+
+  // Backdrop: the figure's own lines and stars, so the picture can be judged or drawn against them.
+  const g = sky.getContext('2d')!;
+  g.strokeStyle = 'rgba(170, 190, 255, 0.45)';
+  g.lineWidth = 1.5;
+  for (const poly of f.c.lines) {
+    g.beginPath();
+    poly.forEach((id, n) => { const p = at.get(id); if (p) n ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+    g.stroke();
+  }
+  g.fillStyle = '#fff';
+  for (const p of layout.px) { g.beginPath(); g.arc(p[0], p[1], 3.5, 0, Math.PI * 2); g.fill(); }
+
+  const keep = async (src: string) => {
+    f.c.artwork = { src, anchors: layout.anchors.map((n) => ({ uv: layout.points[n], star: cat.ids[f.stars[n]] })) };
+    await saveLocalCulture(culture);
+    closeModal();
+    await activate(culture.id, true);
+    toast('Artwork added. It bends with the figure as you travel.');
+  };
+  const skip = () => h('button', { onclick: closeModal }, justSaved ? 'No artwork' : 'Cancel');
+
+  // --- draw it yourself ---
+  const strokes: [number, number][][] = [];
+  const pen = ink.getContext('2d')!;
+  const repaint = () => {
+    pen.clearRect(0, 0, STUDIO, STUDIO);
+    pen.strokeStyle = '#cfe0ff'; pen.lineWidth = 3; pen.lineCap = 'round'; pen.lineJoin = 'round';
+    for (const st of strokes) {
+      pen.beginPath();
+      st.forEach((p, n) => (n ? pen.lineTo(p[0], p[1]) : pen.moveTo(p[0], p[1])));
+      if (st.length === 1) pen.lineTo(st[0][0] + 0.1, st[0][1]);
+      pen.stroke();
+    }
+  };
+  const spot = (e: PointerEvent): [number, number] => {
+    const r = ink.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * STUDIO, ((e.clientY - r.top) / r.height) * STUDIO];
+  };
+  let drawing = false;
+  ink.addEventListener('pointerdown', (e) => { if (!ink.classList.contains('on')) return; drawing = true; ink.setPointerCapture(e.pointerId); strokes.push([spot(e)]); repaint(); e.preventDefault(); });
+  ink.addEventListener('pointermove', (e) => { if (drawing) { strokes[strokes.length - 1].push(spot(e)); repaint(); } });
+  const lift = () => { drawing = false; };
+  ink.addEventListener('pointerup', lift);
+  ink.addEventListener('pointercancel', lift);
+
+  const drawMode = () => {
+    picture.hidden = true;
+    ink.classList.add('on');
+    status.textContent = 'Draw over your stars. The picture will be tied to every star of the figure.';
+    buttons.replaceChildren(
+      h('button', { onclick: () => { strokes.pop(); repaint(); } }, 'Undo'),
+      h('button', { onclick: () => { strokes.length = 0; repaint(); } }, 'Clear'),
+      skip(),
+      h('button', { class: 'primary', onclick: () => (strokes.length ? keep(ink.toDataURL('image/png')) : toast('Draw something first.')) }, 'Save drawing'),
+    );
+  };
+
+  // --- generated line art ---
+  let run = 0;
+  const generate = async () => {
+    const mine = ++run;
+    ink.classList.remove('on');
+    picture.hidden = true;
+    stage.classList.add('busy');
+    status.textContent = 'Drawing line art for your figure…';
+    buttons.replaceChildren(h('button', { onclick: drawMode }, 'Draw it myself'), skip());
+    try {
+      const res = await fetch('api/art/generate', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: f.c.name, story: f.c.story, culture: culture.description,
+          stars: layout.px, lines: f.c.lines.map((poly) => poly.map((id) => f.stars.findIndex((i) => cat.ids[i] === id)).filter((n) => n >= 0)),
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (mine !== run || $('modal').hidden || !stage.isConnected) return;
+      if (!res.ok || typeof body.svg !== 'string') throw new Error(body.error || 'The drawing failed.');
+      const png = await svgToPng(body.svg);
+      if (mine !== run) return;
+      picture.src = png;
+      picture.hidden = false;
+      status.textContent = 'Line art drawn by AI for your figure. Keep it, try again, or draw your own.';
+      buttons.replaceChildren(
+        h('button', { onclick: () => { run++; stage.classList.remove('busy'); drawMode(); } }, 'Discard and draw it myself'),
+        h('button', { onclick: generate }, 'Try again'),
+        skip(),
+        h('button', { class: 'primary', onclick: () => keep(png) }, 'Keep'),
+      );
+    } catch (err) {
+      if (mine !== run) return;
+      status.textContent = err instanceof Error ? err.message : 'The drawing failed.';
+      buttons.replaceChildren(h('button', { onclick: generate }, 'Try again'), h('button', { class: 'primary', onclick: drawMode }, 'Draw it myself'), skip());
+    } finally {
+      if (mine === run) stage.classList.remove('busy');
+    }
+  };
+
+  modal(h('h2', {}, `Artwork for ${f.c.name}`), stage, status, buttons);
+  if (start === 'generate') generate(); else drawMode();
 }
 
 async function downscale(file: File): Promise<string> {
@@ -642,6 +781,7 @@ async function loadServerRegistry() {
     const list = (await res.json()) as RegistryEntry[];
     if (!Array.isArray(list)) return;
     serverOn = true;
+    fetch('api/features').then((r) => r.json()).then((f) => { serverArt = !!f?.art; }).catch(() => null);
     registry = [...registry.filter((r) => bundled.has(r.id)), ...list.filter((r) => !bundled.has(r.id)).map((r) => ({ ...r, origin: r.origin === 'ai' ? 'ai' as const : 'shared' as const }))];
     for (const r of list) loaded.delete(r.id);
     rebuildPlaces();

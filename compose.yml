@@ -3,6 +3,10 @@ services:
     build: .
     ports:
       - "8080:8080"
+    environment:
+      # Optional: lets the app draw AI line art for new figures. Leave unset and people draw their own.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      YO_ART_MODEL: ${YO_ART_MODEL:-}
     volumes:
       - youniverse-data:/data   # published cultures and uploaded artwork
     restart: unless-stopped

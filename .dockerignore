@@ -4,3 +4,5 @@ dist-server
 server-data
 .git
 .github
+.env
+.env.*

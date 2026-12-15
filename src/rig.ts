@@ -115,3 +115,33 @@ export function warpDir(uv: UV, B: number[], pins: Pin[]): Vec3 {
   if (sw === 0) return base;
   return normalize([base[0] + off[0] / sw, base[1] + off[1] / sw, base[2] + off[2] / sw]);
 }
+
+export interface FigureLayout { points: UV[]; anchors: [number, number, number]; }
+
+/**
+ * Lays a figure's stars out on the unit square as seen from one place, north up, the same way round as on screen.
+ * The figure fills the middle `fit` of the square so a drawing has room around it. Also picks the three stars that
+ * span the largest triangle as anchors. Null when the stars are too few or all in one line.
+ */
+export function figureLayout(dirs: Vec3[], fit = 0.62): FigureLayout | null {
+  if (dirs.length < 3) return null;
+  const dt = (p: Vec3, q: Vec3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const centre = normalize(dirs.reduce((s, d) => [s[0] + d[0], s[1] + d[1], s[2] + d[2]] as Vec3, [0, 0, 0] as Vec3));
+  let up: Vec3 = [0, 0, 1];
+  if (Math.abs(dt(up, centre)) > 0.98) up = [1, 0, 0];
+  const k = dt(up, centre);
+  const north = normalize([up[0] - k * centre[0], up[1] - k * centre[1], up[2] - k * centre[2]]);
+  const right: Vec3 = [centre[1] * north[2] - centre[2] * north[1], centre[2] * north[0] - centre[0] * north[2], centre[0] * north[1] - centre[1] * north[0]];
+  if (dirs.some((d) => dt(d, centre) < 0.2)) return null; // too spread out to draw on one flat picture
+  const flat = dirs.map((d) => [dt(d, right) / dt(d, centre), dt(d, north) / dt(d, centre)]);
+  const xs = flat.map((p) => p[0]), ys = flat.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-9);
+  const points = flat.map((p) => [0.5 + ((p[0] - cx) / span) * fit, 0.5 - ((p[1] - cy) / span) * fit] as UV);
+  let best: [number, number, number] = [0, 1, 2], area = -1;
+  for (let a = 0; a < points.length; a++) for (let b = a + 1; b < points.length; b++) for (let c = b + 1; c < points.length; c++) {
+    const s = Math.abs((points[b][0] - points[a][0]) * (points[c][1] - points[a][1]) - (points[c][0] - points[a][0]) * (points[b][1] - points[a][1]));
+    if (s > area) { area = s; best = [a, b, c]; }
+  }
+  return area < 0.004 ? null : { points, anchors: best };
+}

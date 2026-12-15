@@ -49,6 +49,14 @@ Without the server (for example on GitHub Pages) the app still works; sharing th
 | `PUT /api/cultures/:id` | Publish or update (`x-edit-token` header to update) |
 | `DELETE /api/cultures/:id` | Unpublish (`x-edit-token` header) |
 | `GET /api/art/:file` | A stored picture |
+| `GET /api/features` | Whether this server can draw line art |
+| `POST /api/art/generate` | AI line art for a named figure, returned as a cleaned SVG (40 per hour per address) |
+
+### Artwork for your own figures
+
+After you name a figure the app opens an artwork studio. If the server has an Anthropic API key it draws line art for the figure, which you can keep, redo, or discard and draw yourself on a canvas over your stars. Without a key, and on static hosting, the studio opens straight on the canvas. Either way the picture is tied to every star of the figure, so it bends with the figure as you travel.
+
+**TODO before using the generator:** set `ANTHROPIC_API_KEY` in the environment (or a `.env` file next to `compose.yml`, which git ignores) and restart. `YO_ART_MODEL` optionally picks another Claude model; the default is `claude-opus-5-5`. The generator has only been exercised with a stand-in so far, not with a real key.
 
 For development, run `npm run server` (API on port 8787) next to `npm run dev`.
 

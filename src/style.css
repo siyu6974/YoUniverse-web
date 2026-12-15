@@ -102,3 +102,13 @@ body.busy #joystick, body.busy #updown { display: none; }
   .brand span { max-width: 44vw; }
   #drawer { border-radius: 0; }
 }
+
+/* Artwork studio: the figure's stars with generated or hand-drawn line art on top. */
+.studio { position: relative; width: min(100%, 56vh); aspect-ratio: 1; margin: 6px auto 0; background: #05070d; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; overflow: hidden; }
+.studio > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.studio canvas:last-child { pointer-events: none; touch-action: none; }
+.studio canvas:last-child.on { pointer-events: auto; cursor: crosshair; }
+.studio.busy::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(207, 224, 255, 0.12) 50%, transparent 70%); background-size: 200% 100%; animation: studio-sweep 1.4s linear infinite; }
+@keyframes studio-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.studio-status { min-height: 2.6em; margin: 8px 0 0; }
+#modal-box .row { flex-wrap: wrap; gap: 8px; }
