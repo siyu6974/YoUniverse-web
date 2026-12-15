@@ -51,21 +51,24 @@ const SCENES = {
     await page.waitForSelector('#modal:not([hidden])');
   },
   // Scenes below never reach a drawn sky, so they skip the wait for the app (boot: false).
-  // The catalogue half downloaded.
+  // The catalogue partly downloaded: the star positions never arrive, so the bar stops at the 29% the other file makes up.
   'loading': {
     boot: false,
+    expect: /stars\.bin/,
     prepare: (page) => page.route('**/data/stars.bin', () => {}),
     run: (page) => page.waitForFunction(() => parseFloat(document.getElementById('loading-fill').style.width) > 20),
   },
   // The catalogue fails to download.
   'load-failed': {
     boot: false,
+    expect: /stars\.bin|Failed to fetch/,
     prepare: (page) => page.route('**/data/stars.bin', (r) => r.abort()),
     run: (page) => page.waitForSelector('#loading-retry:not([hidden])'),
   },
   // A browser without WebGL2.
   'no-webgl': {
     boot: false,
+    expect: /WebGL2 is not available/,
     prepare: (page) => page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : real.call(this, type, ...rest); };
@@ -92,7 +95,8 @@ async function capture(out, only) {
         const ctx = await browser.newContext(ctxOpts);
         await ctx.addInitScript((p) => { if (!localStorage.getItem('yo.profile')) localStorage.setItem('yo.profile', JSON.stringify(p)); }, HOME);
         const page = await ctx.newPage();
-        const note = (msg) => { if (booted) problems.push(`${name}-${vp}: ${msg}`); };
+        // Scenes that break something on purpose name the one failure they expect (`expect`); anything else is a problem.
+        const note = (msg) => { if (!sc.expect?.test(msg)) problems.push(`${name}-${vp}: ${msg}`); };
         page.on('pageerror', (e) => note(e.message));
         page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) note(m.text()); });
         page.on('requestfailed', (r) => { if (!new URL(r.url()).pathname.startsWith('/api/')) note(`failed ${r.url()}`); });

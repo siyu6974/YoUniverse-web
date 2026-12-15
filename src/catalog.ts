@@ -33,15 +33,17 @@ export async function readWithProgress(res: Response, onBytes: (n: number) => vo
 
 /** `onProgress` gets the share of the catalogue downloaded so far, from 0 to 1. */
 export async function loadCatalog(base = 'data/', onProgress: (share: number) => void = () => {}): Promise<Catalog> {
-  // The small names file comes first because it says how many stars there are, and so how many bytes to expect.
-  const names = await fetch(base + 'names.json').then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+  // All three requests start together. The small names file is read first because it says how many stars
+  // there are, and so how many bytes to expect from the other two.
+  const pending = ['names.json', 'stars.bin', 'meta.bin'].map((f) => fetch(base + f));
+  pending.forEach((p) => p.catch(() => {})); // a failure is reported by the awaits below, not as an unhandled rejection
+  const namesRes = await pending[0];
+  if (!namesRes.ok) throw new Error(`HTTP ${namesRes.status}`);
+  const names = await namesRes.json();
   const total = names.count * (STAR_STRIDE + 8);
   let got = 0;
   const count = (n: number) => { got += n; onProgress(Math.min(1, got / total)); };
-  const [starsBuf, metaBuf] = await Promise.all([
-    fetch(base + 'stars.bin').then((r) => readWithProgress(r, count)),
-    fetch(base + 'meta.bin').then((r) => readWithProgress(r, count)),
-  ]);
+  const [starsBuf, metaBuf] = await Promise.all([pending[1], pending[2]].map(async (p) => readWithProgress(await p, count)));
   return makeCatalog(starsBuf, metaBuf, names.names);
 }
 
