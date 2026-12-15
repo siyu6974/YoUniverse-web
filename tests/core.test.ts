@@ -203,6 +203,7 @@ describe('catalogue download', () => {
 });
 
 import { searchStars } from '../src/search';
+import { designation } from '../src/catalog';
 describe('star search', () => {
   const names = { 0: ['Sol', '', ''], 1: ['Sirius', '9Alp CMa', ''], 2: ['Betelgeuse', '58Alp Ori', ''], 3: ['', '34Del Ori', ''], 4: ['Rigel', '19Bet Ori', ''] } as Record<number, [string, string, string]>;
   const meta = new Uint32Array([0, 0, 1, 32349, 2, 27989, 3, 25930, 4, 24436, 5, 999]);
@@ -216,14 +217,24 @@ describe('star search', () => {
     expect(found('alpha ori')).toEqual([2]);
     expect(found('alp ori')).toEqual([2]);
     expect(found('58 ori')).toEqual([2]);
-    expect(found('delta orionis')).toEqual([]);
+    expect(found('delta orionis')).toEqual([3]);
+    expect(found('alpha canis')).toEqual([]);
     expect(found('ori')).toEqual([2, 3, 4]);
+  });
+  it('puts a designation named exactly ahead of names that merely contain the letters', () => {
+    const c2 = makeCatalog(new ArrayBuffer(3 * 20), new Uint32Array([0, 0, 1, 0, 2, 0]).buffer, { 0: ['Proxima', 'Alp2Cen', ''], 1: ['', 'Xi Peg', ''], 2: ['', 'Alp Mus', ''] });
+    expect(searchStars(c2, 'xi').map((h) => h.index)).toEqual([1]);
+    expect(searchStars(c2, 'mu').map((h) => h.index)).toEqual([2]);
+  });
+  it('spaces packed designations', () => {
+    expect(['58Alp Ori', 'Mu 1Sco', '1Pi 3Ori', '12Alp2CVn', '61 Cyg', 'Alp Car'].map(designation)).toEqual(['58 Alp Ori', 'Mu1 Sco', '1 Pi3 Ori', '12 Alp2 CVn', '61 Cyg', 'Alp Car']);
   });
   it('finds Hipparcos numbers', () => {
     expect(found('HIP 27989')).toEqual([2]);
     expect(found('hip27989')).toEqual([2]);
     expect(found('999')).toEqual([5]);
     expect(found('HIP 1')).toEqual([]);
+    expect(found('hip 0')).toEqual([]);
   });
   it('returns nothing for an empty or unknown query', () => {
     expect(found('  ')).toEqual([]);

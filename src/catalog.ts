@@ -69,10 +69,19 @@ export function starAbsMag(cat: Catalog, i: number): number {
   return cat.f32[i * 5 + 3];
 }
 
+/**
+ * The catalogue packs designations from fixed-width columns: "58Alp Ori", "Mu 1Sco", "12Alp2CVn".
+ * This spaces them as they are read: number, letter with its index, constellation.
+ */
+export function designation(raw: string): string {
+  const m = raw.match(/^(\d*)\s*([A-Za-z]*?)\s*(\d?)\s*([A-Z][A-Za-z]{2})$/);
+  return m ? [m[1], m[2] + m[3], m[4]].filter(Boolean).join(' ') : raw;
+}
+
 export function starName(cat: Catalog, i: number): string {
   const n = cat.names[i];
   if (n?.[0]) return n[0];
-  if (n?.[1]) return n[1].replace(/^(\d+)(?=[A-Za-z])/, '$1 '); // "44Chi Dra" reads better as "44 Chi Dra"
+  if (n?.[1]) return designation(n[1]);
   if (cat.hips[i]) return `HIP ${cat.hips[i]}`;
   return `HYG ${cat.ids[i]}`;
 }
