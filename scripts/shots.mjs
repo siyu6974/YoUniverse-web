@@ -44,6 +44,22 @@ const SCENES = {
     await page.mouse.click(width / 2, height / 2);
     await page.waitForSelector('#card:not([hidden])');
   },
+  // Search results for a designation.
+  'search': async (page) => {
+    await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' });
+    await page.click('#search-open');
+    await page.fill('#search-input', 'ori');
+    await page.waitForSelector('#search-results li');
+  },
+  // After choosing a search result: the view turns to the star and its card opens.
+  'search-chosen': async (page) => {
+    await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' });
+    await page.click('#search-open');
+    await page.fill('#search-input', 'sirius');
+    await page.press('#search-input', 'Enter');
+    await page.waitForSelector('#card:not([hidden])');
+    await page.waitForTimeout(1800); // the turn towards the star
+  },
   // What a first-time visitor sees.
   'welcome': async (page) => {
     await page.evaluate((p) => localStorage.setItem('yo.profile', JSON.stringify({ ...p, welcomed: false })), HOME);
