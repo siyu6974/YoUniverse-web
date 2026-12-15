@@ -24,7 +24,7 @@ float dust(vec3 q, bool real) {
   float R = length(q.xy - CENTRE.xy), r = length(q), n = fbm(q * vec3(0.9, 0.9, 2.6));
   float made = exp(-abs(q.z) / 0.38) * exp(-max(0.0, R - 8.0) / 14.0) * smoothstep(0.38, 0.72, n) * 1.5;
   if (!real || r > 9.0) return made;
-  vec3 e = textureLod(uDust, uv(q / max(r, 0.01)), 0.0).rgb; e *= e * 2.0;
+  vec3 e = textureLod(uDust, uv(q / max(r, 0.01)), 0.0).rgb; e = max(e * e * 2.0 - vec3(0.0, 0.0, 0.1), 0.0);
   float fine = 0.5 + fbm(q * 5.0), d = r < 1.4 ? e.r / 1.1 * smoothstep(0.15, 0.45, r) : r < 2.6 ? e.g / 1.2 : e.b / 5.0;
   return mix(d * 2.6 * fine * exp(-max(0.0, abs(q.z) - 0.6) / 0.5), made, smoothstep(6.0, 9.0, r));
 }
@@ -37,8 +37,11 @@ vec3 pic(sampler2D s, vec3 d) { vec3 v = textureLod(s, uv(d), 0.0).rgb; return v
 void main() {
   vec2 xy = (gl_FragCoord.xy / uSize * 2.0 - 1.0) * uTan; vec3 d = GAL * normalize(uCam * vec3(xy, -1.0)), p = GAL * uPos / 1000.0;
   vec3 L;
-  if (uMode == 2) { L = pic(uS0, d) * 0.4 + pic(uS1, d) + pic(uS2, d) * 1.3; L = max(L - 0.07, 0.0) * 0.55; }
-  else { L = march(p, d, uMode == 3) * 0.085; L = max(L - 0.03, 0.0); }
+  float away = uMode == 1 ? 1.0 : uMode == 2 ? 0.0 : smoothstep(0.3, 1.6, length(p));
+  vec3 A = vec3(0.0), B = vec3(0.0);
+  if (away > 0.0) A = max(march(p, d, uMode == 3) * (uMode == 3 ? 0.11 : 0.085) - 0.03, 0.0);
+  if (away < 1.0) B = max(pic(uS0, d) * 0.15 + pic(uS1, d) * 0.6 + pic(uS2, d) * 1.5 - 0.085, 0.0) * 0.62;
+  L = mix(B, A, away);
   L *= uGain; L = L / (1.0 + L); // never as bright as a star
   o = vec4(L + (hash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) / 255.0, 1.0);
 }`;
