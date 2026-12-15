@@ -16,6 +16,7 @@ for (let i = 0; i < meta.length / 2; i++) {
 // Three stars the figures use that the catalogue holds without their Hipparcos number, matched by position and brightness.
 for (const [hip, id] of [[55203, 118743 /* Xi UMa */], [78727, 119059 /* Xi Sco */], [115125, 119562 /* 94 Aqr B */]]) hipToId.set(hip, id);
 
+// `up` is which way is up for a people who see the sky the other way round: south, for southern Australia. Near the equator either will do.
 const STELLARIUM = [
   { key: 'western', name: 'Western', author: 'Stellarium team; illustrations by Johan Meuris',
     license: 'Lines and names: CC BY-SA. Illustrations: Free Art License.',
@@ -26,7 +27,7 @@ const STELLARIUM = [
     description: 'Constellations of the Bugis people of Sulawesi, Indonesia, shaped by seafaring and farming.' },
   { key: 'mandar', name: 'Mandar (Indonesia)', author: 'Doina Bucur', license: 'CC BY-SA',
     description: 'Constellations of the Mandar sailors of Sulawesi, Indonesia, used to find the cardinal directions.' },
-  { key: 'boorong', name: 'Boorong (Australia)', author: 'John Morieson and Alex Cherney', license: 'CC BY-SA',
+  { key: 'boorong', up: [0, 0, -1], name: 'Boorong (Australia)', author: 'John Morieson and Alex Cherney', license: 'CC BY-SA',
     description: 'The sky of the Boorong clan of Lake Tyrrell in north-western Victoria, as told to William Stanbridge and written down in 1857. The figures are John Morieson\'s reading of that record.' },
   { key: 'romanian', name: 'Romanian', author: 'Mircea Lite, Radu Lodina and Ovidiu Ignat, Baia Mare Planetarium; illustrations by Zamfir Somcutean', license: 'CC BY-SA',
     description: 'A village sky of carts, ploughs, shepherds and crosses, from Romanian folk beliefs about the stars collected by Ion Ottescu.' },
@@ -94,7 +95,7 @@ for (const s of STELLARIUM) {
   writeCulture({
     format: 'youniverse-culture', v: 1, id: s.key, name: s.name, author: s.author, description: s.description,
     origin: 'traditional', license: s.license, source: 'https://github.com/Stellarium/stellarium-skycultures',
-    vantage: { pos: [0, 0, 0], label: 'Sol (Earth)' }, constellations,
+    vantage: { pos: [0, 0, 0], label: 'Sol (Earth)', ...(s.up ? { up: s.up } : {}) }, constellations,
   });
 }
 

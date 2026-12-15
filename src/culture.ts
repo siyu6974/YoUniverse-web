@@ -21,6 +21,14 @@ export interface Constellation {
   from?: Vec3;
 }
 
+export interface Vantage {
+  /** The place in the galaxy the figures were drawn from, in light-years from the Sun. */
+  pos: Vec3;
+  label?: string;
+  /** Which way was up for the people who drew them, as a direction. Celestial north when left out. */
+  up?: Vec3;
+}
+
 export interface SkyCulture {
   format: 'youniverse-culture';
   v: 1;
@@ -31,13 +39,12 @@ export interface SkyCulture {
   origin: Origin;
   license?: string;
   source?: string;
-  /** The place in the galaxy the figures were drawn from, in light-years from the Sun. */
-  vantage: { pos: Vec3; label?: string };
+  vantage: Vantage;
   constellations: Constellation[];
 }
 
 export interface RegistryEntry {
-  id: string; name: string; author?: string; license?: string; origin: Origin; vantage: { pos: Vec3; label?: string }; count: number; file: string;
+  id: string; name: string; author?: string; license?: string; origin: Origin; vantage: Vantage; count: number; file: string;
 }
 
 export const ORIGIN_LABEL: Record<Origin, string> = {
@@ -108,6 +115,11 @@ export function sanitizeCulture(raw: unknown, opts: { trusted?: boolean; knownSt
   };
   const label = str((r.vantage as { label?: unknown }).label, 80);
   if (label) culture.vantage.label = label;
+  const up = (r.vantage as { up?: unknown }).up;
+  if (Array.isArray(up) && up.length === 3 && up.every(finite)) {
+    const l = Math.hypot(up[0], up[1], up[2]);
+    if (l > 1e-6 && l < 1e6) culture.vantage.up = [up[0] / l, up[1] / l, up[2] / l];
+  }
   for (const k of ['author', 'description', 'license', 'source'] as const) {
     const v = str(r[k], k === 'description' ? 2000 : 300);
     if (v) culture[k] = v;

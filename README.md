@@ -86,7 +86,7 @@ For development, run `npm run server` (API on port 8787) next to `npm run dev`.
 }
 ```
 
-Positions are light-years from the Sun in the equatorial frame. Stars are referenced by HYG catalogue id. `origin` is `traditional`, `ai`, `mine` or `shared`. Cultures written by an AI carry `origin: "ai"` and are labelled "AI-generated" everywhere they appear; a share link cannot remove that mark or claim to be traditional.
+Positions are light-years from the Sun in the equatorial frame. `vantage.up` is optional: the direction that was up for the people who drew the figures, celestial north `[0, 0, 1]` when left out, so `[0, 0, -1]` for a culture of the Southern Hemisphere or any other axis for a tilted home planet. Stars are referenced by HYG catalogue id. `origin` is `traditional`, `ai`, `mine` or `shared`. Cultures written by an AI carry `origin: "ai"` and are labelled "AI-generated" everywhere they appear; a share link cannot remove that mark or claim to be traditional.
 
 ## Credits and licences
 

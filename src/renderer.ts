@@ -177,7 +177,13 @@ function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
   return p;
 }
 
-export interface Camera { pos: Vec3; yaw: number; pitch: number; fov: number; }
+export interface Camera {
+  pos: Vec3; yaw: number; pitch: number; fov: number;
+  /** Which way is up in the sky being shown; yaw and pitch are measured in it. */
+  up: Vec3;
+  /** Head tilt in radians: zero except while the sky turns over to another culture's up. */
+  roll: number;
+}
 
 export interface LineSet { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; fadeBuffer: WebGLBuffer; count: number; }
 
@@ -342,7 +348,7 @@ export class Renderer {
     const gl = this.gl;
     gl.useProgram(p);
     const { hi, lo } = splitHiLo(cam.pos);
-    const { right, up, forward } = cameraBasis(cam.yaw, cam.pitch);
+    const { right, up, forward } = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll);
     const f = 1 / Math.tan((cam.fov * Math.PI) / 360);
     gl.uniform3f(this.u(p, 'uObsHi'), hi[0], hi[1], hi[2]);
     gl.uniform3f(this.u(p, 'uObsLo'), lo[0], lo[1], lo[2]);

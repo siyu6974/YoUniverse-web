@@ -24,18 +24,38 @@ export function limitingMagnitude(fovDeg: number): number {
   return 6.3 + 3.2 * Math.log10(60 / fovDeg);
 }
 
-/** Camera basis for a yaw/pitch look direction with +Z (celestial north) as up. Rows of the world-to-view rotation. */
-export function cameraBasis(yaw: number, pitch: number) {
-  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const forward: Vec3 = [cp * cy, cp * sy, sp];
-  const right: Vec3 = [sy, -cy, 0];
-  const up = cross(right, forward);
-  return { forward, right, up };
+/** Celestial north: "up" for anyone who has no other idea of it. */
+export const NORTH: Vec3 = [0, 0, 1];
+
+/** Right-handed axes of a sky whose up is `up`. For celestial north these are the catalogue's own axes. */
+function skyAxes(up: Vec3): [Vec3, Vec3, Vec3] {
+  const z = normalize(up), ref: Vec3 = Math.abs(z[0]) > 0.98 ? [0, 1, 0] : [1, 0, 0], k = dot(ref, z);
+  const x = normalize(sub(ref, scale(z, k)));
+  return [x, cross(z, x), z];
 }
 
-export function yawPitchOf(dir: Vec3): { yaw: number; pitch: number } {
-  const d = normalize(dir);
-  return { yaw: Math.atan2(d[1], d[0]), pitch: Math.asin(Math.max(-1, Math.min(1, d[2]))) };
+/**
+ * Camera basis for a yaw/pitch look direction in a sky whose up is `up`, with the head tilted by `roll` radians.
+ * Rows of the world-to-view rotation.
+ */
+export function cameraBasis(yaw: number, pitch: number, up: Vec3 = NORTH, roll = 0) {
+  const [x, y, z] = skyAxes(up);
+  const world = (a: number, b: number, c: number) => add(add(scale(x, a), scale(y, b)), scale(z, c));
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const forward = world(cp * cy, cp * sy, sp), side = world(sy, -cy, 0), top = cross(side, forward);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  return { forward, right: add(scale(side, cr), scale(top, sr)), up: sub(scale(top, cr), scale(side, sr)) };
+}
+
+export function yawPitchOf(dir: Vec3, up: Vec3 = NORTH): { yaw: number; pitch: number } {
+  const d = normalize(dir), [x, y, z] = skyAxes(up);
+  return { yaw: Math.atan2(dot(d, y), dot(d, x)), pitch: Math.asin(Math.max(-1, Math.min(1, dot(d, z)))) };
+}
+
+/** The head tilt that shows, in a sky with up `to`, the same picture as looking along `forward` with `top` towards the top of the screen. */
+export function rollTo(forward: Vec3, top: Vec3, to: Vec3): number {
+  const { yaw, pitch } = yawPitchOf(forward, to), b = cameraBasis(yaw, pitch, to);
+  return Math.atan2(-dot(top, b.right), dot(top, b.up));
 }
 
 /** Splits a float64 position into a float32 part and the remainder, so shaders keep precision far from the origin. */
