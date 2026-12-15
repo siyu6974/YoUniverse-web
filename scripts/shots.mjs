@@ -60,6 +60,12 @@ const SCENES = {
     await page.waitForSelector('#card:not([hidden])');
     await page.waitForTimeout(1800); // the turn towards the star
   },
+  // A figure of the visitor's own, with the buttons to change it.
+  'own-figure': (page) => ownFigure(page),
+  // Changing its lines: the saved figure gives way to an editable draft.
+  'own-figure-lines': async (page) => { await ownFigure(page); await page.click('#card button:has-text("Change lines")'); await page.waitForSelector('#editor-bar:not([hidden])'); },
+  // Asking before deleting it.
+  'own-figure-delete': async (page) => { await ownFigure(page); await page.click('#card button:has-text("Delete")'); await page.waitForSelector('#modal:not([hidden])'); },
   // What a first-time visitor sees.
   'welcome': async (page) => {
     await page.evaluate((p) => localStorage.setItem('yo.profile', JSON.stringify({ ...p, welcomed: false })), HOME);
@@ -92,6 +98,24 @@ const SCENES = {
     run: (page) => page.waitForSelector('#loading-note:not([hidden])'),
   },
 };
+
+/** Gives the visitor a culture of their own at Earth, holding the Western Hunter under another name, and opens that figure's card. */
+async function ownFigure(page) {
+  await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: null });
+  await page.evaluate(async () => {
+    const western = await (await fetch('cultures/western.json')).json();
+    const hunter = western.constellations.find((k) => k.name === 'Hunter');
+    await window.__yo.own({
+      format: 'youniverse-culture', v: 1, id: 'shots-own', name: 'Lantern Sky', origin: 'mine', vantage: { pos: [0, 0, 0], label: 'Sol (Earth)' },
+      constellations: [{ id: 'lantern', name: 'The Lantern Bearer', story: 'She carries the winter light across the river each night.', lines: hunter.lines }],
+    });
+  });
+  await page.click('#search-open');
+  await page.fill('#search-input', 'lantern');
+  await page.press('#search-input', 'Enter');
+  await page.waitForSelector('#card:not([hidden])');
+  await page.waitForTimeout(1800); // the turn towards the figure
+}
 
 const scene = (page, s) => page.evaluate((s) => window.__yo.scene(s), s);
 

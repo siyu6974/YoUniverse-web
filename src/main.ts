@@ -80,7 +80,7 @@ let serverOn = false;
 let serverArt = false;
 const tokens: Record<string, string> = JSON.parse(localStorage.getItem('yo.tokens') ?? '{}');
 const bundled = new Set<string>();
-const draw = { on: false, start: -1, segs: [] as [number, number][] };
+const draw = { on: false, start: -1, segs: [] as [number, number][], editing: null as Constellation | null };
 let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; done?: () => void } | null = null;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0, v: 0 };
@@ -208,7 +208,7 @@ function updateFades(snap = false) {
   const fade = new Float32Array(lineSet.count);
   let changed = snap;
   for (const f of figures) {
-    const target = f.stars.length < 2 ? 1 : fadeFor(distortion(f.ref, shapeSignature(f.stars.map((i) => starPos(cat, i)), cam.pos)), len(sub(cam.pos, f.from)));
+    const target = f.c === draw.editing ? 0 : f.stars.length < 2 ? 1 : fadeFor(distortion(f.ref, shapeSignature(f.stars.map((i) => starPos(cat, i)), cam.pos)), len(sub(cam.pos, f.from)));
     const next = snap ? target : f.fade + (target - f.fade) * 0.35;
     const v = Math.abs(next - target) < 0.01 ? target : next;
     if (v !== f.fade) changed = true;
@@ -354,6 +354,10 @@ function showFigureCard(f: Figure) {
     f.c.native && h('p', { class: 'muted' }, f.c.native),
     active && h('p', { class: 'muted' }, active.name, ' ', badge(active.origin)),
     h('p', { class: 'story' }, f.c.story ?? 'No story has been written for this figure yet.'),
+    active?.origin === 'mine' && h('div', { class: 'row' },
+      h('button', { onclick: () => editFigure(f.c) }, 'Change lines'),
+      h('button', { onclick: () => describeFigure(f.c) }, 'Rename'),
+      h('button', { class: 'danger', onclick: () => deleteFigure(f.c) }, 'Delete')),
   );
 }
 
@@ -361,16 +365,19 @@ function lookAtFigure(f: Figure) {
   if (!f.stars.length) return;
   let c: Vec3 = [0, 0, 0];
   for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
-  flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, normalize(c)) });
+  flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, normalize(c)), lower: lowerForCard() });
 }
 
 // ---------- search ----------
 interface Found { label: string; note: string; go: () => void; }
 let found: Found[] = [], foundAt = 0;
 
+/** How far below its target the view should aim so the target rests above an open card: only on an upright phone, where the card covers the middle. */
+const lowerForCard = () => (cssH > cssW ? ((cam.fov * Math.PI) / 180) * 0.22 : 0);
+
 function lookAtStar(i: number) {
   // On an upright phone the card covers the middle of the screen, so the star is brought to rest above it.
-  if (len(sub(starPos(cat, i), cam.pos)) > 1e-6) flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i), lower: cssH > cssW ? (cam.fov * Math.PI) / 180 * 0.22 : 0 });
+  if (len(sub(starPos(cat, i), cam.pos)) > 1e-6) flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i), lower: lowerForCard() });
   selectedStar = i;
   showStarCard(i);
 }
@@ -421,11 +428,18 @@ function openSearch() {
 function closeSearch() { $('search').hidden = true; $<HTMLInputElement>('search-input').blur(); }
 
 // ---------- drawing figures ----------
-function setDraw(on: boolean) {
+function setDraw(on: boolean, editing: Constellation | null = null) {
   draw.on = on;
   draw.start = -1;
-  draw.segs = [];
-  renderer.updateLineSet(draftSet, new Float32Array(0));
+  draw.editing = on ? editing : null;
+  // Changing a figure starts from its lines as they are; the saved figure is hidden until the change is saved or dropped.
+  draw.segs = draw.editing ? segmentsOf(draw.editing.lines).filter(([a, b]) => starIdx(a) >= 0 && starIdx(b) >= 0) : [];
+  renderer.updateLineSet(draftSet, segmentBuffer(draw.segs));
+  $('ed-save').textContent = draw.editing ? 'Save changes' : 'Save figure';
+  $('editor-hint').textContent = draw.editing
+    ? `Changing ${draw.editing.name}. Undo takes away the last line; tap a star, then the next one, to add lines.`
+    : 'Tap a star, then the next one. Tap the last star again to lift the pen.';
+  updateFades(true);
   $('editor-bar').hidden = !on;
   $('t-draw').setAttribute('aria-pressed', String(on));
   overlay.classList.toggle('drawing', on);
@@ -472,8 +486,70 @@ function drawTap(i: number) {
   renderer.updateLineSet(draftSet, segmentBuffer(draw.segs));
 }
 
-function saveFigure() {
+function undoDraw() {
+  if (draw.start >= 0 && !draw.segs.length) draw.start = -1;
+  else if (draw.segs.length) { const [a] = draw.segs.pop()!; draw.start = starIdx(a); renderer.updateLineSet(draftSet, segmentBuffer(draw.segs)); }
+}
+
+/** Saves the culture on show after one of its figures changed, and redraws it. */
+async function figuresChanged(message: string) {
+  if (!active) return;
+  await saveLocalCulture(active);
+  rebuildPlaces();
+  hideCard();
+  await activate(active.id, true);
+  toast(message);
+}
+
+function editFigure(k: Constellation) {
+  hideCard();
+  $('drawer').hidden = true;
+  setDraw(true, k);
+}
+
+function describeFigure(k: Constellation) {
+  const name = h('input', { type: 'text', maxlength: 80, value: k.name });
+  const story = h('textarea', { maxlength: 4000, placeholder: 'What does this figure mean? Who put it in the sky?' });
+  story.value = k.story ?? '';
+  modal(
+    h('h2', {}, 'Name and story'),
+    h('label', {}, 'Name'), name,
+    h('label', {}, 'Its story'), story,
+    h('div', { class: 'row' },
+      h('button', { onclick: closeModal }, 'Cancel'),
+      h('button', { class: 'primary', onclick: async () => {
+        k.name = name.value.trim() || k.name;
+        if (story.value.trim()) k.story = story.value.trim(); else delete k.story;
+        closeModal();
+        await figuresChanged(`${k.name} was updated.`);
+      } }, 'Save')),
+  );
+}
+
+function deleteFigure(k: Constellation) {
+  modal(
+    h('h2', {}, `Delete ${k.name}?`),
+    h('p', { class: 'muted' }, k.artwork ? 'Its lines, story and artwork will be removed. This cannot be undone.' : 'Its lines and story will be removed. This cannot be undone.'),
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', onclick: closeModal }, 'Keep it'),
+      h('button', { class: 'danger', onclick: async () => {
+        if (!active) return;
+        active.constellations = active.constellations.filter((x) => x !== k);
+        closeModal();
+        await figuresChanged(`${k.name} was deleted.`);
+      } }, 'Delete')),
+  );
+}
+
+async function saveFigure() {
   if (!draw.segs.length) return toast('Connect at least two stars first.');
+  if (draw.editing) {
+    // The name, story and artwork stay; only the lines change.
+    const k = draw.editing;
+    k.lines = polylinesOf(draw.segs);
+    setDraw(false);
+    return figuresChanged(`${k.name} was updated.`);
+  }
   const name = h('input', { type: 'text', maxlength: 80, placeholder: 'e.g. The Heron' });
   const story = h('textarea', { maxlength: 4000, placeholder: 'What does this figure mean? Who put it in the sky?' });
   modal(
@@ -769,13 +845,7 @@ function cultureDetail(c: SkyCulture): HTMLElement {
       h('span', {}, f.c.name, f.c.native ? h('small', {}, f.c.native) : null),
       mine ? h('span', { class: 'row' },
         h('button', { onclick: (e: Event) => { e.stopPropagation(); chooseArt(f); } }, f.c.artwork ? 'Art ✓' : 'Add art'),
-        h('button', { class: 'danger', 'aria-label': `Delete ${f.c.name}`, onclick: async (e: Event) => {
-          e.stopPropagation();
-          c.constellations = c.constellations.filter((k) => k !== f.c);
-          await saveLocalCulture(c);
-          rebuildPlaces();
-          activate(c.id, true);
-        } }, '✕')) : null)),
+        h('button', { class: 'danger', 'aria-label': `Delete ${f.c.name}`, onclick: (e: Event) => { e.stopPropagation(); deleteFigure(f.c); } }, '✕')) : null)),
   );
 }
 
@@ -960,6 +1030,8 @@ function bindInput() {
     if ((e.target as HTMLElement).matches?.('input, textarea')) return;
     if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
     const k = e.key.toLowerCase();
+    if (draw.on && (k === 'backspace' || (k === 'z' && (e.metaKey || e.ctrlKey)))) { e.preventDefault(); return undoDraw(); }
+    if (e.metaKey || e.ctrlKey) return; // a browser shortcut, not flight
     keys.add(k);
     if (k === '/') { e.preventDefault(); keys.delete(k); return openSearch(); }
     if (k === 'l') toggle('lines');
@@ -1016,10 +1088,7 @@ function bindInput() {
   $('t-cultures').addEventListener('click', openDrawer);
   $('culture-chip').addEventListener('click', openDrawer);
   $('drawer-close').addEventListener('click', () => ($('drawer').hidden = true));
-  $('ed-undo').addEventListener('click', () => {
-    if (draw.start >= 0 && !draw.segs.length) draw.start = -1;
-    else if (draw.segs.length) { const [a] = draw.segs.pop()!; draw.start = starIdx(a); renderer.updateLineSet(draftSet, segmentBuffer(draw.segs)); }
-  });
+  $('ed-undo').addEventListener('click', undoDraw);
   $('ed-save').addEventListener('click', saveFigure);
   $('ed-cancel').addEventListener('click', () => setDraw(false));
   $('modal').addEventListener('pointerdown', (e) => { if (e.target === $('modal')) closeModal(); });
@@ -1333,7 +1402,9 @@ async function boot() {
   $('loading').hidden = true;
   document.body.classList.remove('loading');
   requestAnimationFrame(step);
-  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)))); } , scene: devScene } });
+  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)))); } , scene: devScene,
+    // Used by scripts/shots.mjs: adds a culture as if this visitor had drawn it.
+    own: async (c: SkyCulture) => { local.push(c); await saveLocalCulture(c); rebuildPlaces(); await activate(c.id, true); } } });
 
   // Development only: `?scene={"pos":[0,0,0],"look":26311,"culture":"western"}` opens a fixed view, for checks on real devices.
   const sceneParam = import.meta.env.DEV ? new URLSearchParams(location.search).get('scene') : null;
