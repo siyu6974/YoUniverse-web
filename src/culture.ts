@@ -42,7 +42,7 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
   traditional: 'Traditional',
   ai: 'AI-generated',
   mine: 'Yours',
-  shared: 'Shared with you',
+  shared: 'By another explorer',
 };
 
 const str = (v: unknown, max: number): string | undefined => (typeof v === 'string' && v.trim() ? v.slice(0, max) : undefined);
@@ -52,6 +52,7 @@ function safeArtSrc(src: unknown, allowBundled: boolean): string | undefined {
   if (typeof src !== 'string') return undefined;
   if (/^https:\/\//i.test(src) && src.length < 2000) return src;
   if (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src)) return src;
+  if (/^api\/art\/[a-f0-9]{32}\.(png|jpeg|webp|gif)$/.test(src)) return src; // stored by the YoUniverse server
   if (allowBundled && /^cultures\/[\w./-]+$/.test(src) && !src.includes('..')) return src;
   return undefined;
 }

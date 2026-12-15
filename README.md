@@ -30,6 +30,28 @@ npm run data     # rebuild public/data and public/cultures from data/
 
 `scripts/sky-from.mjs x y z` lists the bright stars seen from a point, and `scripts/check-culture.mjs file` validates a culture file in `data/cultures/`.
 
+## Run the whole stack with Docker
+
+```bash
+docker compose up -d --build
+```
+
+This serves the app and its server on http://localhost:8080. Published cultures and uploaded artwork live in the `youniverse-data` volume.
+
+With the server, an own culture gets a **Publish** button. Publishing stores the culture and its uploaded pictures on the server, makes its spot blink in every visitor's sky, and gives it a short link (`#p=<id>`). The browser keeps an edit token, so only the device that published a culture can change or unpublish it. There are no accounts.
+
+Without the server (for example on GitHub Pages) the app still works; sharing then uses links that carry the whole culture, and uploaded pictures travel only in exported files.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/cultures` | List published cultures with their vantage points |
+| `GET /api/cultures/:id` | One culture |
+| `PUT /api/cultures/:id` | Publish or update (`x-edit-token` header to update) |
+| `DELETE /api/cultures/:id` | Unpublish (`x-edit-token` header) |
+| `GET /api/art/:file` | A stored picture |
+
+For development, run `npm run server` (API on port 8787) next to `npm run dev`.
+
 ## Sky culture format
 
 ```json

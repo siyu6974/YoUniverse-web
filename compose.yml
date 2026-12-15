@@ -1,0 +1,11 @@
+services:
+  youniverse:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - youniverse-data:/data   # published cultures and uploaded artwork
+    restart: unless-stopped
+
+volumes:
+  youniverse-data:

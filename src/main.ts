@@ -66,6 +66,10 @@ let selectedStar = -1;
 let selectedFigure: Figure | null = null;
 let hoverStar = -1;
 let places: Place[] = [];
+/** True when the page is served by the YoUniverse server, which stores published cultures and their artwork. */
+let serverOn = false;
+const tokens: Record<string, string> = JSON.parse(localStorage.getItem('yo.tokens') ?? '{}');
+const bundled = new Set<string>();
 const draw = { on: false, start: -1, segs: [] as [number, number][] };
 let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; done?: () => void } | null = null;
 const keys = new Set<string>();
@@ -96,8 +100,9 @@ const starIdx = (id: number) => cat.indexOfId.get(id) ?? -1;
 
 // ---------- cultures ----------
 function allEntries(): { id: string; name: string; origin: SkyCulture['origin']; vantage: SkyCulture['vantage']; count: number; author?: string }[] {
+  const mineIds = new Set(local.map((c) => c.id));
   return [
-    ...registry,
+    ...registry.filter((r) => !mineIds.has(r.id)),
     ...local.map((c) => ({ id: c.id, name: c.name, origin: c.origin, vantage: c.vantage, count: c.constellations.length, author: c.author })),
   ];
 }
@@ -125,7 +130,7 @@ async function getCulture(id: string): Promise<SkyCulture | null> {
   if (loaded.has(id)) return loaded.get(id)!;
   const e = registry.find((r) => r.id === id);
   if (!e) return null;
-  const c = sanitizeCulture(await (await fetch(e.file)).json(), { trusted: true, knownStar: (s) => cat.indexOfId.has(s) });
+  const c = sanitizeCulture(await (await fetch(e.file)).json(), { trusted: bundled.has(e.id), knownStar: (s) => cat.indexOfId.has(s) });
   loaded.set(id, c);
   return c;
 }
@@ -511,6 +516,7 @@ function cultureDetail(c: SkyCulture): HTMLElement {
       d > NEAR && h('button', { class: 'link', onclick: () => { $('drawer').hidden = true; flyTo([...c.vantage.pos] as Vec3); } }, 'Go there')),
     c.license && h('p', { class: 'muted' }, `Licence: ${c.license}`),
     h('div', { class: 'row' },
+      mine && serverOn && h('button', { class: 'primary', onclick: () => publishCulture(c) }, tokens[c.id] ? 'Publish changes' : 'Publish'),
       h('button', { onclick: () => shareCulture(c) }, 'Share link'),
       h('button', { onclick: () => exportCulture(c) }, 'Export file'),
       !mine && h('button', { onclick: () => forkCulture(c) }, 'Make my own version'),
@@ -531,8 +537,10 @@ function cultureDetail(c: SkyCulture): HTMLElement {
 }
 
 async function shareCulture(c: SkyCulture) {
-  const { culture, droppedArtwork } = forLink(c);
-  const url = `${location.origin}${location.pathname}#c=${await encodeCulture(culture)}`;
+  const published = serverOn && (registry.some((r) => r.id === c.id) && !bundled.has(c.id));
+  const { culture, droppedArtwork: dropped } = forLink(c);
+  const droppedArtwork = published ? 0 : dropped;
+  const url = `${location.origin}${location.pathname}#${published ? 'p=' + c.id : 'c=' + (await encodeCulture(culture))}`;
   const field = h('input', { type: 'text', readonly: true, value: url });
   modal(
     h('h2', {}, `Share ${c.name}`),
@@ -567,8 +575,43 @@ async function forkCulture(c: SkyCulture) {
   toast('This copy is yours to change.');
 }
 
+async function publishCulture(c: SkyCulture) {
+  if (!c.constellations.length) return toast('Draw at least one figure before publishing.');
+  try {
+    const res = await fetch(`api/cultures/${c.id}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json', ...(tokens[c.id] ? { 'x-edit-token': tokens[c.id] } : {}) }, body: JSON.stringify(c),
+    });
+    const out = await res.json();
+    if (!res.ok) return toast(out.error ?? 'Publishing failed.', 5000);
+    if (out.token) { tokens[c.id] = out.token; localStorage.setItem('yo.tokens', JSON.stringify(tokens)); }
+    await loadServerRegistry();
+    renderDrawer();
+    toast('Published. Your spot now blinks in everyone\'s sky, with your artwork.');
+  } catch { toast('The server could not be reached.'); }
+}
+
+async function loadServerRegistry() {
+  try {
+    const res = await fetch('api/cultures');
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return;
+    const list = (await res.json()) as RegistryEntry[];
+    if (!Array.isArray(list)) return;
+    serverOn = true;
+    registry = [...registry.filter((r) => bundled.has(r.id)), ...list.filter((r) => !bundled.has(r.id)).map((r) => ({ ...r, origin: r.origin === 'ai' ? 'ai' as const : 'shared' as const }))];
+    for (const r of list) loaded.delete(r.id);
+    rebuildPlaces();
+  } catch { /* static hosting: no server, link sharing only */ }
+}
+
 async function removeCulture(c: SkyCulture) {
-  if (!confirm(`Delete "${c.name}" from this device? This cannot be undone.`)) return;
+  const pub = tokens[c.id];
+  if (!confirm(`Delete "${c.name}" from this device${pub ? ' and unpublish it' : ''}? This cannot be undone.`)) return;
+  if (pub) {
+    await fetch(`api/cultures/${c.id}`, { method: 'DELETE', headers: { 'x-edit-token': pub } }).catch(() => null);
+    delete tokens[c.id];
+    localStorage.setItem('yo.tokens', JSON.stringify(tokens));
+    registry = registry.filter((r) => r.id !== c.id);
+  }
   local = local.filter((x) => x !== c);
   await deleteLocalCulture(c.id);
   rebuildPlaces();
@@ -774,6 +817,15 @@ function tap(x: number, y: number, type: string) {
 }
 
 async function openSharedLink() {
+  const pub = location.hash.match(/^#p=([a-f0-9]{16})$/);
+  if (pub) {
+    history.replaceState(null, '', location.pathname + location.search);
+    const pl = places.find((p) => p.cultures.some((c) => c.id === pub[1]));
+    if (!pl) { toast('That sky culture is no longer published.', 5000); return false; }
+    await activate(pub[1], true);
+    if (active && distanceToVantage(active) > NEAR) flyTo([...active.vantage.pos] as Vec3);
+    return true;
+  }
   const m = location.hash.match(/^#c=([\w-]+)$/);
   if (!m) return false;
   history.replaceState(null, '', location.pathname + location.search);
@@ -931,6 +983,7 @@ async function boot() {
   renderer.setCatalog(cat);
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
+  for (const r of registry) bundled.add(r.id);
   local = await loadLocalCultures().catch(() => []);
 
   const saved = localStorage.getItem('yo.profile');
@@ -941,6 +994,8 @@ async function boot() {
   cam.yaw = look.yaw + 0.3; cam.pitch = clamp(look.pitch + 0.12, -1.5, 1.5);
 
   rebuildPlaces();
+  await loadServerRegistry();
+  setInterval(loadServerRegistry, 60_000);
   bindInput();
   requestAnimationFrame(step);
   if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src) } });
