@@ -159,6 +159,7 @@ function segmentBuffer(segs: [number, number][]): Float32Array {
 }
 
 async function activate(id: string | null, quiet = false) {
+  closeSearch(); // its results point at figures of the culture being replaced
   const c = id ? await getCulture(id) : null;
   active = c;
   selectedFigure = null;
@@ -369,7 +370,7 @@ let found: Found[] = [], foundAt = 0;
 
 function lookAtStar(i: number) {
   // On an upright phone the card covers the middle of the screen, so the star is brought to rest above it.
-  flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i), lower: cssH > cssW ? (cam.fov * Math.PI) / 180 * 0.22 : 0 });
+  if (len(sub(starPos(cat, i), cam.pos)) > 1e-6) flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i), lower: cssH > cssW ? (cam.fov * Math.PI) / 180 * 0.22 : 0 });
   selectedStar = i;
   showStarCard(i);
 }
@@ -395,8 +396,11 @@ function runSearch(query: string) {
 
 function renderSearch(typed: boolean) {
   $('search-results').replaceChildren(...(found.length
-    ? found.map((f, i) => h('li', { role: 'option', 'aria-selected': String(i === foundAt), onclick: () => chooseFound(i) }, f.label, h('span', {}, f.note)))
-    : typed ? [h('li', { class: 'none' }, 'No star or figure by that name.')] : []));
+    ? found.map((f, i) => h('li', { role: 'option', id: `found-${i}`, 'aria-selected': String(i === foundAt), onclick: () => chooseFound(i) }, f.label, h('span', {}, f.note)))
+    : typed ? [h('li', { class: 'none', role: 'status' }, 'No star or figure by that name.')] : []));
+  const input = $('search-input');
+  input.setAttribute('aria-expanded', String(found.length > 0));
+  if (found.length) input.setAttribute('aria-activedescendant', `found-${foundAt}`); else input.removeAttribute('aria-activedescendant');
 }
 
 function chooseFound(i: number) {
@@ -407,6 +411,7 @@ function chooseFound(i: number) {
 }
 
 function openSearch() {
+  if (draw.on || place.on) return; // those modes use taps on stars for their own purpose
   $('search').hidden = false;
   const input = $<HTMLInputElement>('search-input');
   input.value = '';
@@ -1036,6 +1041,7 @@ function bindInput() {
   const searchInput = $<HTMLInputElement>('search-input');
   searchInput.addEventListener('input', () => runSearch(searchInput.value));
   searchInput.addEventListener('keydown', (e) => {
+    if (e.isComposing) return; // Enter is confirming a character, not choosing a result
     if (e.key === 'Escape') closeSearch();
     else if (e.key === 'Enter') chooseFound(foundAt);
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1153,6 +1159,9 @@ function step(now: number) {
   requestAnimationFrame(step);
 }
 
+/** Parts of the page that names on the sky must not sit on. */
+let solid: Element[] | undefined;
+
 function drawOverlay(now: number, odpr: number) {
   ctx.setTransform(odpr, 0, 0, odpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
@@ -1164,15 +1173,16 @@ function drawOverlay(now: number, odpr: number) {
   type Box = { x: number; y: number; w: number; h: number };
   const boxes: Box[] = [];
   const free = (b: Box) => !boxes.some((o) => Math.abs(o.x - b.x) < o.w + b.w && Math.abs(o.y - b.y) < o.h + b.h);
-  for (const el of document.querySelectorAll('#top .brand, #top .top-right, #toolbar, #card:not([hidden])')) {
+  for (const el of (solid ??= [...document.querySelectorAll('#top .brand, #top .top-right, #toolbar, #card, #joystick, #updown')])) {
     const r = el.getBoundingClientRect();
+    if (!r.width) continue; // not on screen (a closed card, or the flight pad on a desktop)
     boxes.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2 + 6, h: r.height / 2 + 4 });
   }
 
   // Blinking beacons: places where a sky culture was drawn.
   const blink = 0.5 + 0.5 * Math.sin(now / 320);
   ctx.font = '12px system-ui, sans-serif';
-  const beacons: { s: { x: number; y: number }; col: string; text: string; tx: number }[] = [];
+  const beacons: { s: { x: number; y: number }; col: string; text: string; tx: number; ty: number }[] = [];
   for (const pl of places) {
     const d = len(sub(pl.pos, cam.pos));
     if (d <= NEAR) continue;
@@ -1183,8 +1193,17 @@ function drawOverlay(now: number, odpr: number) {
     const text = `${names} · ${fmtLy(d)}`, w = ctx.measureText(text).width / 2;
     // The name stays whole on screen even when its marker is near an edge.
     const tx = w * 2 + 16 > cssW ? cssW / 2 : clamp(s.x, w + 8, cssW - w - 8);
-    beacons.push({ s, col: ai ? '255,155,210' : '255,210,122', text, tx });
-    boxes.push({ x: tx, y: s.y + 24, w: w + 6, h: 9 }, { x: s.x, y: s.y, w: 12, h: 12 });
+    // Below the marker; if something is in the way there, above; if that is taken too, beside whatever blocks it.
+    const below = { x: tx, y: s.y + 24, w: w + 6, h: 9 }, above = { ...below, y: s.y - 24 };
+    let at = free(below) ? below : free(above) ? above : below;
+    if (!free(at)) {
+      const o = boxes.find((o) => Math.abs(o.x - at.x) < o.w + at.w && Math.abs(o.y - at.y) < o.h + at.h)!;
+      const right = { ...at, x: o.x + o.w + at.w + 2 }, left = { ...at, x: o.x - o.w - at.w - 2 };
+      if (right.x + w + 8 <= cssW && free(right)) at = right;
+      else if (left.x - w - 8 >= 0 && free(left)) at = left;
+    }
+    beacons.push({ s, col: ai ? '255,155,210' : '255,210,122', text, tx: at.x, ty: at.y });
+    boxes.push(at, { x: s.x, y: s.y, w: 12, h: 12 });
   }
 
   if (show.labels && active) {
@@ -1195,27 +1214,29 @@ function drawOverlay(now: number, odpr: number) {
       let c: Vec3 = [0, 0, 0];
       for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
       const s = project(normalize(c), p);
-      if (!s || s.x < -60 || s.x > cssW + 60 || s.y < 0 || s.y > cssH) continue;
+      if (!s || s.x < 0 || s.x > cssW || s.y < 0 || s.y > cssH) continue;
       const sel = f === selectedFigure;
-      const box = { x: s.x, y: s.y, w: ctx.measureText(f.c.name).width / 2 + 6, h: 8 };
+      const half = ctx.measureText(f.c.name).width / 2;
+      // A name near the side of the screen slides inwards instead of being cut off.
+      const box = { x: half * 2 + 12 > cssW ? s.x : clamp(s.x, half + 6, cssW - half - 6), y: s.y, w: half + 6, h: 8 };
       if (!sel && !free(box)) continue;
       boxes.push(box);
       ctx.globalAlpha = f.fade;
       ctx.fillStyle = sel ? 'rgba(255,214,130,0.98)' : active.origin === 'ai' ? 'rgba(255,175,220,0.72)' : 'rgba(170,195,255,0.7)';
-      ctx.fillText(f.c.name, s.x, s.y);
+      ctx.fillText(f.c.name, box.x, s.y);
       ctx.globalAlpha = 1;
     }
   }
 
   ctx.font = '12px system-ui, sans-serif';
-  for (const { s, col, text, tx } of beacons) {
+  for (const { s, col, text, tx, ty } of beacons) {
     ctx.strokeStyle = `rgba(${col},${0.35 + 0.65 * blink})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(s.x, s.y, 7 + 4 * blink, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = `rgba(${col},${0.5 + 0.5 * blink})`;
     ctx.beginPath(); ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = `rgba(${col},0.85)`;
-    ctx.fillText(text, tx, s.y + 24);
+    ctx.fillText(text, tx, ty);
   }
 
   // Home marker

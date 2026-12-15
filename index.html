@@ -53,8 +53,8 @@
   </div>
 
   <div id="search" class="panel" role="search" hidden>
-    <input id="search-input" type="search" placeholder="Star or figure name" autocomplete="off" spellcheck="false" aria-label="Search for a star or figure" />
-    <ul id="search-results"></ul>
+    <input id="search-input" type="search" role="combobox" aria-controls="search-results" aria-expanded="false" aria-autocomplete="list" placeholder="Star or figure name" autocomplete="off" spellcheck="false" aria-label="Search for a star or figure" />
+    <ul id="search-results" role="listbox" aria-label="Search results"></ul>
   </div>
 
   <section id="card" class="panel" hidden></section>
