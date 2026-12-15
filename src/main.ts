@@ -160,6 +160,7 @@ function segmentBuffer(segs: [number, number][]): Float32Array {
 
 async function activate(id: string | null, quiet = false) {
   closeSearch(); // its results point at figures of the culture being replaced
+  if (draw.on) setDraw(false); // a draft belongs to the culture and figure it was started in
   const c = id ? await getCulture(id) : null;
   active = c;
   selectedFigure = null;
@@ -361,11 +362,11 @@ function showFigureCard(f: Figure) {
   );
 }
 
-function lookAtFigure(f: Figure) {
+function lookAtFigure(f: Figure, lower = lowerForCard()) {
   if (!f.stars.length) return;
   let c: Vec3 = [0, 0, 0];
   for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
-  flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, normalize(c)), lower: lowerForCard() });
+  flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, normalize(c)), lower });
 }
 
 // ---------- search ----------
@@ -373,6 +374,11 @@ interface Found { label: string; note: string; go: () => void; }
 let found: Found[] = [], foundAt = 0;
 
 /** How far below its target the view should aim so the target rests above an open card: only on an upright phone, where the card covers the middle. */
+/** The same for the drawing bar at the top: the figure rests in the middle of the sky left between the bar and the toolbar. */
+function lowerForBar() {
+  const top = $('editor-bar').getBoundingClientRect().bottom, bottom = $('toolbar').getBoundingClientRect().top;
+  return -(((top + bottom) / 2 - cssH / 2) / cssH) * ((cam.fov * Math.PI) / 180);
+}
 const lowerForCard = () => (cssH > cssW ? ((cam.fov * Math.PI) / 180) * 0.22 : 0);
 
 function lookAtStar(i: number) {
@@ -437,7 +443,7 @@ function setDraw(on: boolean, editing: Constellation | null = null) {
   renderer.updateLineSet(draftSet, segmentBuffer(draw.segs));
   $('ed-save').textContent = draw.editing ? 'Save changes' : 'Save figure';
   $('editor-hint').textContent = draw.editing
-    ? `Changing ${draw.editing.name}. Undo takes away the last line; tap a star, then the next one, to add lines.`
+    ? `Changing ${draw.editing.name}. Tap a star, then the next one, to add lines.`
     : 'Tap a star, then the next one. Tap the last star again to lift the pen.';
   updateFades(true);
   $('editor-bar').hidden = !on;
@@ -502,9 +508,12 @@ async function figuresChanged(message: string) {
 }
 
 function editFigure(k: Constellation) {
+  const fig = figures.find((f) => f.c === k);
   hideCard();
+  highlight(null); // the draft is the only copy on show
   $('drawer').hidden = true;
   setDraw(true, k);
+  if (fig) lookAtFigure(fig, lowerForBar());
 }
 
 function describeFigure(k: Constellation) {
@@ -533,9 +542,9 @@ function deleteFigure(k: Constellation) {
     h('div', { class: 'row' },
       h('button', { class: 'primary', onclick: closeModal }, 'Keep it'),
       h('button', { class: 'danger', onclick: async () => {
+        closeModal();
         if (!active) return;
         active.constellations = active.constellations.filter((x) => x !== k);
-        closeModal();
         await figuresChanged(`${k.name} was deleted.`);
       } }, 'Delete')),
   );
@@ -547,8 +556,13 @@ async function saveFigure() {
     // The name, story and artwork stay; only the lines change.
     const k = draw.editing;
     k.lines = polylinesOf(draw.segs);
+    // Like a new figure, the lines belong to where they were drawn from.
+    // A picture is rigged to the spot it was placed from, so that spot is kept while the figure has one.
+    if (!k.artwork && active) { if (len(sub(cam.pos, active.vantage.pos)) > NEAR) k.from = [...cam.pos] as Vec3; else delete k.from; }
+    const stars = new Set(k.lines.flat());
+    const adrift = k.artwork?.anchors.some((a) => !stars.has(a.star));
     setDraw(false);
-    return figuresChanged(`${k.name} was updated.`);
+    return figuresChanged(adrift ? `${k.name} was updated. Its picture stays where it was; replace it if it no longer fits.` : `${k.name} was updated.`);
   }
   const name = h('input', { type: 'text', maxlength: 80, placeholder: 'e.g. The Heron' });
   const story = h('textarea', { maxlength: 4000, placeholder: 'What does this figure mean? Who put it in the sky?' });
@@ -1030,7 +1044,7 @@ function bindInput() {
     if ((e.target as HTMLElement).matches?.('input, textarea')) return;
     if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
     const k = e.key.toLowerCase();
-    if (draw.on && (k === 'backspace' || (k === 'z' && (e.metaKey || e.ctrlKey)))) { e.preventDefault(); return undoDraw(); }
+    if (draw.on && (k === 'backspace' || (k === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey))) { e.preventDefault(); if (!e.repeat) undoDraw(); return; }
     if (e.metaKey || e.ctrlKey) return; // a browser shortcut, not flight
     keys.add(k);
     if (k === '/') { e.preventDefault(); keys.delete(k); return openSearch(); }
