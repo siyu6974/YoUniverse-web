@@ -55,6 +55,12 @@ const clampInt = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
 /** Gaia's G to Johnson V (Gaia DR3 documentation, table 5.9). Stars with no colour are taken as sun-like. */
 const toV = (g, x) => g + 0.02704 - 0.01424 * x + 0.2156 * x * x - 0.01426 * x ** 3;
 
+/**
+ * Whether a Gaia star is one the base catalogue has, `sep` arcseconds away and `dm` magnitudes different. The spot is exact for
+ * most. Some were given loose positions, above all fast-moving stars (`pm` in arcseconds a year), and need a closer brightness.
+ */
+export const sameStar = (sep, dm, pm) => (sep < 4 && dm < 1.5) || (sep < Math.max(30, 20 * pm) && dm < 0.4);
+
 /** Least-squares cubic through [x, y] pairs. */
 function cubic(pairs) {
   const A = Array.from({ length: 4 }, () => new Float64Array(5));
@@ -126,7 +132,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     hyg.get(k).push(s); hygCount++;
   }
   /** The base catalogue's entry for a Gaia star: same spot in the year 2000, similar brightness. */
-  function twin(ra, dec, v) {
+  function twin(ra, dec, v, pm) {
     const di = Math.floor((dec + 90) / BIN), cos = Math.cos(dec * D);
     let best = null, bestSep = Infinity;
     for (let i = di - 1; i <= di + 1; i++) {
@@ -134,8 +140,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (let j = -1; j <= 1; j++) for (const s of hyg.get(key(i, (ri + j + n) % n)) ?? []) {
         let da = Math.abs(s.ra - ra); if (da > 180) da = 360 - da;
         const sep = Math.hypot(da * cos, s.dec - dec) * 3600, dm = Math.abs(s.v - v);
-        // Exact for most; nearby stars were given loose positions, so a wider net there needs a closer brightness.
-        if ((sep < 4 && dm < 1.5) || (sep < 30 && dm < 0.4)) if (sep < bestSep) { best = s; bestSep = sep; }
+        if (sep < bestSep && sameStar(sep, dm, pm)) { best = s; bestSep = sep; }
       }
     }
     return best;
@@ -152,7 +157,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const pmra = s.pmra || 0, pmdec = s.pmdec || 0;
       const dec = s.dec - 16 * pmdec / 3.6e6, ra = (s.ra - 16 * pmra / 3.6e6 / Math.cos(s.dec * D) + 360) % 360;
       if (v < 15) {
-        const t = twin(ra, dec, v);
+        const t = twin(ra, dec, v, Math.hypot(pmra, pmdec) / 1000);
         if (t) { stats.twins++; if (!t.seen && Number.isFinite(t.bv) && !Number.isNaN(s.c) && s.g > 6) pairs.push([s.c, t.bv]); t.seen = true; continue; }
       }
       const b = bandOf(M);

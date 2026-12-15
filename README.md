@@ -6,7 +6,7 @@ This is the web remake of the Unity project of the same name. It runs in any bro
 
 ## What it does
 
-- **120,000 real stars** from the HYG catalogue, drawn in one GPU draw call, and about 13 million more from Gaia, of which only those in view of where you are get loaded.
+- **120,000 real stars** from the HYG catalogue, drawn in one GPU draw call, and about 11 million more from Gaia, of which only those in view of where you are get loaded.
 - **Fly anywhere.** `W A S D` to fly, `Q`/`E` to sink and rise, `Shift` to go faster, drag to look, scroll or pinch to zoom. On touch screens there is a flight pad.
 - **A home of your own.** Every visitor gets a random home beside a star somewhere within 1,500 light-years of the Sun.
 - **Sky cultures.** Constellations are tied to the place they were drawn from. Fly away and the figures bend. Western, Chinese, Bugis and Mandar cultures are drawn at Earth.
@@ -91,7 +91,7 @@ Positions are light-years from the Sun in the equatorial frame. `vantage.up` is 
 
 ## Deep sky files
 
-The Gaia stars (about 140 MB) are kept out of this branch. They live on the branch `deep-sky-data`, and the site build puts them in `public/data/deep`. To have them in a local or Docker build:
+The Gaia stars (about 125 MB) are kept out of this branch. They live on the branch `deep-sky-data`, and the site build puts them in `public/data/deep`. To have them in a local or Docker build:
 
 ```bash
 git fetch --depth 1 origin deep-sky-data && mkdir -p public/data/deep && git archive FETCH_HEAD | tar -x -C public/data/deep

@@ -3,7 +3,7 @@ import { EMPTY_MAG, makeCatalog, nearestStar, pickStar, starAbsMag, starPos } fr
 import { cubesOf, DeepSky, PAGE, type DeepIndex } from '../src/deep';
 import type { Vec3 } from '../src/math';
 // @ts-expect-error plain script
-import { cubesOf as packedCubes, packBands, VEL_STEP } from '../scripts/build-deep-sky.mjs';
+import { cubesOf as packedCubes, packBands, sameStar, VEL_STEP } from '../scripts/build-deep-sky.mjs';
 
 // Two bands: bright stars (0 to 1) in 4 cubes a side out to 400 ly, faint ones (4 to 5) in 8 a side out to 400 ly.
 const SPEC = [[0, 1, 400, 4], [4, 5, 400, 8]];
@@ -36,6 +36,13 @@ const all = kept.flatMap((a, b) => Array.from({ length: a.length / 8 }, (_, i) =
 describe('deep sky', () => {
   it('walks the cubes in the order they were packed', () => {
     for (const n of [1, 4, 16]) expect([...cubesOf(n)]).toEqual((packedCubes(n) as number[][]).flat());
+  });
+
+  it('knows a star of the base catalogue again, also one that moves fast', () => {
+    expect(sameStar(2, 1, 0.01)).toBe(true);
+    expect(sameStar(42, 0.02, 4.1)).toBe(true); // Omicron2 Eridani
+    expect(sameStar(42, 0.02, 0.05)).toBe(false);
+    expect(sameStar(6, 1.4, 0.15)).toBe(false); // the companion of Zeta2 Cancri is a star of its own
   });
 
   it('loads every star that can be seen, in its place, and little else', async () => {
