@@ -26,7 +26,19 @@ npm run dev      # local server
 npm test         # unit tests
 npm run build    # production build in dist/
 npm run data     # rebuild public/data and public/cultures from data/
+npm run check:cultures   # validate every file in data/cultures/
+npm run shots            # screenshots of fixed views at desktop and phone sizes, in shots/current
 ```
+
+Pull requests run the tests, the build and the culture check automatically. To see what a change did to the picture, take screenshots before and after and compare them:
+
+```bash
+npm run shots -- --out shots/before      # on main
+npm run shots -- --out shots/after       # on your branch
+npm run shots -- --compare shots/before shots/after
+```
+
+The screenshots use the Chrome installed on your machine. To check a fixed view on a real phone or a simulator, open the dev server with a scene in the address, for example `http://localhost:5173/?scene={"pos":[0,0,0],"look":26311,"culture":"western"}`.
 
 `scripts/sky-from.mjs x y z` lists the bright stars seen from a point, and `scripts/check-culture.mjs file` validates a culture file in `data/cultures/`.
 

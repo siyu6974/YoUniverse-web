@@ -6,3 +6,4 @@ dist-server
 server-data
 .env
 .env.*
+shots
