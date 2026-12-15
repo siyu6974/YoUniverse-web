@@ -323,8 +323,9 @@ function flyTo(target: Vec3, opts: { lookAt?: Vec3; lower?: number; done?: () =>
 function flyToStar(i: number) {
   const p = starPos(cat, i);
   const d = len(sub(p, cam.pos));
-  if (d < 0.6) return toast('You are already here.');
-  flyTo(add(p, scale(normalize(sub(cam.pos, p)), 0.5)), { lookAt: p });
+  if (d < 0.07) return toast('You are already here.');
+  // Close enough that the star is a sun, far enough that it does not fill the screen.
+  flyTo(add(p, scale(normalize(sub(cam.pos, p)), 0.05)), { lookAt: p });
 }
 
 function visit(place: Place, cultureId?: string) {
@@ -1609,6 +1610,8 @@ async function boot() {
   document.body.classList.remove('loading');
   requestAnimationFrame(step);
   if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)))); } , scene: devScene,
+    // Puts the observer where a flight to a star ends.
+    arrive: (id: number) => { const p = starPos(cat, starIdx(id)); cam.pos = add(p, scale(normalize(sub(cam.pos, p)), 0.05)); },
     // Used by scripts/shots.mjs: adds a culture as if this visitor had drawn it.
     own: async (c: SkyCulture) => { local.push(c); await saveLocalCulture(c); rebuildPlaces(); await activate(c.id, true); } } });
 

@@ -44,6 +44,11 @@ const SCENES = {
   // Half a light-year from Sirius, where a flight to it ends, and almost on top of it: a bright star glows, a near one is a sun.
   'sirius-near': (page) => scene(page, { pos: [-1.518, 7.606, -2.329], look: 32263, fov: 60, culture: null }),
   'sirius-arrival': (page) => scene(page, { pos: [-1.6069, 8.0502, -2.4648], look: 32263, fov: 60, culture: null }),
+  // Arriving at Proxima, a red dwarf: a small dim sun.
+  'proxima-arrival': async (page) => {
+    await scene(page, { pos: [0, 0, 0], look: 70667, fov: 60, culture: null });
+    await page.evaluate(() => window.__yo.arrive(70667));
+  },
   // The same sun at the edge of the screen, where its glow must not vanish before it has left.
   'sirius-edge': async (page) => { await scene(page, { pos: [-1.6069, 8.0502, -2.4648], look: 32263, fov: 60, culture: null }); await page.evaluate(() => { const { cam } = window.__yo; cam.pitch -= cam.fov * Math.PI / 360; }); },
   // The culture list.

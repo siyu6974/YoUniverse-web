@@ -44,7 +44,8 @@ void main() {
   // A star too bright for the largest dot spills the rest of its light into a glow that grows with each magnitude.
   float over = log2(max(rr / 9.0, 1.0));
   vGlow = clamp(over / 6.0, 0.0, 1.0);
-  vNear = smoothstep(-7.0, -14.0, mag);
+  // Any star becomes a small sun once the observer has arrived at it; a luminous one a large sun, from further away.
+  vNear = max(0.5 * (1.0 - smoothstep(0.06, 0.4, d)), 1.0 - smoothstep(-14.0, -7.0, mag));
   vR = r;
   vS = min(r * 2.0 + min(over * 14.0, 110.0) * uPx + vNear * 60.0 * uPx, uMaxPoint * 0.5);
   gl_PointSize = max(vS * 2.0, 2.0);
@@ -68,7 +69,7 @@ void main() {
   float q2 = dot(px, px) / (vR * vR);       // the same in core radii, squared
   float core = exp(-q2 * 3.5);
   float halo = exp(-q2 * 0.875) * 0.22 * (0.4 + vCore);
-  float edge = (1.0 - d2) * (1.0 - d2);     // everything reaches zero at the sprite's rim
+  float edge = (1.0 - d2) * (1.0 - d2);     // glow and sun reach zero at the sprite's rim
   // Glow: a long soft skirt. Near a star it widens into a disc of light.
   float glow = vGlow * 0.5 / (1.0 + q2 * 0.35) * edge;
   float sun = vNear * exp(-q2 * 0.05) * 0.9 * edge;
