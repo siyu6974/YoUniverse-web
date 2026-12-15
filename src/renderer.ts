@@ -27,10 +27,13 @@ void main() {
   vec3 v = uView * (rel / d);
   float mag = aAbsMag + 5.0 * log(d / 32.6156) * 0.4342944819;
   float lum = pow(10.0, -0.4 * (mag - uLimMag));
-  if (lum < 0.03 || v.z > -0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
-  float r = clamp(1.25 * pow(lum, 0.25), 1.2, 30.0) * uPx;
-  vAlpha = clamp(pow(lum, 0.85), 0.0, 1.0);
-  vCore = clamp((r / uPx - 2.0) / 6.0, 0.0, 1.0);
+  if (lum < 0.2 || v.z > -0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  // Stellarium's point-source model: radius grows as luminance^0.6, so each magnitude is a clear step in size.
+  // Stars that would be smaller than the minimum dot keep that size and dim instead.
+  float rr = 0.52 * pow(lum, 0.6);
+  vAlpha = min(1.0, rr * rr / 1.44);
+  float r = clamp(rr, 1.2, 9.0) * uPx;
+  vCore = clamp((r / uPx - 1.5) / 5.0, 0.0, 1.0);
   vColor = aColor;
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
   gl_PointSize = max(r * 4.0, 2.0);
