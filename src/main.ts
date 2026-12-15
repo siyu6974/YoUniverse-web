@@ -1,6 +1,8 @@
 import { hoverChanged } from './pick';
 import { dialogFrame, enterSubmits } from './dialog';
 import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
+import { DeepSky } from './deep';
+import { baseCoverage, coverage } from './edge';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
   decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
@@ -115,7 +117,7 @@ const bundled = new Set<string>();
 /** The clock: how far the stars have been moved from today, and what is needed to move them (fetched on first use). */
 const clock = { years: 0, home: null as Float32Array | null, vel: null as Float32Array | null };
 /** Where a star is today, whatever the clock says. Figures and pictures are defined by today's sky. */
-const homePos = (i: number): Vec3 => (clock.home ? [clock.home[i * 3], clock.home[i * 3 + 1], clock.home[i * 3 + 2]] : starPos(cat, i));
+const homePos = (i: number): Vec3 => (i >= cat.base ? deep!.home(i) : clock.home ? [clock.home[i * 3], clock.home[i * 3 + 1], clock.home[i * 3 + 2]] : starPos(cat, i));
 let lineSegs: [number, number][] = [];
 /** What a picture was pinned with in today's sky, kept so the pins can follow their stars when the clock moves. */
 const rigs = new WeakMap<object, { stars: number[]; uv: number[]; scale: number[]; from: Vec3; show: number }>();
@@ -145,7 +147,54 @@ function rayAt(x: number, y: number): Vec3 {
 }
 const pxToRad = (px: number) => (px * cam.fov * Math.PI) / 180 / cssH;
 const dirTo = (p: Vec3) => normalize(sub(p, cam.pos));
-const starIdx = (id: number) => cat.indexOfId.get(id) ?? -1;
+const starIdx = (id: number) => cat.indexOfId.get(id) ?? deep?.indexOf(id) ?? -1;
+
+// ---------- deep sky ----------
+/** Ids from here on belong to deep sky stars. */
+const DEEP_IDS = 1_000_000;
+/** Null until its index has arrived, and for good when the site was built without it. */
+let deep: DeepSky | null = null;
+let deepReady: Promise<unknown> = Promise.resolve(), deepSettled = false;
+const deepSeen = { pos: null as Vec3 | null, at: 0, loaded: null as Vec3 | null, loadedAt: 0 };
+const isStar = (id: number) => cat.indexOfId.has(id) || (deep ? deep.knows(id) : id >= DEEP_IDS && id < 2 ** 25);
+
+function openDeepSky() {
+  deepReady = DeepSky.load(cat, 'data/deep/', (ranges) => {
+    for (const [from, to] of ranges) renderer.updateStars(cat, from, to);
+    hoverView = null; // what is under the mouse may be another star now
+  }).then((d) => { deep = d; if (clock.years) d.setYears(clock.years); }).catch((err) => console.info('No deep sky:', err)).finally(() => { deepSettled = true; });
+}
+
+/** Loads the stars in view of where the visitor is, or is flying to. */
+function lookDeep(now: number) {
+  if (!deep || now - deepSeen.at < 300) return;
+  const to = [...(warp ? warp.to : cam.pos)] as Vec3, step = deepSeen.pos ? len(sub(to, deepSeen.pos)) : 0;
+  deepSeen.pos = to; deepSeen.at = now;
+  if (!warp && step > 150) return; // at full speed there is no point in fetching what is already behind
+  // Standing still it looks again now and then, in case something did not arrive.
+  if (deepSeen.loaded && len(sub(to, deepSeen.loaded)) < 3 && now - deepSeen.loadedAt < 5000) return;
+  deepSeen.loaded = to; deepSeen.loadedAt = now;
+  deep.see(to);
+}
+
+/** Says so where the catalogue runs out: out there the sky looks emptier than it is. */
+let nearEdge = false;
+function tellEdge(sun: number) {
+  if (!deepSettled) return;
+  const share = deep ? coverage(sun, deep.bands) : baseCoverage(sun), pct = Math.round(share * 100), on = share < 0.9;
+  const text = pct < 1 ? 'Past the edge of the star map' : `Edge of the star map · about ${pct}% of visible stars known`;
+  $('edge').hidden = !on;
+  document.body.classList.toggle('edge', on);
+  if (on && $('edge').textContent !== text) $('edge').textContent = text;
+  if (on && !nearEdge) toast(`You are near the edge of the star map. Only about ${pct}% of the stars you would see from here are known to it.`, 7000);
+  nearEdge = on;
+}
+
+/** The star under a point of the screen. */
+const starAt = (x: number, y: number, radius: number) => {
+  const ray = rayAt(x, y), angle = pxToRad(radius), limit = limitingMagnitude(cam.fov) + 0.8;
+  return pickStar(cat, cam.pos, ray, angle, limit, deep?.along(cam.pos, ray, angle, limit));
+};
 
 // ---------- cultures ----------
 function allEntries(): { id: string; name: string; origin: SkyCulture['origin']; vantage: SkyCulture['vantage']; count: number; author?: string }[] {
@@ -179,7 +228,7 @@ async function getCulture(id: string): Promise<SkyCulture | null> {
   if (loaded.has(id)) return loaded.get(id)!;
   const e = registry.find((r) => r.id === id);
   if (!e) return null;
-  const c = sanitizeCulture(await (await fetch(e.file)).json(), { trusted: bundled.has(e.id), knownStar: (s) => cat.indexOfId.has(s) });
+  const c = sanitizeCulture(await (await fetch(e.file)).json(), { trusted: bundled.has(e.id), knownStar: isStar });
   loaded.set(id, c);
   return c;
 }
@@ -197,10 +246,20 @@ function segmentBuffer(segs: [number, number][]): Float32Array {
   return out.subarray(0, o);
 }
 
+let activation = 0;
 async function activate(id: string | null, quiet = false) {
   closeSearch(); // its results point at figures of the culture being replaced
   if (draw.on) setDraw(false); // a draft belongs to the culture and figure it was started in
+  const turn = ++activation;
   const c = id ? await getCulture(id) : null;
+  const far = c ? c.constellations.flatMap((k) => k.lines.flat()).filter((s) => s >= DEEP_IDS) : [];
+  if (far.length) {
+    await deepReady;
+    await deep?.hold('next', far);
+    if (far.some((s) => starIdx(s) < 0)) toast('Some stars of this sky culture could not be loaded.');
+  }
+  if (turn !== activation) return; // another culture was picked meanwhile
+  deep?.hold('culture', far); deep?.hold('next', []);
   active = c;
   selectedFigure = null;
   figures = [];
@@ -362,7 +421,7 @@ function goHome() {
 function pickHome(): Profile {
   // A random star within 1,500 light-years of the Sun becomes the home star; the home spot sits just beside it.
   for (;;) {
-    const i = Math.floor(Math.random() * cat.count);
+    const i = Math.floor(Math.random() * cat.base);
     const p = starPos(cat, i), m = starAbsMag(cat, i);
     const d = len(p);
     if (d < 40 || d > 1500 || m < 1 || m > 7) continue;
@@ -384,6 +443,7 @@ function badge(origin: SkyCulture['origin']) {
 }
 
 function showStarCard(i: number) {
+  deep?.hold('card', [cat.ids[i]]);
   const p = starPos(cat, i), d = len(sub(p, cam.pos));
   const n = cat.names[i];
   const fig = figureOfStar(i);
@@ -502,6 +562,7 @@ function setYears(years: number) {
   if (!clock.home || !clock.vel) return;
   clock.years = years;
   driftStars(cat.f32, clock.home, clock.vel, years);
+  deep?.setYears(years);
   renderer.updateStars(cat);
   renderer.updateLineSet(lineSet, segmentBuffer(lineSegs));
   if (selectedFigure) renderer.updateLineSet(hiSet, segmentBuffer(segmentsOf(selectedFigure.c.lines)));
@@ -520,9 +581,9 @@ function loadMotion(): Promise<void> {
     const res = await fetch('data/motion.bin');
     if (!res.ok) throw new Error(String(res.status));
     const vel = new Float32Array(await res.arrayBuffer());
-    if (vel.length !== cat.count * 3) throw new Error('size');
-    const home = new Float32Array(cat.count * 3);
-    for (let i = 0; i < cat.count; i++) home.set(starPos(cat, i), i * 3);
+    if (vel.length !== cat.base * 3) throw new Error('size');
+    const home = new Float32Array(cat.base * 3);
+    for (let i = 0; i < cat.base; i++) home.set(starPos(cat, i), i * 3);
     clock.home = home; clock.vel = vel;
   })().catch((e) => { motionFetch = null; throw e; }));
 }
@@ -588,6 +649,7 @@ function setDraw(on: boolean, editing: Constellation | null = null) {
     ? `Changing ${draw.editing.name}. Tap a star, then the next one, to add lines.`
     : 'Tap a star, then the next one. Tap the last star again to lift the pen.';
   updateFades(true);
+  holdDraft();
   $('editor-bar').hidden = !on;
   $('t-draw').setAttribute('aria-pressed', String(on));
   overlay.classList.toggle('drawing', on);
@@ -627,11 +689,15 @@ function startDraw() {
   );
 }
 
+/** Keeps the stars of the figure being drawn loaded, however far the visitor looks around. */
+function holdDraft() { deep?.hold('draft', [...draw.segs.flat(), ...(draw.start >= 0 ? [cat.ids[draw.start]] : [])]); }
+
 function drawTap(i: number) {
-  if (draw.start < 0) { draw.start = i; return; }
+  if (draw.start < 0) { draw.start = i; holdDraft(); return; }
   if (draw.start === i) { draw.start = -1; return; }
   draw.segs.push([cat.ids[draw.start], cat.ids[i]]);
   draw.start = i;
+  holdDraft();
   renderer.updateLineSet(draftSet, segmentBuffer(draw.segs));
 }
 
@@ -1105,7 +1171,7 @@ async function removeCulture(c: SkyCulture) {
 }
 
 async function receiveCulture(raw: unknown, how: string) {
-  const c = sanitizeCulture(raw, { knownStar: (s) => cat.indexOfId.has(s) });
+  const c = sanitizeCulture(raw, { knownStar: isStar });
   if (!c.constellations.length) throw new Error('The culture has no figures that match this star catalogue.');
   if (registry.some((r) => r.id === c.id)) c.id = newId();
   local = local.filter((x) => x.id !== c.id);
@@ -1162,7 +1228,8 @@ function credits() {
   modal(
     h('h2', {}, 'Credits and licences'),
     h('h3', {}, 'Stars'),
-    h('p', {}, 'Positions, brightness, colours and names come from the ', link('https://github.com/astronexus/HYG-Database', 'HYG database'),
+    deep && h('p', {}, `Another ${(deep.total / 1e6).toFixed(1)} million stars come from `, link('https://www.cosmos.esa.int/gaia', 'Gaia'), ', a mission of the European Space Agency (ESA/Gaia/DPAC), data release 3.'),
+    h('p', {}, 'Positions, brightness, colours and names of the others come from the ', link('https://github.com/astronexus/HYG-Database', 'HYG database'),
       ' by David Nash, and the motions used by Time from its version 4.1. Licence: ', link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
       '. The data was repacked for this app; no values were changed.'),
     h('h3', {}, 'Traditional sky cultures'),
@@ -1368,7 +1435,7 @@ function tap(x: number, y: number, type: string) {
       if (s && Math.hypot(s.x - x, s.y - y) < radius + 6) { selectedStar = -1; highlight(null); return showPlaceCard(pl); }
     }
   }
-  const hit = pickStar(cat, cam.pos, rayAt(x, y), pxToRad(radius), limitingMagnitude(cam.fov) + 0.8);
+  const hit = starAt(x, y, radius);
   if (draw.on) { if (hit) drawTap(hit.index); return; }
   if (hit) { selectedStar = hit.index; showStarCard(hit.index); }
   else { selectedStar = -1; highlight(null); hideCard(); }
@@ -1428,6 +1495,8 @@ function step(now: number) {
     if (t >= 1) { const done = warp.done; warp = null; done?.(); }
   }
 
+  lookDeep(now);
+
   // Everything per-star happens on the GPU from here.
   renderer.begin();
   if (now - lastFade > 90) { lastFade = now; updateFades(); }
@@ -1452,14 +1521,16 @@ function step(now: number) {
 
   if (now - lastReadout > 400) {
     lastReadout = now;
-    const n = nearestStar(cat, cam.pos), sun = len(cam.pos);
+    const known = nearestStar(cat, cam.pos), other = deep && nearestStar(cat, cam.pos, deep.around(cam.pos, known.dist));
+    const n = other && other.dist < known.dist ? other : known, sun = len(cam.pos);
     $('location').textContent = sun < 0.01 ? 'At the Sun, looking out from Earth\'s sky' : `${fmtLy(sun)} from the Sun · ${fmtLy(n.dist)} from ${starName(cat, n.index)}`;
+    tellEdge(sun);
     updateChip();
   }
   if (pointer.inside && pointer.type === 'mouse' && now - hoverAt > 60 && !overlay.classList.contains('dragging')) {
     hoverAt = now;
     const view = [pointer.x, pointer.y, cam.pos[0], cam.pos[1], cam.pos[2], cam.yaw, cam.pitch, cam.roll, ...cam.up, cam.fov, cssW, cssH, clock.years];
-    if (hoverChanged(hoverView, view)) hoverStar = pickStar(cat, cam.pos, rayAt(pointer.x, pointer.y), pxToRad(12), limitingMagnitude(cam.fov) + 0.8)?.index ?? -1;
+    if (hoverChanged(hoverView, view)) hoverStar = starAt(pointer.x, pointer.y, 12)?.index ?? -1;
     hoverView = view;
   } else if (!pointer.inside || pointer.type !== 'mouse') { hoverStar = -1; hoverView = null; }
   requestAnimationFrame(step);
@@ -1616,12 +1687,13 @@ async function boot() {
       const pct = Math.round(share * 100);
       $('loading-fill').style.width = `${pct}%`;
       $('loading-bar').setAttribute('aria-valuenow', String(pct));
-    });
+    }, document.body.classList.contains('touch') ? 300_000 : 800_000);
   } catch (err) {
     console.error(err);
     return bootFailed('The stars could not be loaded', 'Check your connection and try again.', true);
   }
   renderer.setCatalog(cat);
+  openDeepSky();
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
   for (const r of registry) bundled.add(r.id);
@@ -1641,7 +1713,7 @@ async function boot() {
   $('loading').hidden = true;
   document.body.classList.remove('loading');
   requestAnimationFrame(step);
-  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
+  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, deep: () => deep, cat: () => cat, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
     // Puts the observer where a flight to a star ends.
     arrive: (id: number) => { const p = starPos(cat, starIdx(id)); cam.pos = add(p, scale(normalize(sub(cam.pos, p)), 0.05)); },
     // Used by scripts/shots.mjs: adds a culture as if this visitor had drawn it.

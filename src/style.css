@@ -49,6 +49,7 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 .brand { display: flex; flex-direction: column; text-shadow: 0 1px 6px #000; pointer-events: none !important; }
 .brand strong { font-size: 17px; letter-spacing: 0.04em; }
 .brand span { color: var(--muted); font-size: 12.5px; }
+.brand #edge { color: #ffd98a; }
 .top-right { display: flex; gap: 8px; align-items: flex-start; flex-shrink: 0; max-width: 62vw; }
 .brand { min-width: 0; }
 #search-open { background: var(--bg); display: flex; align-items: center; justify-content: center; width: 38px; padding: 0; }
@@ -135,6 +136,8 @@ body.busy #joystick, body.busy #updown { display: none; }
   #toolbar button { padding: 8px 4px; font-size: 13px; min-height: 44px; }
   #t-cultures { grid-column: span 2; }
   .brand span { max-width: 40vw; }
+  #toast { width: max-content; max-width: calc(100vw - 24px); }
+  body.edge #toast { top: calc(176px + var(--safe-t)); } /* below the longer header */
   #drawer { border-radius: 0; }
 }
 

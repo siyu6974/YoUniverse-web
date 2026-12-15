@@ -4,15 +4,15 @@
 // Stars are split into bands of absolute magnitude, and each band into cubes. A visitor needs a band's stars only as far as
 // its brightest one can be seen, so a few hundred cubes hold everything in sight of any place. Stars the base catalogue
 // (HYG) already has are left out.
-//   index.json    { first, total, bands: [{ file, stars, reach, extent, cells, magMin, magSpan }] }
-//   counts.bin    u16 per cube: how many stars it holds. Band after band, cubes in Morton order, only those touching the band's sphere.
+//   index.json    { first, total, velStep, bands: [{ file, stars, reach, extent, cells, magMin, magSpan }], colours: 256 of [r, g, b] }
+//   counts.z      gzipped, u16 per cube: how many stars it holds. Band after band, cubes in Morton order, only those touching the band's sphere.
 //   band-N.bin    11 bytes per star: u16 x, y, z inside the cube, i8 velocity x, y, z, u8 absolute magnitude, u8 colour.
 // A star's id is `first` plus its place in these files. Ids are used by saved sky cultures, so a published set must never be reordered.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { velocityOf } from './build-catalog.mjs';
+import { bvToRgb, velocityOf } from './build-catalog.mjs';
 
 export const FIRST_ID = 1_000_000, RECORD = 11, LY_PER_PC = 3.261563777;
 /** Speed of one step of the velocity bytes, in light-years per year (2 km/s). */
@@ -65,6 +65,45 @@ function cubic(pairs) {
     for (let r = 0; r < 4; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c < 5; c++) A[r][c] -= f * A[i][c]; }
   }
   return A.map((r, i) => r[4] / r[i]);
+}
+
+/**
+ * Sorts stars into cubes and writes the files' contents. `kept` holds, per band, eight numbers per star: x, y, z, velocity
+ * x, y, z (light-years, light-years per year), absolute V magnitude and Gaia colour, which `toBv` turns into B-V.
+ */
+export function packBands(kept, toBv, spec = BANDS) {
+  const bands = [], counts = [], files = {};
+  let total = 0;
+  spec.forEach(([lo, hi, extent, n], b) => {
+    const a = kept[b], stars = a.length / 8, cubes = cubesOf(n), size = 2 * extent / n;
+    const rank = new Int32Array(n ** 3).fill(-1);
+    cubes.forEach(([x, y, z], i) => { rank[(x * n + y) * n + z] = i; });
+    const cellOf = (v) => Math.max(0, Math.min(n - 1, Math.floor((v + extent) / size)));
+    const at = new Int32Array(stars), order = new Uint32Array(stars);
+    for (let i = 0; i < stars; i++) {
+      at[i] = rank[(cellOf(a[i * 8]) * n + cellOf(a[i * 8 + 1])) * n + cellOf(a[i * 8 + 2])]; order[i] = i;
+      if (at[i] < 0) throw new Error('star outside every cube');
+    }
+    order.sort((i, j) => at[i] - at[j] || a[i * 8 + 6] - a[j * 8 + 6] || i - j);
+    const bytes = Buffer.alloc(stars * RECORD), count = new Uint16Array(cubes.length);
+    order.forEach((i, r) => {
+      const o = r * RECORD, c = cubes[at[i]];
+      if (++count[at[i]] === 0) throw new Error('a cube holds more than 65,535 stars');
+      for (let q = 0; q < 3; q++) {
+        bytes.writeUInt16LE(clampInt(((a[i * 8 + q] + extent) / size - c[q]) * 65536 - 0.5, 0, 65535), o + 2 * q);
+        bytes.writeInt8(clampInt(a[i * 8 + 3 + q] / VEL_STEP, -127, 127), o + 6 + q);
+      }
+      bytes[o + 9] = clampInt((a[i * 8 + 6] - lo) / (hi - lo) * 256 - 0.5, 0, 255);
+      bytes[o + 10] = clampInt((toBv(a[i * 8 + 7]) + 0.4) / 2.4 * 255, 0, 255);
+    });
+    files[`band-${b}.bin`] = bytes;
+    // The brightest band has no upper limit to speak of, so it is loaded whole.
+    bands.push({ file: `band-${b}.bin`, stars, reach: Math.round(n === 1 ? 4 * extent : reachOf(lo)), extent, cells: n, magMin: lo, magSpan: hi - lo });
+    for (const c of count) counts.push(c);
+    total += stars;
+  });
+  const colours = Array.from({ length: 256 }, (_, i) => bvToRgb(i / 255 * 2.4 - 0.4));
+  return { index: { first: FIRST_ID, total, velStep: VEL_STEP, bands, colours }, counts: Uint16Array.from(counts), files };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -130,34 +169,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const toBv = (x) => { x = Math.max(-0.4, Math.min(3, x)); return k[0] + k[1] * x + k[2] * x * x + k[3] * x ** 3; };
   console.log(stats, `colour: B-V = ${k.map((q) => q.toFixed(4)).join(' ')}`, `${pairs.length} shared of ${hygCount}`);
 
-  const bands = [], counts = [];
-  let total = 0;
-  BANDS.forEach(([lo, hi, extent, n], b) => {
-    const a = kept[b], stars = a.length / 8, cubes = cubesOf(n), size = 2 * extent / n;
-    const rank = new Int32Array(n ** 3).fill(-1);
-    cubes.forEach(([x, y, z], i) => { rank[(x * n + y) * n + z] = i; });
-    const cellOf = (v) => Math.max(0, Math.min(n - 1, Math.floor((v + extent) / size)));
-    const at = new Int32Array(stars), order = new Uint32Array(stars);
-    for (let i = 0; i < stars; i++) { at[i] = rank[(cellOf(a[i * 8]) * n + cellOf(a[i * 8 + 1])) * n + cellOf(a[i * 8 + 2])]; order[i] = i; if (at[i] < 0) throw new Error('star outside every cube'); }
-    order.sort((i, j) => at[i] - at[j] || a[i * 8 + 6] - a[j * 8 + 6] || i - j);
-    const bytes = Buffer.alloc(stars * RECORD), count = new Uint16Array(cubes.length);
-    order.forEach((i, r) => {
-      const o = r * RECORD, c = cubes[at[i]];
-      if (++count[at[i]] === 0) throw new Error('a cube holds more than 65,535 stars');
-      for (let q = 0; q < 3; q++) {
-        bytes.writeUInt16LE(clampInt(((a[i * 8 + q] + extent) / size - c[q]) * 65536 - 0.5, 0, 65535), o + 2 * q);
-        bytes.writeInt8(clampInt(a[i * 8 + 3 + q] / VEL_STEP, -127, 127), o + 6 + q);
-      }
-      bytes[o + 9] = clampInt((a[i * 8 + 6] - lo) / (hi - lo) * 256 - 0.5, 0, 255);
-      bytes[o + 10] = clampInt((toBv(a[i * 8 + 7]) + 0.4) / 2.4 * 255, 0, 255);
-    });
-    const file = `band-${b}.bin`;
-    writeFileSync(join(out, file), bytes);
-    bands.push({ file, stars, reach: b ? Math.round(reachOf(lo)) : Math.round(2 * FAR), extent, cells: n, magMin: lo, magSpan: hi - lo });
-    counts.push(Buffer.from(count.buffer)); total += stars;
-    console.log(`${file}: M ${lo} to ${hi}, ${stars} stars, ${(bytes.length / 1e6).toFixed(1)} MB, ${cubes.length} cubes of ${size.toFixed(0)} ly, fullest ${count.reduce((m, v) => Math.max(m, v), 0)}`);
-  });
-  writeFileSync(join(out, 'counts.bin'), Buffer.concat(counts));
-  writeFileSync(join(out, 'index.json'), JSON.stringify({ first: FIRST_ID, total, bands }));
-  console.log(`${total} stars`);
+  const { index, counts, files } = packBands(kept, toBv);
+  for (const [name, bytes] of Object.entries(files)) writeFileSync(join(out, name), bytes);
+  writeFileSync(join(out, 'counts.z'), gzipSync(Buffer.from(counts.buffer), { level: 9 }));
+  writeFileSync(join(out, 'index.json'), JSON.stringify(index));
+  for (const b of index.bands) console.log(`${b.file}: M ${b.magMin} to ${b.magMin + b.magSpan}, ${b.stars} stars, ${(b.stars * RECORD / 1e6).toFixed(1)} MB, cubes of ${(2 * b.extent / b.cells).toFixed(0)} ly`);
+  console.log(`${index.total} stars, counts ${(gzipSync(Buffer.from(counts.buffer), { level: 9 }).length / 1e3).toFixed(0)} kB`);
 }

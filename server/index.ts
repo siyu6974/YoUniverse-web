@@ -1,7 +1,7 @@
 // YoUniverse server: serves the built web app and a tiny API for publishing sky cultures.
 // Storage is plain files in DATA_DIR, so a single Docker volume holds everything.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,10 @@ export function createApp(opts: AppOptions): Server {
   if (metaPath && existsSync(metaPath)) {
     const buf = readFileSync(metaPath), ids = new Set<number>();
     for (let o = 0; o + 8 <= buf.length; o += 8) ids.add(buf.readUInt32LE(o));
-    knownStar = (id) => ids.has(id);
+    // The deep sky's stars, when the site was built with them, have the ids of one unbroken range.
+    let first = 0, total = 0;
+    try { ({ first, total } = JSON.parse(readFileSync(join(opts.staticDir!, 'data', 'deep', 'index.json'), 'utf8'))); } catch { /* none */ }
+    knownStar = (id) => ids.has(id) || (id >= first && id < first + total);
   }
 
   const index = new Map<string, Stored>();
@@ -94,7 +97,17 @@ export function createApp(opts: AppOptions): Server {
     }
   }
 
-  function sendFile(res: ServerResponse, path: string, cache: string) {
+  function sendFile(res: ServerResponse, path: string, cache: string, range?: string) {
+    const part = range?.match(/^bytes=(\d{1,12})-(\d{1,12})$/), size = part ? statSync(path).size : 0;
+    if (part && +part[1] <= +part[2] && +part[1] < size) {
+      const from = +part[1], to = Math.min(+part[2], size - 1);
+      res.writeHead(206, {
+        'content-type': MIME[extname(path).toLowerCase()] ?? 'application/octet-stream', 'content-length': to - from + 1,
+        'content-range': `bytes ${from}-${to}/${size}`, 'cache-control': cache, 'x-content-type-options': 'nosniff',
+      });
+      createReadStream(path, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
+      return;
+    }
     res.writeHead(200, {
       'content-type': MIME[extname(path).toLowerCase()] ?? 'application/octet-stream', 'content-length': statSync(path).size,
       'cache-control': cache, 'x-content-type-options': 'nosniff',
@@ -166,7 +179,7 @@ export function createApp(opts: AppOptions): Server {
     let file = resolve(root, '.' + (path.endsWith('/') ? path + 'index.html' : path));
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); res.end(); return; }
     if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
-    sendFile(res, file, file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache');
+    sendFile(res, file, file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache', req.headers.range);
   });
 }
 
