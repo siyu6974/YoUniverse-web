@@ -230,3 +230,40 @@ describe('star search', () => {
     expect(found('zzz')).toEqual([]);
   });
 });
+
+import { aberrate, betaForSpeed, doppler, stepVelocity } from '../src/flight';
+describe('flight', () => {
+  it('glide reaches the asked speed quickly and stops soon after letting go', () => {
+    let v: [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < 60; i++) v = stepVelocity(v, [10, 0, 0], 'glide', 1 / 60);
+    expect(v[0]).toBeGreaterThan(9.8);
+    for (let i = 0; i < 120; i++) v = stepVelocity(v, [0, 0, 0], 'glide', 1 / 60);
+    expect(v[0]).toBeLessThan(0.02);
+  });
+  it('ship keeps coasting after letting go, then comes to a true stop', () => {
+    let v: [number, number, number] = [10, 0, 0];
+    for (let i = 0; i < 60; i++) v = stepVelocity(v, [0, 0, 0], 'ship', 1 / 60);
+    expect(v[0]).toBeGreaterThan(6);
+    for (let i = 0; i < 60 * 60; i++) v = stepVelocity(v, [0, 0, 0], 'ship', 1 / 60);
+    expect(v).toEqual([0, 0, 0]);
+  });
+  it('gives the same result whatever the frame rate', () => {
+    let a: [number, number, number] = [0, 0, 0], b: [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < 30; i++) a = stepVelocity(a, [10, 0, 0], 'ship', 1 / 30);
+    for (let i = 0; i < 120; i++) b = stepVelocity(b, [10, 0, 0], 'ship', 1 / 120);
+    expect(a[0]).toBeCloseTo(b[0], 6);
+  });
+  it('leaves the sky alone at low speed and never reaches light speed', () => {
+    expect(betaForSpeed(1)).toBe(0);
+    expect(betaForSpeed(10)).toBeGreaterThan(0.1);
+    expect(betaForSpeed(1e9)).toBeLessThan(1);
+  });
+  it('crowds stars towards the direction of travel and shifts them blue ahead, red behind', () => {
+    const side = aberrate([0, 1, 0], [1, 0, 0], 0.5);
+    expect(side[0]).toBeCloseTo(0.5, 6); // a star abeam appears ahead of abeam
+    expect(aberrate([1, 0, 0], [1, 0, 0], 0.5)).toEqual([1, 0, 0]);
+    expect(doppler([1, 0, 0], [1, 0, 0], 0.5)).toBeGreaterThan(1);
+    expect(doppler([-1, 0, 0], [1, 0, 0], 0.5)).toBeLessThan(1);
+    expect(doppler([0, 0, 1], [1, 0, 0], 0)).toBe(1);
+  });
+});
