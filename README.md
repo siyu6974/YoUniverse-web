@@ -93,6 +93,6 @@ Positions are light-years from the Sun in the equatorial frame. Stars are refere
 - Code: GNU General Public License, version 2 or any later version (see `LICENSE`). The data files keep their own licences, listed below and in each culture file.
 - Star data: [HYG database](https://github.com/astronexus/HYG-Database) by David Nash, CC BY-SA 4.0. Positions, brightness, colours and names from `hygxyz.csv`; star motions from version 4.1 (see `scripts/extract-motion.mjs`). Repacked, no values changed.
 - The app shows the same credits under ? then "Credits and licences".
-- Western, Chinese, Bugis and Mandar sky cultures: [Stellarium sky cultures](https://github.com/Stellarium/stellarium-skycultures), lines and names CC BY-SA. Chinese culture by Karrie Berglund, Sun Shuwei and contributors. Bugis and Mandar by Doina Bucur.
-- Western constellation illustrations by Johan Meuris, Free Art License.
+- Traditional sky cultures: [Stellarium sky cultures](https://github.com/Stellarium/stellarium-skycultures), converted by `scripts/build-cultures.mjs`, which lists the author and licence of each. Egyptian, Korean, Navajo, Aztec and Inuit are GNU GPL v2.0; the others are CC BY-SA.
+- Western and Inuit illustrations by Johan Meuris, Free Art License. Boorong, Romanian and Hawaiian illustrations CC BY-SA, Aztec GNU GPL v2.0.
 - The cultures in `data/cultures/ai-*.json` are AI-generated examples, not human traditions.

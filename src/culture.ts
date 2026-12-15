@@ -37,7 +37,7 @@ export interface SkyCulture {
 }
 
 export interface RegistryEntry {
-  id: string; name: string; author?: string; origin: Origin; vantage: { pos: Vec3; label?: string }; count: number; file: string;
+  id: string; name: string; author?: string; license?: string; origin: Origin; vantage: { pos: Vec3; label?: string }; count: number; file: string;
 }
 
 export const ORIGIN_LABEL: Record<Origin, string> = {
