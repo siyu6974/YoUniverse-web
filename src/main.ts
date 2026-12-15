@@ -1154,6 +1154,9 @@ function credits() {
     h('p', {}, 'Cultures marked "AI-generated" were written and drawn by an AI for this app. They are invented examples, not human traditions.'),
     h('h3', {}, 'Cultures by explorers'),
     h('p', {}, 'A culture you open from a link or a file belongs to whoever made it. Its own page in Cultures shows the author and licence they gave.'),
+    h('h3', {}, 'The app'),
+    h('p', {}, 'YoUniverse is free software under the ', link('https://www.gnu.org/licenses/old-licenses/gpl-2.0.html', 'GNU General Public License'),
+      ', version 2 or later. Its source is ', link('https://github.com/siyu6974/YoUniverse-web', 'on GitHub'), '.'),
     h('div', { class: 'row' }, h('button', { class: 'primary', onclick: closeModal }, 'Close')),
   );
 }
