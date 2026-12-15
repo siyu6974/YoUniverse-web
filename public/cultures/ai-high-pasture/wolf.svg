@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<g fill="none" stroke="#ffd9e4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M97,227 C115,215 140,212 160,222 C160,200 168,175 176,159 C184,172 186,186 184,200 C190,192 196,188 201,189 C202,204 200,218 196,228 C240,232 290,240 320,246 C360,248 395,250 415,262 C421,290 405,326 382,346 C379,330 384,310 390,296 C370,301 340,301 325,299 L330,360 L314,360 L305,301 C260,301 220,296 195,291 C175,311 140,341 113,353 L107,343 C130,326 150,301 160,281 C140,271 118,256 100,241 Z" stroke-width="3" fill="#ffd9e4" fill-opacity="0.07"/>
+<path d="M172,210 C172,195 174,182 177,172" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M100,240 C120,244 135,244 146,250" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M210,244 l12,10 M235,248 l12,10 M260,252 l12,10 M285,256 l12,10 M330,260 l12,10 M355,262 l12,10" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M396,280 C396,300 390,320 384,336" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M113,353 l-8,2 M110,348 l-8,0" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M99,229 l6,3" stroke-width="2" stroke-opacity="0.8"/>
+<circle cx="148" cy="238" r="3.5" stroke-width="2"/>
+</g>
+</svg>

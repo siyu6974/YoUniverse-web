@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<g fill="none" stroke="#c8f0e0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M102,147 C80,200 95,250 151,290 C200,340 250,368 271,365 C310,360 350,300 372,250 C390,230 405,218 415,213 C385,238 350,264 323,274 L151,276 C125,250 108,200 102,147 Z" fill="#c8f0e0" fill-opacity="0.08"/>
+<path d="M102,147 C80,200 95,250 151,290 C200,340 250,368 271,365 C310,360 350,300 372,250 C390,230 405,218 415,213" />
+<path d="M102,147 C108,200 125,250 151,276 L323,274 C350,262 385,235 415,213" />
+<path d="M102,147 C96,132 104,120 116,124" />
+<path d="M415,213 C428,204 438,210 436,222" />
+<path d="M96,180 l10,-2 M96,214 l16,-4 M108,246 l20,-10 M134,276 l14,-12 M172,304 l8,-26 M210,330 l4,-52 M250,356 l0,-80 M290,358 l-2,-82 M322,336 l-8,-60 M350,300 l-12,-34 M372,254 l-10,-10 M394,232 l-6,-8" stroke-width="2" stroke-opacity="0.75"/>
+<path d="M120,262 C180,320 250,348 280,344 C310,336 340,300 360,262" stroke-width="2" stroke-opacity="0.75"/>
+<path d="M176,274 L176,236 C176,228 232,228 232,236 L232,274" />
+<path d="M236,274 L236,222 C236,214 296,214 296,222 L296,274" />
+<path d="M196,232 L196,200 C196,192 250,192 250,200 L250,216" />
+<path d="M176,250 l56,0 M236,240 l60,0 M236,256 l60,0 M196,212 l54,0 M204,236 l0,38 M266,222 l0,52" stroke-width="2" stroke-opacity="0.75"/>
+<path d="M344,268 L400,120" />
+<path d="M90,400 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M150,400 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M330,400 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M390,400 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/>
+<path d="M120,420 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M200,420 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M280,420 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M360,420 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/>
+<path d="M160,440 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M240,440 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/><path d="M320,440 q8,-7 16,0 t16,0" stroke-width="2" stroke-opacity="0.75"/>
+</g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<g fill="none" stroke="#ffd9e4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M129,180 C160,205 320,180 371,142 L367,309 L399,410 C340,432 240,432 182,415 L113,221 Z" stroke-width="3" fill="#ffd9e4" fill-opacity="0.07"/>
+<path d="M129,180 C150,140 330,110 371,142" stroke-width="3"/>
+<path d="M129,180 C150,120 200,105 226,110 C250,95 275,93 290,97 C330,100 360,120 371,142" stroke-width="3"/>
+<path d="M122,250 C190,290 310,280 369,240" stroke-width="3"/>
+<path d="M160,355 C220,385 320,380 385,350" stroke-width="3"/>
+<path d="M170,200 L215,422" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M215,202 L255,428" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M262,196 L295,428" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M310,184 L340,424" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M345,166 L375,415" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M125,180 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M366,144 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0" stroke-width="2" stroke-opacity="0.8"/>
+<path d="M160,166 C220,150 300,140 350,146" stroke-width="2" stroke-opacity="0.8"/>
+</g>
+</svg>
