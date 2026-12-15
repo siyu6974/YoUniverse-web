@@ -794,7 +794,7 @@ function chooseArt(f: Figure) {
     h('div', { class: 'row' },
       f.c.artwork && h('button', { class: 'danger', onclick: async () => { delete f.c.artwork; await saveLocalCulture(active!); closeModal(); activate(active!.id, true); } }, 'Remove artwork'),
       h('button', { onclick: closeModal }, 'Cancel'),
-      h('button', { onclick: () => { if (/^https:\/\//i.test(url.value.trim())) { closeModal(); beginArt(f, url.value.trim()); } else toast('Enter an https address.'); } }, 'Use address')),
+      h('button', { class: 'enter', onclick: () => { if (/^https:\/\//i.test(url.value.trim())) { closeModal(); beginArt(f, url.value.trim()); } else toast('Enter an https address.'); } }, 'Use address')),
   );
 }
 
@@ -1209,9 +1209,11 @@ function bindInput() {
       // Escape closes a dialog, but not out from under text someone has typed or is still composing.
       const typed = (e.target as HTMLElement).matches?.('input[type="text"], input[type="url"], textarea') && (e.target as HTMLInputElement).value !== '';
       if (e.key === 'Escape' && !e.isComposing && !typed) closeModal(); else if (e.key === 'Tab') trapTab(e);
-      else if (e.key === 'Enter' && !e.isComposing && enterSubmits((e.target as HTMLElement).tagName, (e.target as HTMLInputElement).type)) {
+      // keyCode 229: Safari reports the Enter that confirms an IME candidate as already composed.
+      else if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !e.repeat && enterSubmits((e.target as HTMLElement).tagName, (e.target as HTMLInputElement).type)) {
         e.preventDefault();
-        $('modal-box').querySelector<HTMLElement>('button.primary')?.click();
+        // A dialog whose field belongs to another button than its main one marks that button "enter".
+        ($('modal-box').querySelector<HTMLElement>('button.enter') ?? $('modal-box').querySelector<HTMLElement>('button.primary'))?.click();
       }
       return;
     }
