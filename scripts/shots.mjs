@@ -31,6 +31,9 @@ const SCENES = {
   'earth-pleiades': (page) => scene(page, { pos: [0, 0, 0], look: 17702, fov: 12, culture: null }),
   // Chinese figures: several hundred names in one sky.
   'earth-chinese': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'chinese' }),
+  // Two of the Earth cultures that bring their own illustrations.
+  'earth-boorong': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 90, culture: 'boorong' }),
+  'earth-romanian': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 90, culture: 'romanian' }),
   // An AI-generated culture at its own vantage point.
   'ai-culture': (page) => scene(page, { pos: [36.93, -11.83, 322.1], look: 112519, fov: 70, culture: 'ai-canopy-tellers' }),
   // Western figures seen from 40 light-years away, where they bend.
