@@ -201,3 +201,33 @@ describe('catalogue download', () => {
     await expect(readWithProgress(new Response('nope', { status: 404 }), () => {})).rejects.toThrow('404');
   });
 });
+
+import { searchStars } from '../src/search';
+import { makeCatalog } from '../src/catalog';
+describe('star search', () => {
+  const names = { 0: ['Sol', '', ''], 1: ['Sirius', '9Alp CMa', ''], 2: ['Betelgeuse', '58Alp Ori', ''], 3: ['', '34Del Ori', ''], 4: ['Rigel', '19Bet Ori', ''] } as Record<number, [string, string, string]>;
+  const meta = new Uint32Array([0, 0, 1, 32349, 2, 27989, 3, 25930, 4, 24436, 5, 999]);
+  const cat = makeCatalog(new ArrayBuffer(6 * 20), meta.buffer, names);
+  const found = (q: string) => searchStars(cat, q).map((h) => h.index);
+  it('finds proper names from their first letters, in any case', () => {
+    expect(found('sir')).toEqual([1]);
+    expect(found('RIGEL')).toEqual([4]);
+  });
+  it('finds designations written short, long or by number', () => {
+    expect(found('alpha ori')).toEqual([2]);
+    expect(found('alp ori')).toEqual([2]);
+    expect(found('58 ori')).toEqual([2]);
+    expect(found('delta orionis')).toEqual([]);
+    expect(found('ori')).toEqual([2, 3, 4]);
+  });
+  it('finds Hipparcos numbers', () => {
+    expect(found('HIP 27989')).toEqual([2]);
+    expect(found('hip27989')).toEqual([2]);
+    expect(found('999')).toEqual([5]);
+    expect(found('HIP 1')).toEqual([]);
+  });
+  it('returns nothing for an empty or unknown query', () => {
+    expect(found('  ')).toEqual([]);
+    expect(found('zzz')).toEqual([]);
+  });
+});
