@@ -39,6 +39,8 @@ const SCENES = {
   'time': (page) => scene(page, { pos: [0, 0, 0], look: 62758, fov: 50, culture: 'western', years: 50000 }),
   // The same view today, for comparison.
   'time-now': (page) => scene(page, { pos: [0, 0, 0], look: 62758, fov: 50, culture: 'western' }),
+  // The credits dialog, reached from help.
+  'credits': async (page) => { await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' }); await page.click('#t-help'); await page.click('#modal-box button:has-text("Credits")'); },
   // The culture list.
   'drawer': async (page) => { await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' }); await page.click('#t-cultures'); },
   // A star card.

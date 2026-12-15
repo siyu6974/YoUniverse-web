@@ -1091,8 +1091,32 @@ function welcome() {
 
 function help() {
   modal(h('h2', {}, 'How to fly'), helpList(),
-    h('p', { class: 'muted' }, 'Star data: HYG catalogue (CC BY-SA). Traditional sky cultures: Stellarium contributors (CC BY-SA), Western illustrations by Johan Meuris (Free Art License).'),
-    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: closeModal }, 'Close')));
+    h('div', { class: 'row' }, h('button', { onclick: credits }, 'Credits and licences'), h('button', { class: 'primary', onclick: closeModal }, 'Close')));
+}
+
+const link = (href: string, text: string) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+
+/** Whose work this is built on, and under which terms. Kept in step with the README. */
+function credits() {
+  const stellarium = 'https://github.com/Stellarium/stellarium-skycultures';
+  modal(
+    h('h2', {}, 'Credits and licences'),
+    h('h3', {}, 'Stars'),
+    h('p', {}, 'Positions, brightness, colours and names come from the ', link('https://github.com/astronexus/HYG-Database', 'HYG database'),
+      ' by David Nash, and the motions used by Time from its version 4.1. Licence: ', link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
+      '. The data was repacked for this app; no values were changed.'),
+    h('h3', {}, 'Traditional sky cultures'),
+    h('p', {}, 'Lines, names and descriptions come from the ', link(stellarium, 'Stellarium sky cultures'), ' collection and were converted to this app\'s format.'),
+    h('ul', {},
+      h('li', {}, 'Western: Stellarium team, CC BY-SA. Illustrations by Johan Meuris, ', link('https://artlibre.org/licence/lal/en/', 'Free Art License'), '.'),
+      h('li', {}, 'Chinese: Karrie Berglund, Sun Shuwei and Stellarium contributors, CC BY-SA.'),
+      h('li', {}, 'Bugis and Mandar (Indonesia): Doina Bucur, CC BY-SA.')),
+    h('h3', {}, 'AI-generated sky cultures'),
+    h('p', {}, 'Cultures marked "AI-generated" were written and drawn by an AI for this app. They are invented examples, not human traditions.'),
+    h('h3', {}, 'Cultures by explorers'),
+    h('p', {}, 'A culture you open from a link or a file belongs to whoever made it. Its own page in Cultures shows the author and licence they gave.'),
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: closeModal }, 'Close')),
+  );
 }
 
 // ---------- input ----------
