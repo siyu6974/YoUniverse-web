@@ -265,14 +265,14 @@ function highlight(f: Figure | null) {
 }
 
 // ---------- travel ----------
-function flyTo(target: Vec3, opts: { lookAt?: Vec3; done?: () => void } = {}) {
+function flyTo(target: Vec3, opts: { lookAt?: Vec3; lower?: number; done?: () => void } = {}) {
   const dist = len(sub(target, cam.pos));
   const look = yawPitchOf(opts.lookAt ? sub(opts.lookAt, cam.pos) : dist > 1e-6 ? sub(target, cam.pos) : cameraBasis(cam.yaw, cam.pitch).forward);
   let dy = look.yaw - cam.yaw;
   dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   warp = {
     from: [...cam.pos] as Vec3, to: target, t0: performance.now(), dur: clamp(1400 + Math.log10(dist + 1) * 900, 1400, 5200),
-    yaw0: cam.yaw, pitch0: cam.pitch, yaw1: cam.yaw + dy, pitch1: look.pitch, done: opts.done,
+    yaw0: cam.yaw, pitch0: cam.pitch, yaw1: cam.yaw + dy, pitch1: clamp(look.pitch - (opts.lower ?? 0), -1.5, 1.5), done: opts.done,
   };
 }
 
@@ -368,7 +368,8 @@ interface Found { label: string; note: string; go: () => void; }
 let found: Found[] = [], foundAt = 0;
 
 function lookAtStar(i: number) {
-  flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i) });
+  // On an upright phone the card covers the middle of the screen, so the star is brought to rest above it.
+  flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i), lower: cssH > cssW ? (cam.fov * Math.PI) / 180 * 0.22 : 0 });
   selectedStar = i;
   showStarCard(i);
 }

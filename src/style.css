@@ -42,7 +42,8 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 .brand { display: flex; flex-direction: column; text-shadow: 0 1px 6px #000; pointer-events: none !important; }
 .brand strong { font-size: 17px; letter-spacing: 0.04em; }
 .brand span { color: var(--muted); font-size: 12.5px; }
-.top-right { display: flex; gap: 8px; align-items: flex-start; }
+.top-right { display: flex; gap: 8px; align-items: flex-start; flex-shrink: 0; max-width: 62vw; }
+.brand { min-width: 0; }
 #search-open { background: var(--bg); display: flex; align-items: center; justify-content: center; width: 38px; padding: 0; }
 #search { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); padding: 8px; z-index: 6; }
 #search-input { width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 16px; outline: none; }
@@ -117,7 +118,7 @@ body.busy #joystick, body.busy #updown { display: none; }
   :root { --bar: 100px; }
   #toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; left: 8px; right: 8px; transform: none; overflow: visible; }
   #toolbar button { padding: 8px 4px; font-size: 13px; min-height: 40px; }
-  .brand span { max-width: 44vw; }
+  .brand span { max-width: 40vw; }
   #drawer { border-radius: 0; }
 }
 
