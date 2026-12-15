@@ -1,0 +1,19 @@
+{
+  "id": "vulture",
+  "name": "The Patient Vulture",
+  "min": 18,
+  "max": 36,
+  "story": "He hangs over the road on wide wings and never once flaps, because he has learned that everything comes down to him in the end. The Sennari call him the only honest creditor: he states no terms, charges no interest and always collects.",
+  "points": [
+    [70, 200],
+    [165, 234],
+    [256, 270],
+    [347, 234],
+    [442, 200],
+    [256, 350]
+  ],
+  "lines": [
+    [0, 1, 2, 3, 4],
+    [2, 5]
+  ]
+}

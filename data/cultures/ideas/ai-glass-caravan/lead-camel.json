@@ -1,0 +1,19 @@
+{
+  "id": "lead-camel",
+  "name": "The Lead Camel",
+  "min": 18,
+  "max": 34,
+  "story": "She walks in front because she remembers every well, and she will not be hurried, sold or spoken to before sunrise. The master has owned her for thirty years and is not sure which of them that makes the property.",
+  "points": [
+    [108, 172],
+    [188, 278],
+    [286, 164],
+    [386, 252],
+    [388, 410],
+    [205, 410]
+  ],
+  "lines": [
+    [0, 1, 2, 3, 4],
+    [1, 5]
+  ]
+}

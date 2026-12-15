@@ -1,0 +1,19 @@
+{
+  "id": "kingfisher",
+  "name": "The Kingfisher",
+  "min": 8,
+  "max": 24,
+  "story": "A blue stitch put straight down through the water and pulled back up with a fish on it. The weavers say she is the only needle that never needed threading, and they point her out to any girl whose stitches wander.",
+  "points": [
+    [125, 405],
+    [212, 304],
+    [272, 236],
+    [250, 90],
+    [420, 252],
+    [362, 130]
+  ],
+  "lines": [
+    [0, 1, 2, 5],
+    [3, 2, 4]
+  ]
+}

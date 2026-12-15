@@ -1,0 +1,19 @@
+{
+  "id": "great-loom",
+  "name": "The Great Loom",
+  "min": 10,
+  "max": 24,
+  "story": "The upright loom that the first grandmother set up before there was any land, with the warp hung from the sky beam and the finished cloth rolling down to become the delta. The cloth is not done. The weavers say the day it is cut from the frame is the day the river stops.",
+  "points": [
+    [150, 100],
+    [362, 100],
+    [362, 420],
+    [150, 420],
+    [150, 290],
+    [362, 290]
+  ],
+  "lines": [
+    [0, 1, 5, 2, 3, 4, 0],
+    [4, 5]
+  ]
+}

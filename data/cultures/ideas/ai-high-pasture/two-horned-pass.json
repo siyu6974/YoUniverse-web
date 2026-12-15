@@ -1,0 +1,17 @@
+{
+  "id": "two-horned-pass",
+  "name": "The Two-Horned Pass",
+  "min": 12,
+  "max": 30,
+  "story": "Two peaks and the saddle between them, where the cairn is. Every drove goes over it twice a year and every drover adds a stone, so the cairn is the only thing on the mountain that grows. When the right horn is higher at dusk, the pass is open.",
+  "points": [
+    [70, 380],
+    [170, 170],
+    [256, 292],
+    [340, 130],
+    [445, 380]
+  ],
+  "lines": [
+    [0, 1, 2, 3, 4]
+  ]
+}

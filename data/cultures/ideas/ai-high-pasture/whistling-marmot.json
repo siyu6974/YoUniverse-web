@@ -1,0 +1,21 @@
+{
+  "id": "whistling-marmot",
+  "name": "The Whistler",
+  "min": 8,
+  "max": 20,
+  "story": "The fat marmot who stands on his doorstep and whistles when the eagle comes, then is first down the hole. He has never once been wrong about the eagle and never once been thanked. When he stands tallest, autumn is close and so is he to bed.",
+  "points": [
+    [192, 142],
+    [252, 104],
+    [320, 256],
+    [322, 388],
+    [420, 410],
+    [214, 408],
+    [204, 246]
+  ],
+  "lines": [
+    [0, 1, 2, 3, 4],
+    [3, 5],
+    [1, 6]
+  ]
+}
