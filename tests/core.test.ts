@@ -186,3 +186,18 @@ describe('magnitude readout', () => {
     expect(fmtMag(1.234)).toBe('1.2');
   });
 });
+
+import { readWithProgress } from '../src/catalog';
+describe('catalogue download', () => {
+  it('reports every chunk and returns the whole body', async () => {
+    const parts = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5])];
+    const body = new ReadableStream<Uint8Array>({ start(c) { for (const p of parts) c.enqueue(p); c.close(); } });
+    const seen: number[] = [];
+    const buf = await readWithProgress(new Response(body), (n) => seen.push(n));
+    expect(seen.reduce((a, b) => a + b, 0)).toBe(5);
+    expect([...new Uint8Array(buf)]).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('fails on a missing file instead of parsing an error page', async () => {
+    await expect(readWithProgress(new Response('nope', { status: 404 }), () => {})).rejects.toThrow('404');
+  });
+});

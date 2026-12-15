@@ -117,3 +117,11 @@ body.busy #joystick, body.busy #updown { display: none; }
 @keyframes studio-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .studio-status { min-height: 2.6em; margin: 8px 0 0; }
 #modal-box .row { flex-wrap: wrap; gap: 8px; }
+
+/* Shown until the catalogue is in, and kept up with a message if the sky cannot be drawn at all. */
+#loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100vw - 48px)); text-align: center; z-index: 30; }
+#loading strong { font-size: 16px; letter-spacing: 0.2px; }
+#loading-bar { height: 2px; margin: 14px 0 0; background: var(--line); border-radius: 2px; overflow: hidden; }
+#loading-fill { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.15s linear; }
+#loading p { margin: 10px 0 14px; }
+body.loading #toolbar, body.loading #joystick, body.loading #updown, body.loading #culture-chip { display: none !important; }

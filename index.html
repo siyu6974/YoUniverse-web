@@ -4,11 +4,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#02030a" />
-  <meta name="description" content="See the night sky from anywhere in the galaxy and draw your own sky culture." />
-  <title>YoUniverse</title>
+  <meta name="description" content="120,000 real stars, seen from anywhere among them. Fly away from Earth, watch the constellations bend, and draw your own." />
+  <title>YoUniverse: the night sky from anywhere in the galaxy</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="YoUniverse: the night sky from anywhere in the galaxy" />
+  <meta property="og:description" content="120,000 real stars, seen from anywhere among them. Fly away from Earth, watch the constellations bend, and draw your own." />
+  <meta property="og:image" content="https://siyu6974.github.io/YoUniverse-web/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
-<body>
+<body class="loading">
   <canvas id="gl"></canvas>
   <canvas id="overlay"></canvas>
   <img id="art-place" alt="" hidden draggable="false" />
@@ -16,7 +25,7 @@
   <header id="top">
     <div class="brand">
       <strong>YoUniverse</strong>
-      <span id="location">Loading the stars…</span>
+      <span id="location"></span>
     </div>
     <button id="culture-chip" class="chip" type="button" aria-label="Sky cultures">
       <span id="chip-name">No sky culture</span>
@@ -24,6 +33,13 @@
       <span id="chip-away" class="away" hidden></span>
     </button>
   </header>
+
+  <div id="loading" role="status">
+    <strong id="loading-title">Loading the stars</strong>
+    <div id="loading-bar"><i id="loading-fill"></i></div>
+    <p id="loading-note" class="muted" hidden></p>
+    <button type="button" id="loading-retry" hidden>Reload</button>
+  </div>
 
   <div id="joystick" aria-hidden="true"><div id="stick"></div></div>
   <div id="updown" aria-hidden="true">

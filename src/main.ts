@@ -836,12 +836,13 @@ function helpList() {
 function welcome() {
   const hs = starIdx(profile.homeStar);
   modal(
-    h('h2', {}, 'Welcome to your corner of the galaxy'),
-    h('p', {}, `You have been given a home beside the star ${starName(cat, hs)}, ${fmtLy(len(profile.home))} from the Sun. Nobody on Earth sees the sky the way you do from here, so the constellations are yours to invent.`),
+    h('h2', {}, 'Welcome to YoUniverse'),
+    h('p', {}, 'These are 120,000 real stars, and you can fly among them. Constellations belong to the place they were drawn from, so they bend as you travel.'),
+    h('p', {}, `Your home is beside the star ${starName(cat, hs)}, ${fmtLy(len(profile.home))} from the Sun. Nobody on Earth sees this sky, so its constellations are yours to invent.`),
     helpList(),
     h('div', { class: 'row' },
-      h('button', { onclick: () => { closeModal(); const earth = places.find((p) => len(p.pos) < 0.01); if (earth) visit(earth); } }, 'Visit Earth first'),
-      h('button', { class: 'primary', onclick: closeModal }, 'Look around')),
+      h('button', { onclick: closeModal }, 'Look around here'),
+      h('button', { class: 'primary', onclick: () => { closeModal(); const earth = places.find((p) => len(p.pos) < 0.01); if (earth) visit(earth); } }, 'Fly to Earth first')),
   );
   profile.welcomed = true;
   localStorage.setItem('yo.profile', JSON.stringify(profile));
@@ -1176,15 +1177,28 @@ async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: s
   await activate(s.culture ?? null, true);
 }
 
+function bootFailed(title: string, note: string, retry = false) {
+  $('loading-title').textContent = title;
+  $('loading-bar').hidden = true;
+  $('loading-note').textContent = note; $('loading-note').hidden = false;
+  $('loading-retry').hidden = !retry;
+  $('loading-retry').onclick = () => location.reload();
+}
+
 async function boot() {
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   try {
     renderer = new Renderer($<HTMLCanvasElement>('gl'));
-  } catch (err) {
-    $('location').textContent = err instanceof Error ? err.message : 'This browser cannot draw the sky.';
-    return;
+  } catch {
+    return bootFailed('Your browser cannot draw this sky', 'YoUniverse needs WebGL2, which this browser does not have or has switched off. A current Chrome, Firefox, Safari or Edge will work.');
   }
-  cat = await loadCatalog();
+  try {
+    cat = await loadCatalog('data/', (share) => ($('loading-fill').style.width = `${Math.round(share * 100)}%`));
+  } catch {
+    return bootFailed('The stars could not be loaded', 'Check your connection and try again.', true);
+  }
+  $('loading').hidden = true;
+  document.body.classList.remove('loading');
   renderer.setCatalog(cat);
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);

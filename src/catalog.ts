@@ -14,11 +14,33 @@ export interface Catalog {
   indexOfId: Map<number, number>;
 }
 
-export async function loadCatalog(base = 'data/'): Promise<Catalog> {
-  const [starsBuf, metaBuf, names] = await Promise.all([
-    fetch(base + 'stars.bin').then((r) => r.arrayBuffer()),
-    fetch(base + 'meta.bin').then((r) => r.arrayBuffer()),
-    fetch(base + 'names.json').then((r) => r.json()),
+/** Reads a response body, reporting each chunk's size as it arrives. */
+export async function readWithProgress(res: Response, onBytes: (n: number) => void): Promise<ArrayBuffer> {
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.body) { const buf = await res.arrayBuffer(); onBytes(buf.byteLength); return buf; }
+  const reader = res.body.getReader(), chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); size += value.byteLength; onBytes(value.byteLength);
+  }
+  const out = new Uint8Array(size);
+  let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.byteLength; }
+  return out.buffer;
+}
+
+/** `onProgress` gets the share of the catalogue downloaded so far, from 0 to 1. */
+export async function loadCatalog(base = 'data/', onProgress: (share: number) => void = () => {}): Promise<Catalog> {
+  // The small names file comes first because it says how many stars there are, and so how many bytes to expect.
+  const names = await fetch(base + 'names.json').then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+  const total = names.count * (STAR_STRIDE + 8);
+  let got = 0;
+  const count = (n: number) => { got += n; onProgress(Math.min(1, got / total)); };
+  const [starsBuf, metaBuf] = await Promise.all([
+    fetch(base + 'stars.bin').then((r) => readWithProgress(r, count)),
+    fetch(base + 'meta.bin').then((r) => readWithProgress(r, count)),
   ]);
   return makeCatalog(starsBuf, metaBuf, names.names);
 }
