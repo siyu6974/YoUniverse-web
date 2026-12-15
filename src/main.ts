@@ -1,4 +1,5 @@
 import { hoverChanged } from './pick';
+import { dialogFrame, enterSubmits } from './dialog';
 import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
@@ -46,8 +47,17 @@ function modal(...kids: Child[]) {
   const title = box.querySelector('h2');
   if (title) { title.id = 'modal-title'; box.setAttribute('aria-labelledby', 'modal-title'); } else box.removeAttribute('aria-labelledby');
   $('modal').hidden = false;
+  fitModal();
   box.querySelector<HTMLElement>('input, textarea, button.primary')?.focus({ preventScroll: true });
   box.scrollTop = 0;
+}
+/** Keeps the dialog in the part of the screen a phone's keyboard leaves visible, so its buttons stay reachable. */
+function fitModal() {
+  const vv = window.visualViewport, m = $('modal');
+  if (!vv || m.hidden) return;
+  const f = dialogFrame(innerHeight, vv.offsetTop, vv.height);
+  m.style.top = `${f.top}px`;
+  m.style.height = `${f.height}px`;
 }
 function closeModal() {
   if ($('modal').hidden) return;
@@ -784,7 +794,7 @@ function chooseArt(f: Figure) {
     h('div', { class: 'row' },
       f.c.artwork && h('button', { class: 'danger', onclick: async () => { delete f.c.artwork; await saveLocalCulture(active!); closeModal(); activate(active!.id, true); } }, 'Remove artwork'),
       h('button', { onclick: closeModal }, 'Cancel'),
-      h('button', { onclick: () => { if (/^https:\/\//i.test(url.value.trim())) { closeModal(); beginArt(f, url.value.trim()); } else toast('Enter an https address.'); } }, 'Use address')),
+      h('button', { class: 'enter', onclick: () => { if (/^https:\/\//i.test(url.value.trim())) { closeModal(); beginArt(f, url.value.trim()); } else toast('Enter an https address.'); } }, 'Use address')),
   );
 }
 
@@ -1192,11 +1202,19 @@ function bindInput() {
 
   // A held Enter or Space presses a button once, so focus handed back to an opener does not reopen what just closed.
   addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).matches?.('button, [role="button"]')) e.preventDefault(); }, true);
+  window.visualViewport?.addEventListener('resize', fitModal);
+  window.visualViewport?.addEventListener('scroll', fitModal);
   addEventListener('keydown', (e) => {
     if (!$('modal').hidden) {
       // Escape closes a dialog, but not out from under text someone has typed or is still composing.
       const typed = (e.target as HTMLElement).matches?.('input[type="text"], input[type="url"], textarea') && (e.target as HTMLInputElement).value !== '';
       if (e.key === 'Escape' && !e.isComposing && !typed) closeModal(); else if (e.key === 'Tab') trapTab(e);
+      // keyCode 229: Safari reports the Enter that confirms an IME candidate as already composed.
+      else if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !e.repeat && enterSubmits((e.target as HTMLElement).tagName, (e.target as HTMLInputElement).type)) {
+        e.preventDefault();
+        // A dialog whose field belongs to another button than its main one marks that button "enter".
+        ($('modal-box').querySelector<HTMLElement>('button.enter') ?? $('modal-box').querySelector<HTMLElement>('button.primary'))?.click();
+      }
       return;
     }
     if ((e.target as HTMLElement).matches?.('input, textarea')) return;
