@@ -22,6 +22,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 button, input, textarea { font: inherit; color: inherit; }
 button { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
   cursor: pointer; min-height: 38px; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button:hover { background: rgba(255, 255, 255, 0.12); }
 button[aria-pressed='true'] { border-color: rgba(255, 210, 122, 0.6); color: var(--accent); }
 button.primary { background: var(--accent); color: #1a1405; border-color: transparent; font-weight: 600; }
@@ -76,7 +77,7 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 .notice { border: 1px solid var(--ai); color: #ffd3ea; border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 13px; }
 
 #modal { position: fixed; inset: 0; background: rgba(0, 0, 8, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
-#modal-box { width: min(460px, 100%); padding: 18px; max-height: 88vh; overflow: auto; }
+#modal-box { width: min(460px, 100%); padding: 18px; max-height: calc(100dvh - 24px); overflow: auto; }
 #modal-box h2 { margin: 0 0 8px; font-size: 19px; }
 #modal-box label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12.5px; }
 #modal-box input[type='text'], #modal-box input[type='url'], #modal-box textarea { width: 100%; background: rgba(255, 255, 255, 0.06);
@@ -117,3 +118,20 @@ body.busy #joystick, body.busy #updown { display: none; }
 @keyframes studio-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .studio-status { min-height: 2.6em; margin: 8px 0 0; }
 #modal-box .row { flex-wrap: wrap; gap: 8px; }
+
+/* Shown until the catalogue is in, and kept up with a message if the sky cannot be drawn at all. */
+#loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100vw - 48px)); text-align: center; z-index: 30; }
+#loading strong { font-size: 16px; letter-spacing: 0.2px; }
+#loading-bar { height: 2px; margin: 14px 0 0; background: var(--line); border-radius: 2px; overflow: hidden; }
+#loading-fill { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.15s linear; }
+#loading p { margin: 10px 0 14px; }
+/* Until the first frame the canvases would show as flat black over the page's navy. */
+body.loading canvas { visibility: hidden; }
+body.loading #toolbar, body.loading #joystick, body.loading #updown, body.loading #culture-chip { display: none !important; }
+/* A phone held sideways: wider and tighter, so a dialog fits without scrolling. */
+@media (max-height: 460px) {
+  #modal-box { width: min(660px, 100%); padding: 12px 18px; }
+  #modal-box h2 { margin-bottom: 4px; }
+  #modal-box p, #modal-box ul { margin: 5px 0; }
+  #modal-box .row { margin-top: 8px; }
+}

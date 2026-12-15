@@ -50,6 +50,31 @@ const SCENES = {
     await page.reload();
     await page.waitForSelector('#modal:not([hidden])');
   },
+  // Scenes below never reach a drawn sky, so they skip the wait for the app (boot: false).
+  // The catalogue partly downloaded: the star positions never arrive, so the bar stops at the 29% the other file makes up.
+  'loading': {
+    boot: false,
+    expect: /stars\.bin/,
+    prepare: (page) => page.route('**/data/stars.bin', () => {}),
+    run: (page) => page.waitForFunction(() => parseFloat(document.getElementById('loading-fill').style.width) > 20),
+  },
+  // The catalogue fails to download.
+  'load-failed': {
+    boot: false,
+    expect: /stars\.bin|Failed to fetch/,
+    prepare: (page) => page.route('**/data/stars.bin', (r) => r.abort()),
+    run: (page) => page.waitForSelector('#loading-retry:not([hidden])'),
+  },
+  // A browser without WebGL2.
+  'no-webgl': {
+    boot: false,
+    expect: /WebGL2 is not available/,
+    prepare: (page) => page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : real.call(this, type, ...rest); };
+    }),
+    run: (page) => page.waitForSelector('#loading-note:not([hidden])'),
+  },
 };
 
 const scene = (page, s) => page.evaluate((s) => window.__yo.scene(s), s);
@@ -63,21 +88,25 @@ async function capture(out, only) {
   const problems = [];
   try {
     for (const [vp, ctxOpts] of Object.entries(VIEWPORTS)) {
-      for (const [name, run] of Object.entries(SCENES)) {
+      for (const [name, def] of Object.entries(SCENES)) {
+        const sc = typeof def === 'function' ? { run: def } : def, booted = sc.boot !== false;
         if (only && name !== only) continue;
         // A fresh context per scene, so nothing saved by one scene leaks into the next.
         const ctx = await browser.newContext(ctxOpts);
         await ctx.addInitScript((p) => { if (!localStorage.getItem('yo.profile')) localStorage.setItem('yo.profile', JSON.stringify(p)); }, HOME);
         const page = await ctx.newPage();
-        page.on('pageerror', (e) => problems.push(`${name}-${vp}: ${e.message}`));
-        page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(`${name}-${vp}: ${m.text()}`); });
-        page.on('requestfailed', (r) => { if (!new URL(r.url()).pathname.startsWith('/api/')) problems.push(`${name}-${vp}: failed ${r.url()}`); });
+        // Scenes that break something on purpose name the one failure they expect (`expect`); anything else is a problem.
+        const note = (msg) => { if (!sc.expect?.test(msg)) problems.push(`${name}-${vp}: ${msg}`); };
+        page.on('pageerror', (e) => note(e.message));
+        page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) note(m.text()); });
+        page.on('requestfailed', (r) => { if (!new URL(r.url()).pathname.startsWith('/api/')) note(`failed ${r.url()}`); });
         // There is no API server here, so /api calls fail by design; anything else failing is a problem.
-        page.on('response', (r) => { if (r.status() >= 400 && !new URL(r.url()).pathname.startsWith('/api/')) problems.push(`${name}-${vp}: ${r.status()} ${r.url()}`); });
+        page.on('response', (r) => { if (r.status() >= 400 && !new URL(r.url()).pathname.startsWith('/api/')) note(`${r.status()} ${r.url()}`); });
+        await sc.prepare?.(page);
         await page.goto(url);
-        await page.waitForFunction(() => window.__yo, null, { timeout: 30_000 });
-        await run(page);
-        await page.waitForLoadState('networkidle');
+        if (booted) await page.waitForFunction(() => window.__yo, null, { timeout: 30_000 });
+        await sc.run(page);
+        if (booted) await page.waitForLoadState('networkidle');
         await page.waitForTimeout(700); // artwork decode and fades settle
         mkdirSync(out, { recursive: true });
         await page.screenshot({ path: join(out, `${name}-${vp}.png`) });
