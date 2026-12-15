@@ -1,0 +1,19 @@
+{
+  "id": "heavy-ear",
+  "name": "The Heavy Ear",
+  "min": 10,
+  "max": 26,
+  "story": "One stalk of flood rice bent right over with the weight of its grain, which is the only kind of bowing the Silt-Weavers respect. When the ear hangs lowest in the evening the fields are drained and the sickles come out.",
+  "points": [
+    [175, 440],
+    [205, 300],
+    [262, 160],
+    [350, 180],
+    [405, 300],
+    [90, 250]
+  ],
+  "lines": [
+    [0, 1, 2, 3, 4],
+    [1, 5]
+  ]
+}

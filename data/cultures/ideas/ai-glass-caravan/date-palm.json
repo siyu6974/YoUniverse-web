@@ -1,0 +1,21 @@
+{
+  "id": "date-palm",
+  "name": "The Date Palm",
+  "min": 10,
+  "max": 26,
+  "story": "Feet in water, head in fire, the old women say, and it is the only tree a Sennari child can draw. Where it stands, somebody dug. Where it stands dead, somebody stopped paying the digger.",
+  "points": [
+    [240, 428],
+    [260, 305],
+    [270, 190],
+    [128, 232],
+    [190, 90],
+    [362, 95],
+    [412, 242]
+  ],
+  "lines": [
+    [0, 1, 2],
+    [3, 2, 6],
+    [4, 2, 5]
+  ]
+}

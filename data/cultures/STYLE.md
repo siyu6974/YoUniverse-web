@@ -44,8 +44,30 @@ What follows from this:
 
 1. **Cluster.** Take a patch of sky, of any size from a couple of degrees to a quarter of the sky, and pick out
    its brightest stars. `scripts/propose-figures.mjs` does this in several ways (random patches, very wide
-   patches, tiny groups, even regions); using more than one way gives a more varied sky.
+   patches, tiny groups, even regions); using more than one way gives a more varied sky. A fifth way, idea
+   first, is described at the end of this guide.
 2. **Link.** Join those stars simply: a chain, a branching tree, or an outline with one closed loop.
-3. **Name.** Look at the shape and ask what these people would see in it. Never start from a list of names and
-   force shapes to fit; if a shape suggests nothing, drop it and take another.
+3. **Name.** Look at the shape and ask what these people would see in it. Do not take a list of names and
+   force them onto shapes already found; if a shape suggests nothing, drop it and take another.
 4. **Draw.** Artwork comes last and follows the shape that already exists.
+
+## The other order: idea first
+
+A few figures in every real sky were not found but put there. A people's most important things (their ancestor,
+their animal, the tool they live by) get a place among the brightest stars, and the stars are chosen to suit the
+subject. Scorpius looks like a scorpion because someone went looking for one.
+
+Use this for the handful of centrepieces of a culture, four to six figures, not for the whole sky:
+
+1. **Choose the subject** from the culture's world sheet: something these people could not leave out.
+2. **Draw it once**, as line art on a 512 by 512 canvas in the culture's own hand, and mark five to seven joints
+   on it (nose, hump, hoof) joined as a stick figure. Both go in `data/cultures/ideas/<culture>/`.
+3. **Find the stars.** `node scripts/idea-figure.mjs find` searches the culture's sky for bright stars that sit on
+   those joints, at any size, turn or mirror image. Look at the contact sheet. If nothing sits within a few percent
+   of the figure's size, change the sketch or drop the idea; do not accept a loose fit.
+4. **Apply it.** `node scripts/idea-figure.mjs apply` adds the figure, places the drawing so that every star lies
+   as close to its joint as possible, and retires the plainer figures whose stars it took. Centrepieces get first
+   call on bright stars, as they do in real skies, but never displace a figure that already has a drawing.
+
+Keep centrepieces mostly mid-sized (10 to 30 degrees). A sky should still have only three to five figures wider
+than 30 degrees.

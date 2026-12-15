@@ -1,0 +1,21 @@
+{
+  "id": "anteater",
+  "name": "The Anteater",
+  "min": 16,
+  "max": 32,
+  "story": "All nose at one end and all tail at the other, with very little in the middle to do the thinking. Tikki sold him the Ants' Road for a basket of figs. He is still walking along it, eating, and has not yet noticed that it has no end.",
+  "points": [
+    [95, 330],
+    [186, 272],
+    [245, 224],
+    [346, 235],
+    [458, 242],
+    [224, 372],
+    [340, 372]
+  ],
+  "lines": [
+    [0, 1, 2, 3, 4],
+    [2, 5],
+    [3, 6]
+  ]
+}

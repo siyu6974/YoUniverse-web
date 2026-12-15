@@ -1,0 +1,18 @@
+{
+  "id": "mother-vent",
+  "name": "The Mother Vent",
+  "min": 10,
+  "max": 26,
+  "story": "Verse: where is it warm? Response: where she breathes out. The first chimney, with her plume leaning on the current. Every hall was built within hearing of her, and when a pilgrim comes home, it is her they sing to before anyone living.",
+  "points": [
+    [150, 430],
+    [334, 430],
+    [246, 252],
+    [292, 152],
+    [200, 68]
+  ],
+  "lines": [
+    [0, 2, 1, 0],
+    [2, 3, 4]
+  ]
+}
