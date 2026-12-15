@@ -18,9 +18,14 @@ layout(location=1) in float aAbsMag;
 layout(location=2) in vec3 aColor;
 uniform float uLimMag;
 uniform float uPx;
+uniform float uMaxPoint;
 out vec3 vColor;
 out float vAlpha;
 out float vCore;
+out float vR;     // core radius in pixels
+out float vS;     // sprite radius in pixels
+out float vGlow;  // 0..1: how far the star outshines the largest dot
+out float vNear;  // 0..1: close enough to be a sun rather than a point
 void main() {
   vec3 rel = relOf(aPos);
   float d = max(length(rel), 1e-5);
@@ -36,23 +41,41 @@ void main() {
   vCore = clamp((r / uPx - 1.5) / 5.0, 0.0, 1.0);
   vColor = aColor;
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
-  gl_PointSize = max(r * 4.0, 2.0);
+  // A star too bright for the largest dot spills the rest of its light into a glow that grows with each magnitude.
+  float over = log2(max(rr / 9.0, 1.0));
+  vGlow = clamp(over / 6.0, 0.0, 1.0);
+  // Any star becomes a small sun once the observer has arrived at it; a luminous one a large sun, from further away.
+  vNear = max(0.5 * (1.0 - smoothstep(0.06, 0.4, d)), 1.0 - smoothstep(-14.0, -7.0, mag));
+  vR = r;
+  vS = min(r * 2.0 + min(over * 14.0, 110.0) * uPx + vNear * 60.0 * uPx, uMaxPoint * 0.5);
+  gl_PointSize = max(vS * 2.0, 2.0);
 }`;
 
 const STAR_FS = `#version 300 es
-precision mediump float;
+precision highp float; // offsets in pixels are squared below, which overflows medium precision on phones
 in vec3 vColor;
 in float vAlpha;
 in float vCore;
+in float vR;
+in float vS;
+in float vGlow;
+in float vNear;
 out vec4 o;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
-  float r2 = dot(c, c);
-  if (r2 > 1.0) discard;
-  float core = exp(-r2 * 14.0);
-  float halo = exp(-r2 * 3.5) * 0.22 * (0.4 + vCore);
-  vec3 col = mix(vColor, vec3(1.0), core * (0.35 + 0.5 * vCore));
-  o = vec4(col * (core + halo) * vAlpha, 1.0);
+  float d2 = dot(c, c);
+  if (d2 > 1.0) discard;
+  vec2 px = c * vS;                         // offset from the star's centre in pixels
+  float q2 = dot(px, px) / (vR * vR);       // the same in core radii, squared
+  float core = exp(-q2 * 3.5);
+  float halo = exp(-q2 * 0.875) * 0.22 * (0.4 + vCore);
+  float edge = (1.0 - d2) * (1.0 - d2);     // glow and sun reach zero at the sprite's rim
+  // Glow: a long soft skirt. Near a star it widens into a disc of light.
+  float glow = vGlow * 0.5 / (1.0 + q2 * 0.35) * edge;
+  float sun = vNear * exp(-q2 * 0.05) * 0.9 * edge;
+  float white = clamp(core * (0.35 + 0.5 * vCore) + sun * 0.6, 0.0, 1.0);
+  vec3 col = mix(vColor, vec3(1.0), white);
+  o = vec4(col * (core + halo) * vAlpha + vColor * glow + mix(vColor, vec3(1.0), 0.5) * sun, 1.0);
 }`;
 
 const LINE_VS = COMMON + `
@@ -196,11 +219,14 @@ export class Renderer {
   private starBuffer: WebGLBuffer | null = null;
   private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   width = 1; height = 1; dpr = 1;
+  /** The largest star sprite this graphics card draws, in pixels. */
+  private maxPoint: number;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 is not available in this browser.');
     this.gl = gl;
+    this.maxPoint = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
     this.starProg = program(gl, STAR_VS, STAR_FS);
     this.lineProg = program(gl, LINE_VS, LINE_FS);
     this.artProg = program(gl, ART_VS, ART_FS);
@@ -368,6 +394,7 @@ export class Renderer {
     this.common(p, cam);
     gl.uniform1f(this.u(p, 'uLimMag'), limitingMagnitude(cam.fov));
     gl.uniform1f(this.u(p, 'uPx'), this.dpr * Math.max(0.8, Math.min(1.5, this.height / this.dpr / 800)));
+    gl.uniform1f(this.u(p, 'uMaxPoint'), this.maxPoint);
     gl.bindVertexArray(this.starVao);
     gl.drawArrays(gl.POINTS, 0, this.starCount);
   }
