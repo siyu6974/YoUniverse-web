@@ -68,6 +68,15 @@
     </div>
   </div>
 
+  <div id="time-bar" class="panel" hidden>
+    <span id="time-label" aria-live="polite">Now</span>
+    <input id="time-years" type="range" step="500" value="0" aria-label="Years from now" />
+    <div class="row">
+      <button type="button" id="time-now" disabled>Back to now</button>
+      <button type="button" id="time-close">Close</button>
+    </div>
+  </div>
+
   <div id="art-bar" class="panel" hidden>
     <span>Drag the picture over the figure, then pin it to the stars.</span>
     <label>Size <input id="art-size" type="range" min="0.1" max="1.6" step="0.01" value="0.5" /></label>
@@ -83,6 +92,7 @@
     <button type="button" id="t-labels" aria-pressed="true" title="Names (N)">Names</button>
     <button type="button" id="t-art" aria-pressed="true" title="Artwork">Art</button>
     <button type="button" id="t-draw" title="Draw your own figure">Draw</button>
+    <button type="button" id="t-time" aria-pressed="false" title="Move the stars through time (T)">Time</button>
     <button type="button" id="t-speed" title="Flight speed">10 ly/s</button>
     <button type="button" id="t-home" title="Fly home (H)">Home</button>
     <button type="button" id="t-cultures" title="Sky cultures">Cultures</button>

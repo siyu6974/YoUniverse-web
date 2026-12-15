@@ -255,3 +255,21 @@ describe('hover picking', () => {
     }
   });
 });
+
+describe('stars drifting over time', () => {
+  it('moves each star along its velocity and back again, leaving brightness and colour alone', async () => {
+    const { driftStars, yearsLabel } = await import('../src/drift');
+    const data = new Float32Array([1, 2, 3, 4.8, 9, /**/ 10, 20, 30, -1, 7]);
+    const home = new Float32Array([1, 2, 3, 10, 20, 30]);
+    const vel = new Float32Array([0.001, 0, -0.002, 0, 0, 0]);
+    driftStars(data, home, vel, 1000);
+    [2, 2, 1, 4.8, 9, 10, 20, 30, -1, 7].forEach((v, i) => expect(data[i]).toBeCloseTo(v, 5));
+    driftStars(data, home, vel, -500);
+    [0.5, 2, 4].forEach((v, i) => expect(data[i]).toBeCloseTo(v, 5));
+    driftStars(data, home, vel, 0);
+    expect([...data.subarray(0, 3)]).toEqual([1, 2, 3]);
+    expect(yearsLabel(0)).toBe('Now');
+    expect(yearsLabel(12000)).toBe('12,000 years from now');
+    expect(yearsLabel(-3500)).toBe('3,500 years ago');
+  });
+});

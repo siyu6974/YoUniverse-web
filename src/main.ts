@@ -1,4 +1,5 @@
 import { hoverChanged } from './pick';
+import { MAX_YEARS, driftStars, yearsLabel } from './drift';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
   decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
@@ -82,6 +83,12 @@ let serverOn = false;
 let serverArt = false;
 const tokens: Record<string, string> = JSON.parse(localStorage.getItem('yo.tokens') ?? '{}');
 const bundled = new Set<string>();
+/** The clock: how far the stars have been moved from today, and what is needed to move them (fetched on first use). */
+const clock = { years: 0, home: null as Float32Array | null, vel: null as Float32Array | null };
+/** Where a star is today, whatever the clock says. Figures and pictures are defined by today's sky. */
+const homePos = (i: number): Vec3 => (clock.home ? [clock.home[i * 3], clock.home[i * 3 + 1], clock.home[i * 3 + 2]] : starPos(cat, i));
+let lineSegs: [number, number][] = [];
+const pinStars = new WeakMap<object, number[]>();
 const draw = { on: false, start: -1, segs: [] as [number, number][], editing: null as Constellation | null };
 let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; done?: () => void } | null = null;
 const keys = new Set<string>();
@@ -175,13 +182,14 @@ async function activate(id: string | null, quiet = false) {
       const s = segmentsOf(k.lines).filter(([a, b]) => starIdx(a) >= 0 && starIdx(b) >= 0);
       const uniq = [...new Set(k.lines.flat())].map(starIdx).filter((i) => i >= 0);
       const fig: Figure = {
-        c: k, stars: uniq, from: k.from ?? c.vantage.pos, ref: shapeSignature(uniq.map((i) => starPos(cat, i)), k.from ?? c.vantage.pos),
+        c: k, stars: uniq, from: k.from ?? c.vantage.pos, ref: shapeSignature(uniq.map(homePos), k.from ?? c.vantage.pos),
         segStart: segs.length, segCount: s.length, fade: 1,
       };
       segs.push(...s);
       figures.push(fig);
       if (k.artwork) loadArtwork(k.artwork, token, fig);
     }
+    lineSegs = segs;
     renderer.updateLineSet(lineSet, segmentBuffer(segs));
     updateFades(true);
     localStorage.setItem('yo.active', c.id);
@@ -192,6 +200,7 @@ async function activate(id: string | null, quiet = false) {
         : `${c.name} was drawn ${fmtLy(distanceToVantage(c))} from here, so its figures look bent.`, 5000);
     }
   } else {
+    lineSegs = [];
     renderer.updateLineSet(lineSet, new Float32Array(0));
     localStorage.removeItem('yo.active');
   }
@@ -232,14 +241,15 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number,
     try {
       // Rig: every star of the figure pins the spot of the picture it sat on when seen from where the figure was drawn.
       const uvs = spec.anchors.map((a) => a.uv) as [[number, number], [number, number], [number, number]];
-      const home = idx.map((i) => normalize(sub(starPos(cat, i), fig.from))) as [Vec3, Vec3, Vec3];
-      const pos: number[] = [], puv: number[] = [], scale: number[] = [];
+      const home = idx.map((i) => normalize(sub(homePos(i), fig.from))) as [Vec3, Vec3, Vec3];
+      const pos: number[] = [], puv: number[] = [], scale: number[] = [], pinned: number[] = [];
       for (const i of [...new Set([...idx, ...fig.stars])].slice(0, MAX_PINS)) {
-        const sp = starPos(cat, i);
-        const at = idx.includes(i) ? uvs[idx.indexOf(i)] : pinUv(normalize(sub(sp, fig.from)), uvs, home);
-        if (at) { pos.push(...sp); puv.push(...at); scale.push(homeScale(at, uvs, home)); }
+        const at = idx.includes(i) ? uvs[idx.indexOf(i)] : pinUv(normalize(sub(homePos(i), fig.from)), uvs, home);
+        if (at) { pos.push(...starPos(cat, i)); puv.push(...at); scale.push(homeScale(at, uvs, home)); pinned.push(i); }
       }
-      artworks.push({ base: null, pinPos: new Float32Array(pos), pinUv: new Float32Array(puv), pinScale: scale, texture: renderer.createTexture(img), fade: () => fig.fade });
+      const art = { base: null, pinPos: new Float32Array(pos), pinUv: new Float32Array(puv), pinScale: scale, texture: renderer.createTexture(img), fade: () => fig.fade };
+      pinStars.set(art, pinned); // so the pins can follow their stars when the clock moves
+      artworks.push(art);
     } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
   };
   img.src = spec.src;
@@ -435,8 +445,57 @@ function openSearch() {
 }
 function closeSearch() { $('search').hidden = true; $<HTMLInputElement>('search-input').blur(); }
 
+// ---------- time ----------
+/** Moves every star to where it is `years` from now, and everything tied to stars with it. */
+function setYears(years: number) {
+  if (!clock.home || !clock.vel) return;
+  clock.years = years;
+  driftStars(cat.f32, clock.home, clock.vel, years);
+  renderer.updateStars(cat);
+  renderer.updateLineSet(lineSet, segmentBuffer(lineSegs));
+  if (selectedFigure) renderer.updateLineSet(hiSet, segmentBuffer(segmentsOf(selectedFigure.c.lines)));
+  for (const a of artworks) pinStars.get(a)?.forEach((i, k) => a.pinPos.set(starPos(cat, i), k * 3));
+  updateFades(true);
+  $('time-label').textContent = yearsLabel(years);
+  $<HTMLInputElement>('time-years').value = String(years);
+  $('time-now').toggleAttribute('disabled', !years);
+}
+
+async function openTime() {
+  if (!$('time-bar').hidden) return closeTime();
+  if (draw.on || place.on) return toast('Finish drawing first. Figures are drawn in today\'s sky.');
+  $('time-bar').hidden = false;
+  $('t-time').setAttribute('aria-pressed', 'true');
+  if (clock.vel) return;
+  const slider = $<HTMLInputElement>('time-years');
+  slider.disabled = true;
+  $('time-label').textContent = 'Fetching how the stars move…';
+  try {
+    const res = await fetch('data/motion.bin');
+    if (!res.ok) throw new Error(String(res.status));
+    const vel = new Float32Array(await res.arrayBuffer());
+    if (vel.length !== cat.count * 3) throw new Error('size');
+    const home = new Float32Array(cat.count * 3);
+    for (let i = 0; i < cat.count; i++) home.set(starPos(cat, i), i * 3);
+    clock.home = home; clock.vel = vel;
+    slider.disabled = false;
+    setYears(0);
+  } catch {
+    closeTime();
+    toast('The star motions could not be fetched. Check your connection and try again.');
+  }
+}
+
+/** Closing the clock puts the sky back to today, so nobody is left in another age without knowing. */
+function closeTime() {
+  $('time-bar').hidden = true;
+  $('t-time').setAttribute('aria-pressed', 'false');
+  if (clock.years) setYears(0);
+}
+
 // ---------- drawing figures ----------
 function setDraw(on: boolean, editing: Constellation | null = null) {
+  if (on) closeTime(); // figures are drawn in today's sky
   draw.on = on;
   draw.start = -1;
   draw.editing = on ? editing : null;
@@ -605,6 +664,7 @@ function layoutArt() {
 }
 
 function beginArt(f: Figure, src: string) {
+  closeTime(); // pictures are pinned in today's sky
   const img = $<HTMLImageElement>('art-place');
   img.onload = () => {
     cssW = overlay.clientWidth; cssH = overlay.clientHeight;
@@ -696,6 +756,7 @@ async function svgToPng(svg: string): Promise<string> {
 }
 
 function artStudio(f: Figure, start: 'generate' | 'draw', justSaved = false) {
+  closeTime();
   const layout = studioLayout(f);
   if (!layout || !active || active.origin !== 'mine') return;
   const culture = active;
@@ -1053,6 +1114,7 @@ function bindInput() {
     if (k === 'l') toggle('lines');
     else if (k === 'n') toggle('labels');
     else if (k === 'h') goHome();
+    else if (k === 't') openTime();
     else if (k === 'escape') { if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; $('drawer').hidden = true; } }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   });
@@ -1099,6 +1161,12 @@ function bindInput() {
   $('t-draw').addEventListener('click', startDraw);
   $('t-home').addEventListener('click', goHome);
   $('t-help').addEventListener('click', help);
+  $('t-time').addEventListener('click', openTime);
+  $<HTMLInputElement>('time-years').max = String(MAX_YEARS);
+  $<HTMLInputElement>('time-years').min = String(-MAX_YEARS);
+  $('time-years').addEventListener('input', (e) => setYears(Number((e.target as HTMLInputElement).value)));
+  $('time-now').addEventListener('click', () => setYears(0));
+  $('time-close').addEventListener('click', closeTime);
   $('t-speed').addEventListener('click', () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('t-speed').textContent = `${SPEEDS[speedIdx].toLocaleString()} ly/s`; });
   const openDrawer = () => { renderDrawer(); $('drawer').hidden = false; };
   $('t-cultures').addEventListener('click', openDrawer);
@@ -1239,7 +1307,7 @@ function step(now: number) {
   }
   if (pointer.inside && pointer.type === 'mouse' && now - hoverAt > 60 && !overlay.classList.contains('dragging')) {
     hoverAt = now;
-    const view = [pointer.x, pointer.y, cam.pos[0], cam.pos[1], cam.pos[2], cam.yaw, cam.pitch, cam.fov, cssW, cssH];
+    const view = [pointer.x, pointer.y, cam.pos[0], cam.pos[1], cam.pos[2], cam.yaw, cam.pitch, cam.fov, cssW, cssH, clock.years];
     if (hoverChanged(hoverView, view)) hoverStar = pickStar(cat, cam.pos, rayAt(pointer.x, pointer.y), pxToRad(12), limitingMagnitude(cam.fov) + 0.8)?.index ?? -1;
     hoverView = view;
   } else if (!pointer.inside || pointer.type !== 'mouse') { hoverStar = -1; hoverView = null; }
@@ -1363,11 +1431,12 @@ function drawOverlay(now: number, odpr: number) {
 
 // ---------- boot ----------
 /** Development only, used by scripts/shots.mjs and `?scene=`: jump straight to a fixed view with no flight animation. */
-async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null }) {
+async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null; years?: number }) {
   warp = null; hideCard(); closeModal();
   cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60;
   if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
   await activate(s.culture ?? null, true);
+  if (s.years) { await openTime(); setYears(s.years); }
 }
 
 function bootFailed(title: string, note: string, retry = false) {
