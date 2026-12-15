@@ -35,6 +35,10 @@ const SCENES = {
   'ai-culture': (page) => scene(page, { pos: [36.93, -11.83, 322.1], look: 112519, fov: 70, culture: 'ai-canopy-tellers' }),
   // Western figures seen from 40 light-years away, where they bend.
   'bent-figures': (page) => scene(page, { pos: [30, 20, 15], look: 26311, fov: 60, culture: 'western' }),
+  // The Plough 50,000 years from now with the clock open: the figure has bent and the stars have moved.
+  'time': (page) => scene(page, { pos: [0, 0, 0], look: 62758, fov: 50, culture: 'western', years: 50000 }),
+  // The same view today, for comparison.
+  'time-now': (page) => scene(page, { pos: [0, 0, 0], look: 62758, fov: 50, culture: 'western' }),
   // The culture list.
   'drawer': async (page) => { await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' }); await page.click('#t-cultures'); },
   // A star card.

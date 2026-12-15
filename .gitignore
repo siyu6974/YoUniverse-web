@@ -7,3 +7,4 @@ server-data
 .env
 .env.*
 shots
+data/source/hygdata_v41.csv

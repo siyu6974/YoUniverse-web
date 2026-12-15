@@ -71,10 +71,13 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 #card .row { margin-top: 10px; }
 #card .close { position: absolute; top: 6px; right: 6px; border: none; background: none; min-height: 0; padding: 6px 8px; }
 
-#editor-bar, #art-bar { position: fixed; top: calc(70px + var(--safe-t)); left: 50%; transform: translateX(-50%); padding: 10px 12px; display: flex;
+#editor-bar, #art-bar, #time-bar { position: fixed; top: calc(70px + var(--safe-t)); left: 50%; transform: translateX(-50%); padding: 10px 12px; display: flex;
   flex-direction: column; gap: 8px; align-items: center; width: min(460px, calc(100vw - 24px)); text-align: center; }
 #art-bar label { display: flex; gap: 8px; align-items: center; width: 100%; }
 #art-bar input[type='range'] { flex: 1; }
+input[type='range'] { accent-color: var(--accent); }
+#time-bar input[type='range'] { width: 100%; }
+#time-label { font-variant-numeric: tabular-nums; }
 #art-place { position: fixed; left: 0; top: 0; transform-origin: center; opacity: 0.75; touch-action: none; cursor: move; user-select: none;
   -webkit-user-drag: none; outline: 1px dashed rgba(255, 210, 122, 0.7); }
 
@@ -115,10 +118,11 @@ body.touch #card { bottom: calc(140px + var(--bar) + var(--safe-b)); }
 body.busy #joystick, body.busy #updown { display: none; }
 
 @media (max-width: 560px) {
-  /* Every button stays on screen: two rows of four, never a strip that scrolls sideways. */
+  /* Every button stays on screen: two rows, never a strip that scrolls sideways. */
   :root { --bar: 100px; }
-  #toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; left: 8px; right: 8px; transform: none; overflow: visible; }
+  #toolbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 5px; left: 8px; right: 8px; transform: none; overflow: visible; }
   #toolbar button { padding: 8px 4px; font-size: 13px; min-height: 40px; }
+  #t-cultures { grid-column: span 2; }
   .brand span { max-width: 40vw; }
   #drawer { border-radius: 0; }
 }
@@ -145,6 +149,10 @@ body.loading #search-open, body.loading #toolbar, body.loading #joystick, body.l
 /* A phone held sideways: wider and tighter, so a dialog fits without scrolling. */
 @media (max-height: 460px) {
   #modal-box { width: min(660px, 100%); padding: 12px 18px; }
+  /* The clock in one short strip, so the sky it changes stays in view. */
+  #time-bar { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 8px 12px; text-align: left; top: calc(58px + var(--safe-t)); }
+  #time-bar input[type='range'] { grid-column: 1 / -1; grid-row: 2; }
+  #time-bar .row { grid-column: 2; grid-row: 1; }
   #modal-box h2 { margin-bottom: 4px; }
   #modal-box p, #modal-box ul { margin: 5px 0; }
   #modal-box .row { margin-top: 8px; }

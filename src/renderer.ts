@@ -193,6 +193,7 @@ export class Renderer {
   private artVao: WebGLVertexArrayObject;
   private artVerts = 0;
   private starCount = 0;
+  private starBuffer: WebGLBuffer | null = null;
   private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   width = 1; height = 1; dpr = 1;
 
@@ -224,11 +225,18 @@ export class Renderer {
     gl.bindVertexArray(null);
   }
 
-  /** Uploads the whole catalogue once. Nothing per-star is sent again. */
+  /** Sends the star data again after the stars were moved in time. */
+  updateStars(cat: Catalog) {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.starBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, cat.buffer);
+  }
+
+  /** Uploads the whole catalogue. Nothing per-star is sent again unless the clock is moved. */
   setCatalog(cat: Catalog) {
     const gl = this.gl;
     gl.bindVertexArray(this.starVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, (this.starBuffer = gl.createBuffer()));
     gl.bufferData(gl.ARRAY_BUFFER, cat.buffer, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STAR_STRIDE, 0);
