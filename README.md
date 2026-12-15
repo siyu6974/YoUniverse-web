@@ -1,0 +1,54 @@
+# YoUniverse
+
+See the night sky from any corner of the galaxy and create your own sky culture.
+
+This is the web remake of the Unity project of the same name. It runs in any browser with WebGL2, on desktop, phones and tablets, with no plugin and no server.
+
+## What it does
+
+- **120,000 real stars** from the HYG catalogue, drawn in one GPU draw call.
+- **Fly anywhere.** `W A S D` to fly, `Q`/`E` to sink and rise, `Shift` to go faster, drag to look, scroll or pinch to zoom. On touch screens there is a flight pad.
+- **A home of your own.** Every visitor gets a random home beside a star somewhere within 1,500 light-years of the Sun.
+- **Sky cultures.** Constellations are tied to the place they were drawn from. Fly away and the figures bend. Western, Chinese, Bugis and Mandar cultures are drawn at Earth.
+- **Draw your own.** Connect stars, name the figure, write its story, pin a picture to it.
+- **Share.** A share link carries a whole culture in the URL. Opening it flies the visitor to where it was drawn.
+- **Beacons.** Places where a culture was drawn blink in the sky. Click one to visit.
+
+## How it stays fast
+
+The original recomputed every star's direction, brightness and size on the CPU each frame and re-uploaded all particles, which is why it was capped at 100,000 stars. Here the catalogue is uploaded to the GPU once. Each frame the CPU sends only the observer position and the camera; the vertex shader does the rest (`src/renderer.ts`). Constellation lines and artwork use the same shader math, so they deform with no CPU work. The observer position is kept in 64-bit floats and sent as a high and a low part so stars stay steady far from the Sun.
+
+## Develop
+
+```bash
+npm install
+npm run dev      # local server
+npm test         # unit tests
+npm run build    # production build in dist/
+npm run data     # rebuild public/data and public/cultures from data/
+```
+
+`scripts/sky-from.mjs x y z` lists the bright stars seen from a point, and `scripts/check-culture.mjs file` validates a culture file in `data/cultures/`.
+
+## Sky culture format
+
+```json
+{
+  "format": "youniverse-culture", "v": 1,
+  "id": "my-culture", "name": "The Lantern Sky", "author": "…", "origin": "mine",
+  "vantage": { "pos": [x, y, z], "label": "near Sirius" },
+  "constellations": [
+    { "id": "heron", "name": "The Heron", "story": "…", "lines": [[32263, 30365, 69452]],
+      "artwork": { "src": "https://…", "anchors": [{ "uv": [0.2, 0.3], "star": 32263 }] } }
+  ]
+}
+```
+
+Positions are light-years from the Sun in the equatorial frame. Stars are referenced by HYG catalogue id. `origin` is `traditional`, `ai`, `mine` or `shared`. Cultures written by an AI carry `origin: "ai"` and are labelled "AI-generated" everywhere they appear; a share link cannot remove that mark or claim to be traditional.
+
+## Credits and licences
+
+- Star data: [HYG database](https://github.com/astronexus/HYG-Database) by David Nash, CC BY-SA.
+- Western, Chinese, Bugis and Mandar sky cultures: [Stellarium sky cultures](https://github.com/Stellarium/stellarium-skycultures), lines and names CC BY-SA. Chinese culture by Karrie Berglund, Sun Shuwei and contributors. Bugis and Mandar by Doina Bucur.
+- Western constellation illustrations by Johan Meuris, Free Art License.
+- The cultures in `data/cultures/ai-*.json` are AI-generated examples, not human traditions.

@@ -1,0 +1,327 @@
+import { STAR_STRIDE, type Catalog } from './catalog';
+import { cameraBasis, limitingMagnitude, splitHiLo, type Vec3 } from './math';
+
+// Every star's direction, brightness and size is computed here, in the vertex shader.
+// The CPU uploads the catalogue once and then only sends the observer position and camera each frame.
+const COMMON = `#version 300 es
+precision highp float;
+uniform vec3 uObsHi;
+uniform vec3 uObsLo;
+uniform mat3 uView;
+uniform vec2 uProj;
+vec3 relOf(vec3 p) { return (p - uObsHi) - uObsLo; }
+`;
+
+const STAR_VS = COMMON + `
+layout(location=0) in vec3 aPos;
+layout(location=1) in float aAbsMag;
+layout(location=2) in vec3 aColor;
+uniform float uLimMag;
+uniform float uPx;
+out vec3 vColor;
+out float vAlpha;
+out float vCore;
+void main() {
+  vec3 rel = relOf(aPos);
+  float d = max(length(rel), 1e-5);
+  vec3 v = uView * (rel / d);
+  float mag = aAbsMag + 5.0 * log(d / 32.6156) * 0.4342944819;
+  float lum = pow(10.0, -0.4 * (mag - uLimMag));
+  if (lum < 0.03 || v.z > -0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  float r = clamp(1.25 * pow(lum, 0.25), 1.2, 30.0) * uPx;
+  vAlpha = clamp(pow(lum, 0.85), 0.0, 1.0);
+  vCore = clamp((r / uPx - 2.0) / 6.0, 0.0, 1.0);
+  vColor = aColor;
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+  gl_PointSize = max(r * 4.0, 2.0);
+}`;
+
+const STAR_FS = `#version 300 es
+precision mediump float;
+in vec3 vColor;
+in float vAlpha;
+in float vCore;
+out vec4 o;
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(c, c);
+  if (r2 > 1.0) discard;
+  float core = exp(-r2 * 14.0);
+  float halo = exp(-r2 * 3.5) * 0.22 * (0.4 + vCore);
+  vec3 col = mix(vColor, vec3(1.0), core * (0.35 + 0.5 * vCore));
+  o = vec4(col * (core + halo) * vAlpha, 1.0);
+}`;
+
+const LINE_VS = COMMON + `
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec3 aA;
+layout(location=2) in vec3 aB;
+uniform vec2 uHalfView;
+uniform float uWidth;
+uniform float uGap;
+out float vSide;
+void main() {
+  vec3 a = uView * normalize(relOf(aA));
+  vec3 b = uView * normalize(relOf(aB));
+  float near = -0.05;
+  if (a.z > near && b.z > near) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (a.z > near) a = mix(b, a, (near - b.z) / (a.z - b.z));
+  else if (b.z > near) b = mix(a, b, (near - a.z) / (b.z - a.z));
+  vec2 sa = a.xy * uProj / (-a.z) * uHalfView;
+  vec2 sb = b.xy * uProj / (-b.z) * uHalfView;
+  vec2 dv = sb - sa;
+  float l = length(dv);
+  vec2 dir = l > 1e-4 ? dv / l : vec2(1.0, 0.0);
+  float gap = min(uGap, l * 0.3);
+  sa += dir * gap;
+  sb -= dir * gap;
+  vec2 n = vec2(-dir.y, dir.x);
+  vec2 p = mix(sa, sb, aCorner.x) + n * aCorner.y * uWidth * 0.5;
+  vSide = aCorner.y;
+  gl_Position = vec4(p / uHalfView, 0.0, 1.0);
+}`;
+
+const LINE_FS = `#version 300 es
+precision mediump float;
+uniform vec4 uColor;
+in float vSide;
+out vec4 o;
+void main() {
+  float a = uColor.a * smoothstep(1.0, 0.35, abs(vSide));
+  o = vec4(uColor.rgb * a, 1.0);
+}`;
+
+// Artwork is pinned to three stars. Each vertex blends the three star directions with affine weights
+// from its image coordinate, so the picture stretches with the figure as the observer travels.
+const ART_VS = COMMON + `
+layout(location=0) in vec2 aUv;
+uniform vec3 uS0;
+uniform vec3 uS1;
+uniform vec3 uS2;
+uniform mat3 uW;
+out vec2 vUv;
+void main() {
+  vec3 w = uW * vec3(aUv, 1.0);
+  vec3 d = w.x * normalize(relOf(uS0)) + w.y * normalize(relOf(uS1)) + w.z * normalize(relOf(uS2));
+  vec3 v = uView * normalize(d);
+  vUv = aUv;
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+}`;
+
+const ART_FS = `#version 300 es
+precision mediump float;
+uniform sampler2D uTex;
+uniform float uOpacity;
+in vec2 vUv;
+out vec4 o;
+void main() {
+  vec4 t = texture(uTex, vUv);
+  vec2 e = smoothstep(vec2(0.0), vec2(0.04), vUv) * smoothstep(vec2(0.0), vec2(0.04), 1.0 - vUv);
+  o = vec4(t.rgb * t.a * uOpacity * e.x * e.y, 1.0);
+}`;
+
+function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
+  const p = gl.createProgram()!;
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader error');
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'link error');
+  return p;
+}
+
+export interface Camera { pos: Vec3; yaw: number; pitch: number; fov: number; }
+
+export interface LineSet { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number; }
+
+export interface Artwork {
+  stars: [Vec3, Vec3, Vec3];
+  /** Row-major 3x3 mapping (u, v, 1) to the three anchor weights. */
+  weights: number[];
+  texture: WebGLTexture;
+}
+
+/** Affine weights matrix for three image anchors, or null when they are collinear. Column-major for WebGL. */
+export function anchorWeights(uv: [number, number][]): number[] | null {
+  const [[u0, v0], [u1, v1], [u2, v2]] = uv;
+  const det = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
+  if (Math.abs(det) < 1e-6) return null;
+  // w1 = ((u-u0)(v2-v0) - (u2-u0)(v-v0)) / det ; w2 = ((u1-u0)(v-v0) - (u-u0)(v1-v0)) / det ; w0 = 1 - w1 - w2
+  const w1 = [(v2 - v0) / det, -(u2 - u0) / det, (-u0 * (v2 - v0) + v0 * (u2 - u0)) / det];
+  const w2 = [-(v1 - v0) / det, (u1 - u0) / det, (u0 * (v1 - v0) - v0 * (u1 - u0)) / det];
+  const w0 = [-w1[0] - w2[0], -w1[1] - w2[1], 1 - w1[2] - w2[2]];
+  return [w0[0], w1[0], w2[0], w0[1], w1[1], w2[1], w0[2], w1[2], w2[2]];
+}
+
+export class Renderer {
+  readonly gl: WebGL2RenderingContext;
+  private starProg: WebGLProgram;
+  private lineProg: WebGLProgram;
+  private artProg: WebGLProgram;
+  private starVao: WebGLVertexArrayObject;
+  private cornerBuf: WebGLBuffer;
+  private artVao: WebGLVertexArrayObject;
+  private artVerts = 0;
+  private starCount = 0;
+  private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
+  width = 1; height = 1; dpr = 1;
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) throw new Error('WebGL2 is not available in this browser.');
+    this.gl = gl;
+    this.starProg = program(gl, STAR_VS, STAR_FS);
+    this.lineProg = program(gl, LINE_VS, LINE_FS);
+    this.artProg = program(gl, ART_VS, ART_FS);
+    this.starVao = gl.createVertexArray()!;
+    this.cornerBuf = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
+
+    // Artwork grid: subdivided so the picture follows the sky's curvature.
+    const N = 12, verts: number[] = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u0 = x / N, u1 = (x + 1) / N, v0 = y / N, v1 = (y + 1) / N;
+      verts.push(u0, v0, u1, v0, u0, v1, u1, v0, u1, v1, u0, v1);
+    }
+    this.artVerts = verts.length / 2;
+    this.artVao = gl.createVertexArray()!;
+    gl.bindVertexArray(this.artVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+  }
+
+  /** Uploads the whole catalogue once. Nothing per-star is sent again. */
+  setCatalog(cat: Catalog) {
+    const gl = this.gl;
+    gl.bindVertexArray(this.starVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, cat.buffer, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STAR_STRIDE, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, STAR_STRIDE, 12);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 3, gl.UNSIGNED_BYTE, true, STAR_STRIDE, 16);
+    gl.bindVertexArray(null);
+    this.starCount = cat.count;
+  }
+
+  createLineSet(): LineSet {
+    const gl = this.gl;
+    const vao = gl.createVertexArray()!, buffer = gl.createBuffer()!;
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 24, 12);
+    gl.vertexAttribDivisor(2, 1);
+    gl.bindVertexArray(null);
+    return { vao, buffer, count: 0 };
+  }
+
+  /** `segments` holds 6 floats per segment: both end stars' positions. */
+  updateLineSet(set: LineSet, segments: Float32Array) {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, set.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, segments, gl.DYNAMIC_DRAW);
+    set.count = segments.length / 6;
+  }
+
+  createTexture(img: TexImageSource): WebGLTexture {
+    const gl = this.gl;
+    const t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = Math.round(this.canvas.clientWidth * dpr), h = Math.round(this.canvas.clientHeight * dpr);
+    if (w !== this.canvas.width || h !== this.canvas.height) { this.canvas.width = w; this.canvas.height = h; }
+    this.width = w; this.height = h; this.dpr = dpr;
+  }
+
+  private u(p: WebGLProgram, name: string) {
+    let m = this.uniforms.get(p);
+    if (!m) this.uniforms.set(p, (m = new Map()));
+    if (!m.has(name)) m.set(name, this.gl.getUniformLocation(p, name));
+    return m.get(name)!;
+  }
+
+  private common(p: WebGLProgram, cam: Camera) {
+    const gl = this.gl;
+    gl.useProgram(p);
+    const { hi, lo } = splitHiLo(cam.pos);
+    const { right, up, forward } = cameraBasis(cam.yaw, cam.pitch);
+    const f = 1 / Math.tan((cam.fov * Math.PI) / 360);
+    gl.uniform3f(this.u(p, 'uObsHi'), hi[0], hi[1], hi[2]);
+    gl.uniform3f(this.u(p, 'uObsLo'), lo[0], lo[1], lo[2]);
+    // Column-major: rows of the world-to-view rotation are right, up, -forward.
+    gl.uniformMatrix3fv(this.u(p, 'uView'), false, [right[0], up[0], -forward[0], right[1], up[1], -forward[1], right[2], up[2], -forward[2]]);
+    gl.uniform2f(this.u(p, 'uProj'), f / (this.width / this.height), f);
+  }
+
+  begin() {
+    const gl = this.gl;
+    gl.viewport(0, 0, this.width, this.height);
+    gl.clearColor(0.004, 0.006, 0.016, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+  }
+
+  drawArtwork(cam: Camera, art: Artwork, opacity: number) {
+    const gl = this.gl, p = this.artProg;
+    this.common(p, cam);
+    gl.uniform3fv(this.u(p, 'uS0'), art.stars[0]);
+    gl.uniform3fv(this.u(p, 'uS1'), art.stars[1]);
+    gl.uniform3fv(this.u(p, 'uS2'), art.stars[2]);
+    gl.uniformMatrix3fv(this.u(p, 'uW'), false, art.weights);
+    gl.uniform1f(this.u(p, 'uOpacity'), opacity);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, art.texture);
+    gl.uniform1i(this.u(p, 'uTex'), 0);
+    gl.bindVertexArray(this.artVao);
+    gl.drawArrays(gl.TRIANGLES, 0, this.artVerts);
+  }
+
+  drawLines(cam: Camera, set: LineSet, color: [number, number, number, number], widthPx: number) {
+    if (!set.count) return;
+    const gl = this.gl, p = this.lineProg;
+    this.common(p, cam);
+    gl.uniform2f(this.u(p, 'uHalfView'), this.width / 2, this.height / 2);
+    gl.uniform1f(this.u(p, 'uWidth'), widthPx * this.dpr);
+    gl.uniform1f(this.u(p, 'uGap'), 7 * this.dpr);
+    gl.uniform4fv(this.u(p, 'uColor'), color);
+    gl.bindVertexArray(set.vao);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, set.count);
+  }
+
+  drawStars(cam: Camera) {
+    const gl = this.gl, p = this.starProg;
+    this.common(p, cam);
+    gl.uniform1f(this.u(p, 'uLimMag'), limitingMagnitude(cam.fov));
+    gl.uniform1f(this.u(p, 'uPx'), this.dpr * Math.max(0.8, Math.min(1.5, this.height / this.dpr / 800)));
+    gl.bindVertexArray(this.starVao);
+    gl.drawArrays(gl.POINTS, 0, this.starCount);
+  }
+}

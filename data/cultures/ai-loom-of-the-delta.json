@@ -1,0 +1,71 @@
+{
+  "format": "youniverse-culture", "v": 1,
+  "id": "ai-loom-of-the-delta",
+  "name": "Loom of the Delta",
+  "author": "AI-generated",
+  "origin": "ai",
+  "description": "AI-generated example culture. The Silt-Weavers are an invented people of stilt villages in a great river delta, who live by reed cloth, dye and the yearly flood. They read the night as one unfinished cloth stretched over the water, and each figure is a tool, a creature or a house that keeps the weaving going.",
+  "vantage": { "pos": [-62.9592, -105.078, -4.7972], "label": "near HIP 78024" },
+  "constellations": [
+    {
+      "id": "great-loom",
+      "name": "The Great Loom",
+      "story": "The frame on which the first grandmother stretched the night when the delta was still bare mud. One beam crosses it at a slant, because she was called away to a birth and never came back to set it straight. Weavers still leave one crooked thread in every cloth so that she will know her own work.",
+      "lines": [[34354, 38062, 61167, 64759, 44689, 39318, 68676, 34354], [35806, 39318]]
+    },
+    {
+      "id": "shuttle",
+      "name": "The Shuttle",
+      "story": "A hollow reed boat no longer than a hand, thrown back and forth across the sky-cloth each night. When it rides high at dusk the reeds are dry enough to cut, and the looms are carried out onto the platforms.",
+      "lines": [[78030, 78166, 79871, 79136, 80649, 81021, 78030]]
+    },
+    {
+      "id": "warp-thread",
+      "name": "The Long Warp",
+      "story": "The single thread that was tied first and will be cut last. Children are told that if they follow it from the pale knot to the bright weight at its end without blinking, they will never lose their way among the channels.",
+      "lines": [[73393, 74462, 72405, 75114, 74891, 77281, 77425]]
+    },
+    {
+      "id": "reed-boat",
+      "name": "The Reed Boat",
+      "story": "The barge that carries finished cloth down to the salt markets, low in the water with its load. It was poled by two sisters who argued over the price so long that the tide took them up instead of out. Traders touch the prow of their own boats when it rises.",
+      "lines": [[76101, 71635, 76825, 76236, 75036, 76066, 77618], [76101, 73047, 74913, 76066]]
+    },
+    {
+      "id": "spindle",
+      "name": "The Spindle",
+      "story": "A straight shaft with a clay whorl at its foot, set spinning by the wind off the sea. The thread it makes is the mist that lies on the channels at dawn. A spindle that stands upright at midnight means the cold season has turned.",
+      "lines": [[25865, 26176, 64905, 75988, 26569, 32682], [45106, 32682, 60894]]
+    },
+    {
+      "id": "dye-vat",
+      "name": "The Dye Vat",
+      "story": "A round vat of river-indigo, with the brightest light in the whole sky sitting on its rim like an ember kept to warm the dye. The dyers say the dark between its stars is deeper than anywhere else, and they judge their best blue against it.",
+      "lines": [[79641, 83756, 85082, 111769, 107743, 85999, 113981, 112777, 79641]]
+    },
+    {
+      "id": "eel",
+      "name": "The Eel",
+      "story": "The eel slid under the first loom and tangled the threads, and for that it was pinned to the sky with two bright pegs near its tail. It still twists against them. When its head dips into the horizon the real eels run, and the traps are set that night.",
+      "lines": [[86299, 102648, 80386, 82119, 105541, 100021, 105937, 108729]]
+    },
+    {
+      "id": "stilt-house",
+      "name": "The Stilt House",
+      "story": "A house with a peaked roof standing on one long leg above the flood. It belongs to nobody, and so every traveller caught out on the water at night is said to be its guest. It never sets, which is why delta doors are left unbarred.",
+      "lines": [[76617, 76998, 77277, 78317, 77924, 76617], [77924, 79929]]
+    },
+    {
+      "id": "heron",
+      "name": "The Heron",
+      "story": "The grey bird that stands in the shallows and counts the threads of the current. She taught the weavers patience by letting a hundred fish pass before taking one. Her bright eye marks the edge of the southern marsh, beyond which no cloth is traded.",
+      "lines": [[85966, 85000, 85009, 80730, 86404, 85437], [80730, 80102]]
+    },
+    {
+      "id": "heddle",
+      "name": "The Heddle",
+      "story": "The bar that lifts every second thread so the shuttle can pass. Two bright stars are the hands that hold it, and the fainter ones are loops of cord hanging down. A weaver who begins a marriage cloth waits until the Heddle is clear of the reeds.",
+      "lines": [[75533, 49441, 71995, 57209, 62891, 59946, 70533]]
+    }
+  ]
+}

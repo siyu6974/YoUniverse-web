@@ -1,0 +1,957 @@
+import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
+import {
+  decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
+  sanitizeCulture, saveLocalCulture, segmentsOf, type Constellation, type RegistryEntry, type SkyCulture,
+} from './culture';
+import {
+  add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3,
+} from './math';
+import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
+
+// ---------- small DOM helpers (text is always set with textContent, never as HTML) ----------
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+type Child = Node | string | null | undefined | false;
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = String(v);
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v as EventListener);
+    else if (v !== undefined && v !== false) e.setAttribute(k, String(v));
+  }
+  for (const kid of kids) if (kid) e.append(kid);
+  return e;
+}
+const fmtLy = (d: number) => (d < 10 ? d.toFixed(2) : d < 1000 ? d.toFixed(1) : Math.round(d).toLocaleString()) + ' ly';
+
+let toastTimer = 0;
+function toast(msg: string, ms = 3200) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (t.hidden = true), ms);
+}
+
+function modal(...kids: Child[]) {
+  const box = $('modal-box');
+  box.replaceChildren(...(kids.filter(Boolean) as (Node | string)[]));
+  $('modal').hidden = false;
+  box.querySelector<HTMLElement>('input, textarea, button.primary')?.focus();
+}
+const closeModal = () => ($('modal').hidden = true);
+
+// ---------- state ----------
+interface Figure { c: Constellation; stars: number[]; }
+interface Place { pos: Vec3; label: string; cultures: { id: string; name: string; origin: SkyCulture['origin']; count: number }[]; }
+interface Profile { home: Vec3; homeStar: number; welcomed?: boolean; }
+
+const SPEEDS = [1, 10, 100, 1000];
+const NEAR = 0.6; // light-years within which you count as "at" a vantage point
+
+let cat: Catalog;
+let renderer: Renderer;
+const cam: Camera = { pos: [0, 0, 0], yaw: 1.2, pitch: 0.2, fov: 60 };
+let profile: Profile;
+let registry: RegistryEntry[] = [];
+let local: SkyCulture[] = [];
+const loaded = new Map<string, SkyCulture>();
+let active: SkyCulture | null = null;
+let figures: Figure[] = [];
+let artworks: Artwork[] = [];
+let artToken = 0;
+let lineSet: LineSet, hiSet: LineSet, draftSet: LineSet;
+const show = { lines: true, labels: true, art: true };
+let speedIdx = 1;
+let selectedStar = -1;
+let selectedFigure: Figure | null = null;
+let hoverStar = -1;
+let places: Place[] = [];
+const draw = { on: false, start: -1, segs: [] as [number, number][] };
+let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; done?: () => void } | null = null;
+const keys = new Set<string>();
+const stick = { x: 0, y: 0, v: 0 };
+const pointer = { x: 0, y: 0, inside: false, type: 'mouse' };
+let cssW = 1, cssH = 1;
+const overlay = $<HTMLCanvasElement>('overlay');
+const ctx = overlay.getContext('2d')!;
+
+// ---------- projection ----------
+function proj() {
+  const f = 1 / Math.tan((cam.fov * Math.PI) / 360);
+  return { fx: f / (cssW / cssH), fy: f, basis: cameraBasis(cam.yaw, cam.pitch) };
+}
+function project(dir: Vec3, p = proj()): { x: number; y: number } | null {
+  const z = dot(p.basis.forward, dir);
+  if (z < 0.02) return null;
+  return { x: (dot(p.basis.right, dir) * p.fx / z * 0.5 + 0.5) * cssW, y: (0.5 - dot(p.basis.up, dir) * p.fy / z * 0.5) * cssH };
+}
+function rayAt(x: number, y: number): Vec3 {
+  const p = proj();
+  const nx = ((x / cssW) * 2 - 1) / p.fx, ny = (1 - (y / cssH) * 2) / p.fy;
+  return normalize(add(add(scale(p.basis.right, nx), scale(p.basis.up, ny)), p.basis.forward));
+}
+const pxToRad = (px: number) => (px * cam.fov * Math.PI) / 180 / cssH;
+const dirTo = (p: Vec3) => normalize(sub(p, cam.pos));
+const starIdx = (id: number) => cat.indexOfId.get(id) ?? -1;
+
+// ---------- cultures ----------
+function allEntries(): { id: string; name: string; origin: SkyCulture['origin']; vantage: SkyCulture['vantage']; count: number; author?: string }[] {
+  return [
+    ...registry,
+    ...local.map((c) => ({ id: c.id, name: c.name, origin: c.origin, vantage: c.vantage, count: c.constellations.length, author: c.author })),
+  ];
+}
+
+function rebuildPlaces() {
+  const map = new Map<string, Place>();
+  for (const e of allEntries()) {
+    const key = e.vantage.pos.map((v) => v.toFixed(1)).join(',');
+    let p = map.get(key);
+    if (!p) map.set(key, (p = { pos: e.vantage.pos, label: e.vantage.label ?? placeLabel(e.vantage.pos), cultures: [] }));
+    p.cultures.push({ id: e.id, name: e.name, origin: e.origin, count: e.count });
+  }
+  places = [...map.values()];
+}
+
+function placeLabel(p: Vec3): string {
+  if (len(p) < 0.01) return 'Sol (Earth)';
+  const n = nearestStar(cat, p);
+  return `near ${starName(cat, n.index)}`;
+}
+
+async function getCulture(id: string): Promise<SkyCulture | null> {
+  const mine = local.find((c) => c.id === id);
+  if (mine) return mine;
+  if (loaded.has(id)) return loaded.get(id)!;
+  const e = registry.find((r) => r.id === id);
+  if (!e) return null;
+  const c = sanitizeCulture(await (await fetch(e.file)).json(), { trusted: true, knownStar: (s) => cat.indexOfId.has(s) });
+  loaded.set(id, c);
+  return c;
+}
+
+function segmentBuffer(segs: [number, number][]): Float32Array {
+  const out = new Float32Array(segs.length * 6);
+  let o = 0;
+  for (const [a, b] of segs) {
+    const ia = starIdx(a), ib = starIdx(b);
+    if (ia < 0 || ib < 0) continue;
+    out.set(starPos(cat, ia), o);
+    out.set(starPos(cat, ib), o + 3);
+    o += 6;
+  }
+  return out.subarray(0, o);
+}
+
+async function activate(id: string | null, quiet = false) {
+  const c = id ? await getCulture(id) : null;
+  active = c;
+  selectedFigure = null;
+  figures = [];
+  artworks = [];
+  const token = ++artToken;
+  if (c) {
+    const segs: [number, number][] = [];
+    for (const k of c.constellations) {
+      const s = segmentsOf(k.lines);
+      segs.push(...s);
+      const uniq = [...new Set(k.lines.flat())].map(starIdx).filter((i) => i >= 0);
+      figures.push({ c: k, stars: uniq });
+      if (k.artwork) loadArtwork(k.artwork, token);
+    }
+    renderer.updateLineSet(lineSet, segmentBuffer(segs));
+    localStorage.setItem('yo.active', c.id);
+    if (!quiet && distanceToVantage(c) > NEAR) toast(`${c.name} was drawn ${fmtLy(distanceToVantage(c))} from here, so its figures look bent.`);
+  } else {
+    renderer.updateLineSet(lineSet, new Float32Array(0));
+    localStorage.removeItem('yo.active');
+  }
+  renderer.updateLineSet(hiSet, new Float32Array(0));
+  updateChip();
+  if (!$('drawer').hidden) renderDrawer();
+}
+
+const distanceToVantage = (c: SkyCulture) => len(sub(c.vantage.pos, cam.pos));
+
+function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number) {
+  const idx = spec.anchors.map((a) => starIdx(a.star));
+  const weights = anchorWeights(spec.anchors.map((a) => a.uv) as [number, number][]);
+  if (!weights || idx.some((i) => i < 0)) return;
+  const img = new Image();
+  if (!spec.src.startsWith('data:')) img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    if (token !== artToken) return;
+    try {
+      artworks.push({ stars: idx.map((i) => starPos(cat, i)) as [Vec3, Vec3, Vec3], weights, texture: renderer.createTexture(img) });
+    } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
+  };
+  img.src = spec.src;
+}
+
+function updateChip() {
+  $('chip-name').textContent = active ? active.name : 'No sky culture here yet';
+  const b = $('chip-badge');
+  b.hidden = !active;
+  if (active) {
+    b.textContent = ORIGIN_LABEL[active.origin];
+    b.className = 'badge ' + (active.origin === 'ai' ? 'ai' : active.origin === 'mine' ? 'mine' : '');
+  }
+  const away = $('chip-away');
+  const d = active ? distanceToVantage(active) : 0;
+  away.hidden = !active || d <= NEAR;
+  if (active && d > NEAR) away.textContent = `drawn ${fmtLy(d)} from here`;
+}
+
+function figureOfStar(i: number): Figure | null {
+  return figures.find((f) => f.stars.includes(i)) ?? null;
+}
+
+function highlight(f: Figure | null) {
+  selectedFigure = f;
+  renderer.updateLineSet(hiSet, f ? segmentBuffer(segmentsOf(f.c.lines)) : new Float32Array(0));
+}
+
+// ---------- travel ----------
+function flyTo(target: Vec3, opts: { lookAt?: Vec3; done?: () => void } = {}) {
+  const dist = len(sub(target, cam.pos));
+  const look = yawPitchOf(opts.lookAt ? sub(opts.lookAt, cam.pos) : dist > 1e-6 ? sub(target, cam.pos) : cameraBasis(cam.yaw, cam.pitch).forward);
+  let dy = look.yaw - cam.yaw;
+  dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  warp = {
+    from: [...cam.pos] as Vec3, to: target, t0: performance.now(), dur: clamp(1400 + Math.log10(dist + 1) * 900, 1400, 5200),
+    yaw0: cam.yaw, pitch0: cam.pitch, yaw1: cam.yaw + dy, pitch1: look.pitch, done: opts.done,
+  };
+}
+
+function flyToStar(i: number) {
+  const p = starPos(cat, i);
+  const d = len(sub(p, cam.pos));
+  if (d < 0.6) return toast('You are already here.');
+  flyTo(add(p, scale(normalize(sub(cam.pos, p)), 0.5)), { lookAt: p });
+}
+
+function visit(place: Place, cultureId?: string) {
+  hideCard();
+  const id = cultureId ?? place.cultures[0]?.id;
+  flyTo([...place.pos] as Vec3, { done: () => { if (id) activate(id, true); } });
+  if (id) activate(id, true);
+}
+
+function goHome() {
+  flyTo([...profile.home] as Vec3, { lookAt: starPos(cat, starIdx(profile.homeStar)) });
+}
+
+function pickHome(): Profile {
+  // A random star within 1,500 light-years of the Sun becomes the home star; the home spot sits just beside it.
+  for (;;) {
+    const i = Math.floor(Math.random() * cat.count);
+    const p = starPos(cat, i), m = starAbsMag(cat, i);
+    const d = len(p);
+    if (d < 40 || d > 1500 || m < 1 || m > 7) continue;
+    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+    return { home: add(p, scale([s * Math.cos(a), s * Math.sin(a), u], 0.4)), homeStar: cat.ids[i] };
+  }
+}
+
+// ---------- info card ----------
+function hideCard() { $('card').hidden = true; }
+function card(...kids: Child[]) {
+  const c = $('card');
+  c.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: () => { hideCard(); selectedStar = -1; highlight(null); } }, '✕'), ...(kids.filter(Boolean) as Node[]));
+  c.hidden = false;
+}
+
+function badge(origin: SkyCulture['origin']) {
+  return h('span', { class: 'badge ' + (origin === 'ai' ? 'ai' : origin === 'mine' ? 'mine' : '') }, ORIGIN_LABEL[origin]);
+}
+
+function showStarCard(i: number) {
+  const p = starPos(cat, i), d = len(sub(p, cam.pos));
+  const n = cat.names[i];
+  const fig = figureOfStar(i);
+  highlight(fig);
+  const facts = [
+    `${fmtLy(d)} from you`, `${fmtLy(len(p))} from the Sun`, `magnitude ${apparentMagnitude(starAbsMag(cat, i), d).toFixed(1)} from here`,
+    n?.[2] ? `spectral type ${n[2]}` : '', cat.hips[i] ? `HIP ${cat.hips[i]}` : '',
+  ].filter(Boolean).join(' · ');
+  card(
+    h('h3', {}, starName(cat, i)),
+    h('p', { class: 'muted' }, facts),
+    fig && h('p', {}, h('strong', {}, fig.c.name), fig.c.native ? ` · ${fig.c.native}` : '', active ? ` · ${active.name}` : ''),
+    fig?.c.story && h('p', { class: 'story' }, fig.c.story),
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToStar(i) }, 'Fly to this star')),
+  );
+}
+
+function showPlaceCard(place: Place) {
+  const d = len(sub(place.pos, cam.pos));
+  card(
+    h('h3', {}, place.label),
+    h('p', { class: 'muted' }, `${fmtLy(d)} from you · ${place.cultures.length} sky culture${place.cultures.length > 1 ? 's' : ''} drawn here`),
+    ...place.cultures.map((c) => h('button', { class: 'item', onclick: () => visit(place, c.id) },
+      h('span', {}, c.name, h('small', {}, `${c.count} figure${c.count === 1 ? '' : 's'}`)), badge(c.origin))),
+  );
+}
+
+function showFigureCard(f: Figure) {
+  highlight(f);
+  card(
+    h('h3', {}, f.c.name),
+    f.c.native && h('p', { class: 'muted' }, f.c.native),
+    active && h('p', { class: 'muted' }, active.name, ' ', badge(active.origin)),
+    h('p', { class: 'story' }, f.c.story ?? 'No story has been written for this figure yet.'),
+  );
+}
+
+function lookAtFigure(f: Figure) {
+  if (!f.stars.length) return;
+  let c: Vec3 = [0, 0, 0];
+  for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
+  flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, normalize(c)) });
+}
+
+// ---------- drawing figures ----------
+function setDraw(on: boolean) {
+  draw.on = on;
+  draw.start = -1;
+  draw.segs = [];
+  renderer.updateLineSet(draftSet, new Float32Array(0));
+  $('editor-bar').hidden = !on;
+  $('t-draw').setAttribute('aria-pressed', String(on));
+  overlay.classList.toggle('drawing', on);
+  document.body.classList.toggle('busy', false);
+  if (on) hideCard();
+}
+
+function startDraw() {
+  if (draw.on) return setDraw(false);
+  if (active?.origin === 'mine') return setDraw(true);
+  const mine = local.filter((c) => c.origin === 'mine');
+  const name = h('input', { type: 'text', maxlength: 80, placeholder: 'e.g. The Lantern Sky' });
+  const author = h('input', { type: 'text', maxlength: 80, placeholder: 'Your name (optional)', value: localStorage.getItem('yo.author') ?? '' });
+  modal(
+    h('h2', {}, 'Start a sky culture'),
+    h('p', { class: 'muted' }, `Your figures will belong to this spot, ${placeLabel(cam.pos)}. From anywhere else the same stars form other shapes.`),
+    h('label', {}, 'Name of your sky culture'), name,
+    h('label', {}, 'Author'), author,
+    mine.length > 0 && h('p', { class: 'muted' }, 'Or keep drawing in one of yours:'),
+    ...mine.map((c) => h('button', { class: 'item', onclick: async () => { closeModal(); await activate(c.id); setDraw(true); } }, c.name, badge('mine'))),
+    h('div', { class: 'row' },
+      h('button', { onclick: closeModal }, 'Cancel'),
+      h('button', { class: 'primary', onclick: async () => {
+        const c: SkyCulture = {
+          format: 'youniverse-culture', v: 1, id: newId(), name: name.value.trim() || 'My sky culture', origin: 'mine',
+          vantage: { pos: [...cam.pos] as Vec3, label: placeLabel(cam.pos) }, constellations: [],
+        };
+        if (author.value.trim()) { c.author = author.value.trim(); localStorage.setItem('yo.author', c.author); }
+        local.push(c);
+        await saveLocalCulture(c);
+        rebuildPlaces();
+        closeModal();
+        await activate(c.id);
+        setDraw(true);
+      } }, 'Start drawing')),
+  );
+}
+
+function drawTap(i: number) {
+  if (draw.start < 0) { draw.start = i; return; }
+  if (draw.start === i) { draw.start = -1; return; }
+  draw.segs.push([cat.ids[draw.start], cat.ids[i]]);
+  draw.start = i;
+  renderer.updateLineSet(draftSet, segmentBuffer(draw.segs));
+}
+
+function saveFigure() {
+  if (!draw.segs.length) return toast('Connect at least two stars first.');
+  const name = h('input', { type: 'text', maxlength: 80, placeholder: 'e.g. The Heron' });
+  const story = h('textarea', { maxlength: 4000, placeholder: 'What does this figure mean? Who put it in the sky?' });
+  modal(
+    h('h2', {}, 'Name your figure'),
+    h('label', {}, 'Name'), name,
+    h('label', {}, 'Its story'), story,
+    h('div', { class: 'row' },
+      h('button', { onclick: closeModal }, 'Back'),
+      h('button', { class: 'primary', onclick: async () => {
+        if (!active || active.origin !== 'mine') return;
+        const k: Constellation = { id: newId(), name: name.value.trim() || 'Unnamed figure', lines: polylinesOf(draw.segs) };
+        if (story.value.trim()) k.story = story.value.trim();
+        active.constellations.push(k);
+        await saveLocalCulture(active);
+        closeModal();
+        setDraw(false);
+        rebuildPlaces();
+        await activate(active.id, true);
+        toast(`${k.name} is now part of ${active.name}.`);
+      } }, 'Save')),
+  );
+}
+
+// ---------- artwork placement ----------
+const place = { on: false, fig: null as Figure | null, src: '', x: 0, y: 0, w: 1, h: 1, size: 0.5, rot: 0 };
+
+function layoutArt() {
+  const img = $<HTMLImageElement>('art-place');
+  const width = Math.min(cssW, cssH) * place.size;
+  const height = width * (place.h / place.w);
+  img.style.width = width + 'px';
+  img.style.height = height + 'px';
+  img.style.transform = `translate(${place.x - width / 2}px, ${place.y - height / 2}px) rotate(${place.rot}deg)`;
+}
+
+function beginArt(f: Figure, src: string) {
+  const img = $<HTMLImageElement>('art-place');
+  img.onload = () => {
+    cssW = overlay.clientWidth; cssH = overlay.clientHeight;
+    Object.assign(place, { on: true, fig: f, src, x: cssW / 2, y: cssH / 2, w: img.naturalWidth, h: img.naturalHeight, size: 0.5, rot: 0 });
+    $<HTMLInputElement>('art-size').value = '0.5';
+    $<HTMLInputElement>('art-rot').value = '0';
+    img.hidden = false;
+    $('art-bar').hidden = false;
+    $('drawer').hidden = true;
+    hideCard();
+    lookAtFigure(f);
+    layoutArt();
+  };
+  img.onerror = () => toast('That picture could not be loaded.');
+  img.src = src;
+}
+
+function endArt() {
+  place.on = false;
+  $('art-place').hidden = true;
+  $('art-bar').hidden = true;
+}
+
+async function pinArt() {
+  const f = place.fig;
+  if (!f || !active || active.origin !== 'mine') return endArt();
+  const p = proj();
+  const pts = f.stars.slice(0, 40).map((i) => ({ i, s: project(dirTo(starPos(cat, i)), p) })).filter((q) => q.s) as { i: number; s: { x: number; y: number } }[];
+  let best: typeof pts | null = null, bestArea = 0;
+  for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) for (let c = b + 1; c < pts.length; c++) {
+    const area = Math.abs((pts[b].s.x - pts[a].s.x) * (pts[c].s.y - pts[a].s.y) - (pts[c].s.x - pts[a].s.x) * (pts[b].s.y - pts[a].s.y));
+    if (area > bestArea) { bestArea = area; best = [pts[a], pts[b], pts[c]]; }
+  }
+  if (!best || bestArea < 400) return toast('This figure needs three stars that are not in a straight line, all in view.');
+  const width = Math.min(cssW, cssH) * place.size, height = width * (place.h / place.w);
+  const r = (-place.rot * Math.PI) / 180, cr = Math.cos(r), sr = Math.sin(r);
+  f.c.artwork = {
+    src: place.src,
+    anchors: best.map((q) => {
+      const dx = q.s.x - place.x, dy = q.s.y - place.y;
+      return { uv: [(dx * cr - dy * sr) / width + 0.5, (dx * sr + dy * cr) / height + 0.5] as [number, number], star: cat.ids[q.i] };
+    }),
+  };
+  await saveLocalCulture(active);
+  endArt();
+  await activate(active.id, true);
+  toast('Artwork pinned. It will stretch with the figure as you travel.');
+}
+
+let artTarget: Figure | null = null;
+
+function chooseArt(f: Figure) {
+  const url = h('input', { type: 'url', placeholder: 'https://…' });
+  modal(
+    h('h2', {}, `Artwork for ${f.c.name}`),
+    h('p', { class: 'muted' }, 'A picture from a web address travels with your share link. An uploaded picture stays on this device and in exported files.'),
+    h('div', { class: 'row', style: 'justify-content:flex-start' }, h('button', { class: 'primary', onclick: () => {
+      artTarget = f;
+      $<HTMLInputElement>('file-art').click();
+    } }, 'Upload a picture')),
+    h('label', {}, 'Or a picture web address'), url,
+    h('div', { class: 'row' },
+      f.c.artwork && h('button', { class: 'danger', onclick: async () => { delete f.c.artwork; await saveLocalCulture(active!); closeModal(); activate(active!.id, true); } }, 'Remove artwork'),
+      h('button', { onclick: closeModal }, 'Cancel'),
+      h('button', { onclick: () => { if (/^https:\/\//i.test(url.value.trim())) { closeModal(); beginArt(f, url.value.trim()); } else toast('Enter an https address.'); } }, 'Use address')),
+  );
+}
+
+async function downscale(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, 512 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s);
+  c.height = Math.round(bmp.height * s);
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+  const webp = c.toDataURL('image/webp', 0.82);
+  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png');
+}
+
+// ---------- drawer ----------
+function renderDrawer() {
+  const body = $('drawer-body');
+  const entries = allEntries().map((e) => ({ ...e, d: len(sub(e.vantage.pos, cam.pos)) })).sort((a, b) => a.d - b.d);
+  const row = (e: (typeof entries)[number]) => h('button', { class: 'item' + (active?.id === e.id ? ' active' : ''), onclick: () => activate(active?.id === e.id ? null : e.id) },
+    h('span', {}, e.name, h('small', {}, `${e.count} figure${e.count === 1 ? '' : 's'} · ${e.d <= NEAR ? 'drawn here' : fmtLy(e.d) + ' away, ' + (e.vantage.label ?? placeLabel(e.vantage.pos))}`)),
+    badge(e.origin));
+  const here = entries.filter((e) => e.d <= NEAR), away = entries.filter((e) => e.d > NEAR);
+  const kids: Child[] = [];
+  if (active) kids.push(cultureDetail(active));
+  kids.push(h('h4', {}, 'Drawn where you are'));
+  kids.push(...(here.length ? here.map(row) : [h('p', { class: 'muted' }, 'Nobody has drawn this sky yet. Press Draw to be the first.')]));
+  kids.push(h('h4', {}, 'Elsewhere in the galaxy'), ...away.map(row));
+  kids.push(h('h4', {}, 'Bring one in'), h('div', { class: 'row' },
+    h('button', { onclick: () => { $('drawer').hidden = true; startDraw(); } }, 'Start a new culture'),
+    h('button', { onclick: () => $('file-import').click() }, 'Import a file')));
+  body.replaceChildren(...(kids.filter(Boolean) as Node[]));
+}
+
+function cultureDetail(c: SkyCulture): HTMLElement {
+  const mine = c.origin === 'mine';
+  const d = distanceToVantage(c);
+  return h('div', {},
+    h('h4', {}, 'Showing now'),
+    h('p', {}, h('strong', {}, c.name), ' ', badge(c.origin)),
+    c.origin === 'ai' && h('div', { class: 'notice' }, 'This sky culture was written by an AI. It is an invented example, not a human tradition.'),
+    c.author && c.origin !== 'ai' && h('p', { class: 'muted' }, `By ${c.author}`),
+    c.description && h('p', {}, c.description),
+    h('p', { class: 'muted' }, `Drawn from ${c.vantage.label ?? placeLabel(c.vantage.pos)}` + (d > NEAR ? `, ${fmtLy(d)} from you. ` : '. '),
+      d > NEAR && h('button', { class: 'link', onclick: () => { $('drawer').hidden = true; flyTo([...c.vantage.pos] as Vec3); } }, 'Go there')),
+    c.license && h('p', { class: 'muted' }, `Licence: ${c.license}`),
+    h('div', { class: 'row' },
+      h('button', { onclick: () => shareCulture(c) }, 'Share link'),
+      h('button', { onclick: () => exportCulture(c) }, 'Export file'),
+      !mine && h('button', { onclick: () => forkCulture(c) }, 'Make my own version'),
+      (mine || c.origin === 'shared' || local.includes(c)) && h('button', { class: 'danger', onclick: () => removeCulture(c) }, 'Delete')),
+    h('h4', {}, `Figures (${c.constellations.length})`),
+    ...figures.slice(0, 400).map((f) => h('div', { class: 'item', onclick: () => { lookAtFigure(f); showFigureCard(f); if (innerWidth < 760) $('drawer').hidden = true; } },
+      h('span', {}, f.c.name, f.c.native ? h('small', {}, f.c.native) : null),
+      mine ? h('span', { class: 'row' },
+        h('button', { onclick: (e: Event) => { e.stopPropagation(); chooseArt(f); } }, f.c.artwork ? 'Art ✓' : 'Add art'),
+        h('button', { class: 'danger', 'aria-label': `Delete ${f.c.name}`, onclick: async (e: Event) => {
+          e.stopPropagation();
+          c.constellations = c.constellations.filter((k) => k !== f.c);
+          await saveLocalCulture(c);
+          rebuildPlaces();
+          activate(c.id, true);
+        } }, '✕')) : null)),
+  );
+}
+
+async function shareCulture(c: SkyCulture) {
+  const { culture, droppedArtwork } = forLink(c);
+  const url = `${location.origin}${location.pathname}#c=${await encodeCulture(culture)}`;
+  const field = h('input', { type: 'text', readonly: true, value: url });
+  modal(
+    h('h2', {}, `Share ${c.name}`),
+    h('p', { class: 'muted' }, 'Anyone who opens this link gets the whole culture and is flown to where it was drawn.'),
+    droppedArtwork > 0 && h('p', { class: 'muted' }, `${droppedArtwork} uploaded picture${droppedArtwork > 1 ? 's are' : ' is'} too large for a link. Use Export file to send artwork too.`),
+    field,
+    h('div', { class: 'row' },
+      h('button', { onclick: closeModal }, 'Close'),
+      h('button', { class: 'primary', onclick: async () => {
+        try { await navigator.clipboard.writeText(url); toast('Link copied.'); } catch { field.select(); toast('Copy the selected link.'); }
+      } }, 'Copy link')),
+  );
+}
+
+function exportCulture(c: SkyCulture) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(c, null, 1)], { type: 'application/json' })), download: `${c.name.replace(/[^\w-]+/g, '_')}.skyculture.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function forkCulture(c: SkyCulture) {
+  const copy: SkyCulture = JSON.parse(JSON.stringify(c));
+  copy.id = newId();
+  copy.origin = 'mine';
+  copy.name = `${c.name} (my version)`;
+  copy.description = `Based on ${c.origin === 'ai' ? 'the AI-generated culture' : 'the culture'} "${c.name}"${c.author ? ` by ${c.author}` : ''}. ${c.description ?? ''}`.trim();
+  delete copy.author;
+  local.push(copy);
+  await saveLocalCulture(copy);
+  rebuildPlaces();
+  await activate(copy.id, true);
+  toast('This copy is yours to change.');
+}
+
+async function removeCulture(c: SkyCulture) {
+  if (!confirm(`Delete "${c.name}" from this device? This cannot be undone.`)) return;
+  local = local.filter((x) => x !== c);
+  await deleteLocalCulture(c.id);
+  rebuildPlaces();
+  await activate(null);
+}
+
+async function receiveCulture(raw: unknown, how: string) {
+  const c = sanitizeCulture(raw, { knownStar: (s) => cat.indexOfId.has(s) });
+  if (!c.constellations.length) throw new Error('The culture has no figures that match this star catalogue.');
+  if (registry.some((r) => r.id === c.id)) c.id = newId();
+  local = local.filter((x) => x.id !== c.id);
+  local.push(c);
+  await saveLocalCulture(c);
+  rebuildPlaces();
+  await activate(c.id, true);
+  const d = distanceToVantage(c);
+  modal(
+    h('h2', {}, c.name), h('p', {}, badge(c.origin), c.author ? `  by ${c.author}` : ''),
+    c.origin === 'ai' && h('div', { class: 'notice' }, 'This sky culture is marked as AI-generated.'),
+    h('p', { class: 'muted' }, `${how} It has ${c.constellations.length} figure${c.constellations.length === 1 ? '' : 's'}, drawn ${fmtLy(d)} from where you are.`),
+    c.description && h('p', {}, c.description),
+    h('div', { class: 'row' },
+      h('button', { onclick: closeModal }, 'Stay here'),
+      h('button', { class: 'primary', onclick: () => { closeModal(); flyTo([...c.vantage.pos] as Vec3); } }, 'Fly there')),
+  );
+}
+
+// ---------- welcome and help ----------
+function helpList() {
+  const touch = document.body.classList.contains('touch');
+  return h('ul', {}, ...(touch
+    ? ['Drag to look around, pinch to zoom.', 'Use the pad on the left to fly, the arrows on the right to rise and sink.', 'Tap a star to learn about it or fly to it.', 'Tap a blinking marker to visit a sky culture someone drew there.']
+    : ['Drag to look around, scroll to zoom.', 'W A S D to fly, Q and E to sink and rise, hold Shift to go faster.', 'Click a star to learn about it or fly to it.', 'Click a blinking marker to visit a sky culture someone drew there.']
+  ).map((t) => h('li', {}, t)));
+}
+
+function welcome() {
+  const hs = starIdx(profile.homeStar);
+  modal(
+    h('h2', {}, 'Welcome to your corner of the galaxy'),
+    h('p', {}, `You have been given a home beside the star ${starName(cat, hs)}, ${fmtLy(len(profile.home))} from the Sun. Nobody on Earth sees the sky the way you do from here, so the constellations are yours to invent.`),
+    helpList(),
+    h('div', { class: 'row' },
+      h('button', { onclick: () => { closeModal(); const earth = places.find((p) => len(p.pos) < 0.01); if (earth) visit(earth); } }, 'Visit Earth first'),
+      h('button', { class: 'primary', onclick: closeModal }, 'Look around')),
+  );
+  profile.welcomed = true;
+  localStorage.setItem('yo.profile', JSON.stringify(profile));
+}
+
+function help() {
+  modal(h('h2', {}, 'How to fly'), helpList(),
+    h('p', { class: 'muted' }, 'Star data: HYG catalogue (CC BY-SA). Traditional sky cultures: Stellarium contributors (CC BY-SA), Western illustrations by Johan Meuris (Free Art License).'),
+    h('div', { class: 'row' }, h('button', { class: 'primary', onclick: closeModal }, 'Close')));
+}
+
+// ---------- input ----------
+function bindInput() {
+  const pts = new Map<number, { x: number; y: number }>();
+  let moved = 0, downAt = 0, pinch = 0;
+  overlay.addEventListener('pointerdown', (e) => {
+    overlay.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointer.type = e.pointerType;
+    if (pts.size === 1) { moved = 0; downAt = performance.now(); }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); moved = 99; }
+    overlay.classList.add('dragging');
+  });
+  overlay.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true; pointer.type = e.pointerType;
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch > 0 && dist > 0) cam.fov = clamp(cam.fov * (pinch / dist), 4, 100);
+      pinch = dist;
+      return;
+    }
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 6) {
+      const k = pxToRad(1);
+      cam.yaw += dx * k;
+      cam.pitch = clamp(cam.pitch + dy * k, -1.55, 1.55);
+      if (warp) { warp.yaw1 = cam.yaw; warp.pitch1 = cam.pitch; warp.yaw0 = cam.yaw; warp.pitch0 = cam.pitch; }
+    }
+  });
+  const up = (e: PointerEvent) => {
+    const had = pts.delete(e.pointerId);
+    if (!pts.size) overlay.classList.remove('dragging');
+    if (had && !pts.size && moved <= 6 && performance.now() - downAt < 600) tap(e.clientX, e.clientY, e.pointerType);
+  };
+  overlay.addEventListener('pointerup', up);
+  overlay.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); overlay.classList.remove('dragging'); });
+  overlay.addEventListener('pointerleave', () => (pointer.inside = false));
+  overlay.addEventListener('wheel', (e) => { e.preventDefault(); cam.fov = clamp(cam.fov * Math.exp(e.deltaY * 0.0012), 4, 100); }, { passive: false });
+
+  addEventListener('keydown', (e) => {
+    if ((e.target as HTMLElement).matches?.('input, textarea')) return;
+    if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
+    const k = e.key.toLowerCase();
+    keys.add(k);
+    if (k === 'l') toggle('lines');
+    else if (k === 'n') toggle('labels');
+    else if (k === 'h') goHome();
+    else if (k === 'escape') { if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; $('drawer').hidden = true; } }
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  });
+  addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+
+  // On-screen flight pad for touch devices.
+  const joy = $('joystick'), knob = $('stick');
+  let joyId = -1;
+  const joyMove = (e: PointerEvent) => {
+    const r = joy.getBoundingClientRect();
+    let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+    const m = Math.hypot(x, y);
+    if (m > 1) { x /= m; y /= m; }
+    stick.x = x; stick.y = -y;
+    knob.style.transform = `translate(${x * 33}px, ${y * 33}px)`;
+  };
+  joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); });
+  joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
+  const joyEnd = () => { joyId = -1; stick.x = stick.y = 0; knob.style.transform = ''; };
+  joy.addEventListener('pointerup', joyEnd);
+  joy.addEventListener('pointercancel', joyEnd);
+  for (const b of document.querySelectorAll<HTMLElement>('#updown button')) {
+    const v = b.dataset.move === 'up' ? 1 : -1;
+    b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); stick.v = v; });
+    b.addEventListener('pointerup', () => (stick.v = 0));
+    b.addEventListener('pointercancel', () => (stick.v = 0));
+  }
+
+  // Artwork placement: drag the picture itself.
+  const img = $('art-place');
+  let artDrag = false;
+  img.addEventListener('pointerdown', (e) => { artDrag = true; img.setPointerCapture(e.pointerId); });
+  img.addEventListener('pointermove', (e) => { if (artDrag) { place.x += e.movementX; place.y += e.movementY; layoutArt(); } });
+  img.addEventListener('pointerup', () => (artDrag = false));
+  $('art-size').addEventListener('input', (e) => { place.size = +(e.target as HTMLInputElement).value; layoutArt(); });
+  $('art-rot').addEventListener('input', (e) => { place.rot = +(e.target as HTMLInputElement).value; layoutArt(); });
+  $('art-pin').addEventListener('click', pinArt);
+  $('art-cancel').addEventListener('click', endArt);
+
+  $('t-lines').addEventListener('click', () => toggle('lines'));
+  $('t-labels').addEventListener('click', () => toggle('labels'));
+  $('t-art').addEventListener('click', () => toggle('art'));
+  $('t-draw').addEventListener('click', startDraw);
+  $('t-home').addEventListener('click', goHome);
+  $('t-help').addEventListener('click', help);
+  $('t-speed').addEventListener('click', () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('t-speed').textContent = `${SPEEDS[speedIdx].toLocaleString()} ly/s`; });
+  const openDrawer = () => { renderDrawer(); $('drawer').hidden = false; };
+  $('t-cultures').addEventListener('click', openDrawer);
+  $('culture-chip').addEventListener('click', openDrawer);
+  $('drawer-close').addEventListener('click', () => ($('drawer').hidden = true));
+  $('ed-undo').addEventListener('click', () => {
+    if (draw.start >= 0 && !draw.segs.length) draw.start = -1;
+    else if (draw.segs.length) { const [a] = draw.segs.pop()!; draw.start = starIdx(a); renderer.updateLineSet(draftSet, segmentBuffer(draw.segs)); }
+  });
+  $('ed-save').addEventListener('click', saveFigure);
+  $('ed-cancel').addEventListener('click', () => setDraw(false));
+  $('modal').addEventListener('pointerdown', (e) => { if (e.target === $('modal')) closeModal(); });
+  $<HTMLInputElement>('file-import').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement, file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try { await receiveCulture(JSON.parse(await file.text()), 'Imported from a file.'); $('drawer').hidden = true; }
+    catch (err) { toast(err instanceof Error ? err.message : 'That file could not be read.'); }
+  });
+  $<HTMLInputElement>('file-art').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement, file = input.files?.[0];
+    input.value = '';
+    if (!file || !artTarget) return;
+    closeModal();
+    try { beginArt(artTarget, await downscale(file)); } catch { toast('That picture could not be read.'); }
+  });
+  addEventListener('hashchange', openSharedLink);
+}
+
+function toggle(k: keyof typeof show) {
+  show[k] = !show[k];
+  $(`t-${k}`).setAttribute('aria-pressed', String(show[k]));
+}
+
+function tap(x: number, y: number, type: string) {
+  if (place.on) return;
+  const radius = type === 'mouse' ? 14 : 26;
+  if (!draw.on) {
+    const p = proj();
+    for (const pl of places) {
+      if (len(sub(pl.pos, cam.pos)) <= NEAR) continue;
+      const s = project(dirTo(pl.pos), p);
+      if (s && Math.hypot(s.x - x, s.y - y) < radius + 6) { selectedStar = -1; highlight(null); return showPlaceCard(pl); }
+    }
+  }
+  const hit = pickStar(cat, cam.pos, rayAt(x, y), pxToRad(radius), limitingMagnitude(cam.fov) + 0.8);
+  if (draw.on) { if (hit) drawTap(hit.index); return; }
+  if (hit) { selectedStar = hit.index; showStarCard(hit.index); }
+  else { selectedStar = -1; highlight(null); hideCard(); }
+}
+
+async function openSharedLink() {
+  const m = location.hash.match(/^#c=([\w-]+)$/);
+  if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { await receiveCulture(await decodeCulture(m[1]), 'Someone shared this sky culture with you.'); return true; }
+  catch (err) { toast(err instanceof Error ? err.message : 'That link could not be opened.', 5000); return false; }
+}
+
+// ---------- frame loop ----------
+let last = performance.now(), lastReadout = 0, hoverAt = 0;
+
+function step(now: number) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  renderer.resize();
+  cssW = overlay.clientWidth; cssH = overlay.clientHeight;
+  const odpr = Math.min(devicePixelRatio || 1, 2);
+  if (overlay.width !== Math.round(cssW * odpr) || overlay.height !== Math.round(cssH * odpr)) { overlay.width = Math.round(cssW * odpr); overlay.height = Math.round(cssH * odpr); }
+
+  // Flight
+  const b = cameraBasis(cam.yaw, cam.pitch);
+  const fwd = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0) + stick.y;
+  const side = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + stick.x;
+  const vert = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0) + stick.v;
+  const turn = (keys.has('arrowleft') ? 1 : 0) - (keys.has('arrowright') ? 1 : 0), tilt = (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0);
+  if (turn || tilt) { cam.yaw += turn * dt * 0.9 * (cam.fov / 60); cam.pitch = clamp(cam.pitch + tilt * dt * 0.9 * (cam.fov / 60), -1.55, 1.55); }
+  if (fwd || side || vert) {
+    warp = null;
+    const v = SPEEDS[speedIdx] * (keys.has('shift') ? 5 : 1) * dt;
+    cam.pos = add(cam.pos, add(add(scale(b.forward, fwd * v), scale(b.right, side * v)), scale(b.up, vert * v)));
+  }
+  if (warp) {
+    const t = clamp((now - warp.t0) / warp.dur, 0, 1), e = easeInOut(t), turnT = easeInOut(clamp(t * 2.5, 0, 1));
+    cam.pos = lerp(warp.from, warp.to, e);
+    cam.yaw = warp.yaw0 + (warp.yaw1 - warp.yaw0) * turnT;
+    cam.pitch = warp.pitch0 + (warp.pitch1 - warp.pitch0) * turnT;
+    if (t >= 1) { const done = warp.done; warp = null; done?.(); }
+  }
+
+  // Everything per-star happens on the GPU from here.
+  renderer.begin();
+  if (show.art) for (const a of artworks) renderer.drawArtwork(cam, a, 0.3);
+  if (show.lines) {
+    const ai = active?.origin === 'ai';
+    renderer.drawLines(cam, lineSet, ai ? [1.0, 0.62, 0.85, 0.5] : [0.55, 0.7, 1.0, 0.5], 1.6);
+    renderer.drawLines(cam, hiSet, [1.0, 0.82, 0.45, 0.9], 2.4);
+  }
+  renderer.drawLines(cam, draftSet, [0.6, 1.0, 0.75, 0.95], 2.4);
+  renderer.drawStars(cam);
+  drawOverlay(now, odpr);
+
+  if (now - lastReadout > 400) {
+    lastReadout = now;
+    const n = nearestStar(cat, cam.pos), sun = len(cam.pos);
+    $('location').textContent = sun < 0.01 ? 'At the Sun, looking out from Earth\'s sky' : `${fmtLy(sun)} from the Sun · ${fmtLy(n.dist)} from ${starName(cat, n.index)}`;
+    updateChip();
+  }
+  if (pointer.inside && pointer.type === 'mouse' && now - hoverAt > 60 && !overlay.classList.contains('dragging')) {
+    hoverAt = now;
+    hoverStar = pickStar(cat, cam.pos, rayAt(pointer.x, pointer.y), pxToRad(12), limitingMagnitude(cam.fov) + 0.8)?.index ?? -1;
+  } else if (!pointer.inside || pointer.type !== 'mouse') hoverStar = -1;
+  requestAnimationFrame(step);
+}
+
+function drawOverlay(now: number, odpr: number) {
+  ctx.setTransform(odpr, 0, 0, odpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  const p = proj();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (show.labels && active) {
+    ctx.font = '12.5px system-ui, sans-serif';
+    const boxes: { x: number; y: number; w: number }[] = [];
+    for (const f of figures) {
+      if (!f.stars.length) continue;
+      let c: Vec3 = [0, 0, 0];
+      for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
+      const s = project(normalize(c), p);
+      if (!s || s.x < -60 || s.x > cssW + 60 || s.y < 0 || s.y > cssH) continue;
+      const sel = f === selectedFigure;
+      // Skip names that would sit on top of one already drawn.
+      const w = ctx.measureText(f.c.name).width / 2 + 6;
+      if (!sel && boxes.some((b) => Math.abs(b.x - s.x) < b.w + w && Math.abs(b.y - s.y) < 16)) continue;
+      boxes.push({ x: s.x, y: s.y, w });
+      ctx.fillStyle = sel ? 'rgba(255,214,130,0.98)' : active.origin === 'ai' ? 'rgba(255,175,220,0.72)' : 'rgba(170,195,255,0.7)';
+      ctx.fillText(f.c.name, s.x, s.y);
+    }
+  }
+
+  // Blinking beacons: places where a sky culture was drawn.
+  const blink = 0.5 + 0.5 * Math.sin(now / 320);
+  ctx.font = '12px system-ui, sans-serif';
+  for (const pl of places) {
+    const d = len(sub(pl.pos, cam.pos));
+    if (d <= NEAR) continue;
+    const s = project(dirTo(pl.pos), p);
+    if (!s) continue;
+    const ai = pl.cultures.every((c) => c.origin === 'ai');
+    const col = ai ? '255,155,210' : '255,210,122';
+    ctx.strokeStyle = `rgba(${col},${0.35 + 0.65 * blink})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 7 + 4 * blink, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = `rgba(${col},${0.5 + 0.5 * blink})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(${col},0.85)`;
+    const names = pl.cultures.length > 2 ? `${pl.label}: ${pl.cultures.length} sky cultures` : pl.cultures.map((c) => c.name + (c.origin === 'ai' ? ' (AI-generated)' : '')).join(', ');
+    ctx.fillText(`${names} · ${fmtLy(d)}`, s.x, s.y + 24);
+  }
+
+  // Home marker
+  const hd = len(sub(profile.home, cam.pos));
+  if (hd > NEAR) {
+    const s = project(dirTo(profile.home), p);
+    if (s) {
+      ctx.strokeStyle = 'rgba(140,255,190,0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(s.x - 5, s.y - 5, 10, 10);
+      ctx.fillStyle = 'rgba(140,255,190,0.85)';
+      ctx.fillText(`Home · ${fmtLy(hd)}`, s.x, s.y - 16);
+    }
+  }
+
+  const ring = (i: number, r: number, style: string) => {
+    const s = project(dirTo(starPos(cat, i)), p);
+    if (!s) return null;
+    ctx.strokeStyle = style; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.stroke();
+    return s;
+  };
+  if (selectedStar >= 0) ring(selectedStar, 11, 'rgba(255,214,130,0.95)');
+  if (hoverStar >= 0 && hoverStar !== selectedStar) {
+    const s = ring(hoverStar, 9, 'rgba(255,255,255,0.55)');
+    if (s) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillText(starName(cat, hoverStar), s.x, s.y - 18); }
+  }
+  if (draw.on && draw.start >= 0) {
+    const s = ring(draw.start, 12, 'rgba(150,255,190,0.95)');
+    if (s && pointer.inside && pointer.type === 'mouse') {
+      ctx.strokeStyle = 'rgba(150,255,190,0.6)'; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+}
+
+// ---------- boot ----------
+async function boot() {
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  try {
+    renderer = new Renderer($<HTMLCanvasElement>('gl'));
+  } catch (err) {
+    $('location').textContent = err instanceof Error ? err.message : 'This browser cannot draw the sky.';
+    return;
+  }
+  cat = await loadCatalog();
+  renderer.setCatalog(cat);
+  lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
+  registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
+  local = await loadLocalCultures().catch(() => []);
+
+  const saved = localStorage.getItem('yo.profile');
+  profile = saved ? JSON.parse(saved) : pickHome();
+  if (!saved) localStorage.setItem('yo.profile', JSON.stringify(profile));
+  cam.pos = [...profile.home] as Vec3;
+  const look = yawPitchOf(sub(starPos(cat, starIdx(profile.homeStar)), cam.pos));
+  cam.yaw = look.yaw + 0.3; cam.pitch = clamp(look.pitch + 0.12, -1.5, 1.5);
+
+  rebuildPlaces();
+  bindInput();
+  requestAnimationFrame(step);
+  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src) } });
+
+  const shared = await openSharedLink();
+  if (!shared) {
+    const lastId = localStorage.getItem('yo.active');
+    const here = allEntries().find((e) => len(sub(e.vantage.pos, cam.pos)) <= NEAR && (e.id === lastId || e.origin === 'mine'));
+    if (here) await activate(here.id, true);
+    if (!profile.welcomed) welcome();
+  }
+}
+
+boot();

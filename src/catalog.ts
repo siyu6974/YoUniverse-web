@@ -1,0 +1,94 @@
+import { apparentMagnitude, type Vec3 } from './math';
+
+export const STAR_STRIDE = 20;
+
+export interface Catalog {
+  count: number;
+  /** Raw interleaved buffer uploaded to the GPU as is. */
+  buffer: ArrayBuffer;
+  /** x, y, z, absMag, packedColour per star (5 floats per star view over the same buffer). */
+  f32: Float32Array;
+  ids: Uint32Array;
+  hips: Uint32Array;
+  names: Record<number, [string, string, string]>;
+  indexOfId: Map<number, number>;
+}
+
+export async function loadCatalog(base = 'data/'): Promise<Catalog> {
+  const [starsBuf, metaBuf, names] = await Promise.all([
+    fetch(base + 'stars.bin').then((r) => r.arrayBuffer()),
+    fetch(base + 'meta.bin').then((r) => r.arrayBuffer()),
+    fetch(base + 'names.json').then((r) => r.json()),
+  ]);
+  return makeCatalog(starsBuf, metaBuf, names.names);
+}
+
+export function makeCatalog(buffer: ArrayBuffer, metaBuf: ArrayBuffer, names: Record<number, [string, string, string]>): Catalog {
+  const count = buffer.byteLength / STAR_STRIDE;
+  const meta = new Uint32Array(metaBuf);
+  const ids = new Uint32Array(count), hips = new Uint32Array(count);
+  const indexOfId = new Map<number, number>();
+  for (let i = 0; i < count; i++) {
+    ids[i] = meta[i * 2];
+    hips[i] = meta[i * 2 + 1];
+    indexOfId.set(ids[i], i);
+  }
+  return { count, buffer, f32: new Float32Array(buffer), ids, hips, names, indexOfId };
+}
+
+export function starPos(cat: Catalog, i: number): Vec3 {
+  const o = i * 5;
+  return [cat.f32[o], cat.f32[o + 1], cat.f32[o + 2]];
+}
+
+export function starAbsMag(cat: Catalog, i: number): number {
+  return cat.f32[i * 5 + 3];
+}
+
+export function starName(cat: Catalog, i: number): string {
+  const n = cat.names[i];
+  if (n?.[0]) return n[0];
+  if (n?.[1]) return n[1];
+  if (cat.hips[i]) return `HIP ${cat.hips[i]}`;
+  return `HYG ${cat.ids[i]}`;
+}
+
+export interface PickResult { index: number; angle: number; mag: number; }
+
+/**
+ * Finds the star nearest to a view ray. Runs only on click or hover, never per frame for rendering.
+ * `ray` is a unit vector in world space, `maxAngle` the search radius in radians.
+ */
+export function pickStar(cat: Catalog, obs: Vec3, ray: Vec3, maxAngle: number, limitMag: number): PickResult | null {
+  const f = cat.f32, n = cat.count;
+  const cosMax = Math.cos(maxAngle), cos2 = cosMax * cosMax;
+  const ox = obs[0], oy = obs[1], oz = obs[2], rx = ray[0], ry = ray[1], rz = ray[2];
+  let best: PickResult | null = null, bestScore = Infinity;
+  for (let i = 0, o = 0; i < n; i++, o += 5) {
+    const x = f[o] - ox, y = f[o + 1] - oy, z = f[o + 2] - oz;
+    const d = x * rx + y * ry + z * rz;
+    if (d <= 0) continue;
+    const d2 = x * x + y * y + z * z;
+    if (d * d < cos2 * d2) continue;
+    const dist = Math.sqrt(d2);
+    const mag = apparentMagnitude(f[o + 3], dist);
+    if (mag > limitMag) continue;
+    const angle = Math.acos(Math.min(1, d / dist));
+    // Prefer the closest to the ray, with a pull towards brighter stars.
+    const score = angle / maxAngle + Math.max(0, mag + 1.5) * 0.09;
+    if (score < bestScore) { bestScore = score; best = { index: i, angle, mag }; }
+  }
+  return best;
+}
+
+/** Nearest star to a position (used for the location readout). */
+export function nearestStar(cat: Catalog, p: Vec3): { index: number; dist: number } {
+  const f = cat.f32, n = cat.count;
+  let bi = 0, bd = Infinity;
+  for (let i = 0, o = 0; i < n; i++, o += 5) {
+    const x = f[o] - p[0], y = f[o + 1] - p[1], z = f[o + 2] - p[2];
+    const d2 = x * x + y * y + z * z;
+    if (d2 < bd) { bd = d2; bi = i; }
+  }
+  return { index: bi, dist: Math.sqrt(bd) };
+}

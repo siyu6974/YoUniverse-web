@@ -1,0 +1,48 @@
+export type Vec3 = [number, number, number];
+
+export const LY_PER_10PC = 32.6156;
+
+export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
+export const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const len = (a: Vec3) => Math.hypot(a[0], a[1], a[2]);
+export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const normalize = (a: Vec3): Vec3 => {
+  const l = len(a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+export const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/** Apparent magnitude of a star of absolute magnitude `absMag` seen from `distLy` light-years. */
+export function apparentMagnitude(absMag: number, distLy: number): number {
+  return absMag + 5 * Math.log10(Math.max(distLy, 1e-6) / LY_PER_10PC);
+}
+
+/** Faintest magnitude shown for a vertical field of view, in degrees. Narrower views reach deeper, like binoculars. */
+export function limitingMagnitude(fovDeg: number): number {
+  return 6.3 + 3.2 * Math.log10(60 / fovDeg);
+}
+
+/** Camera basis for a yaw/pitch look direction with +Z (celestial north) as up. Rows of the world-to-view rotation. */
+export function cameraBasis(yaw: number, pitch: number) {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const forward: Vec3 = [cp * cy, cp * sy, sp];
+  const right: Vec3 = [sy, -cy, 0];
+  const up = cross(right, forward);
+  return { forward, right, up };
+}
+
+export function yawPitchOf(dir: Vec3): { yaw: number; pitch: number } {
+  const d = normalize(dir);
+  return { yaw: Math.atan2(d[1], d[0]), pitch: Math.asin(Math.max(-1, Math.min(1, d[2]))) };
+}
+
+/** Splits a float64 position into a float32 part and the remainder, so shaders keep precision far from the origin. */
+export function splitHiLo(p: Vec3): { hi: Vec3; lo: Vec3 } {
+  const hi: Vec3 = [Math.fround(p[0]), Math.fround(p[1]), Math.fround(p[2])];
+  return { hi, lo: [p[0] - hi[0], p[1] - hi[1], p[2] - hi[2]] };
+}
+
+export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
