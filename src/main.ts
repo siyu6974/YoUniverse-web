@@ -1,5 +1,5 @@
 import { hoverChanged } from './pick';
-import { MAX_YEARS, driftStars, yearsLabel } from './drift';
+import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
   decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
@@ -88,7 +88,8 @@ const clock = { years: 0, home: null as Float32Array | null, vel: null as Float3
 /** Where a star is today, whatever the clock says. Figures and pictures are defined by today's sky. */
 const homePos = (i: number): Vec3 => (clock.home ? [clock.home[i * 3], clock.home[i * 3 + 1], clock.home[i * 3 + 2]] : starPos(cat, i));
 let lineSegs: [number, number][] = [];
-const pinStars = new WeakMap<object, number[]>();
+/** What a picture was pinned with in today's sky, kept so the pins can follow their stars when the clock moves. */
+const rigs = new WeakMap<object, { stars: number[]; uv: number[]; scale: number[]; from: Vec3; show: number }>();
 const draw = { on: false, start: -1, segs: [] as [number, number][], editing: null as Constellation | null };
 let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; done?: () => void } | null = null;
 const keys = new Set<string>();
@@ -247,8 +248,10 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number,
         const at = idx.includes(i) ? uvs[idx.indexOf(i)] : pinUv(normalize(sub(homePos(i), fig.from)), uvs, home);
         if (at) { pos.push(...starPos(cat, i)); puv.push(...at); scale.push(homeScale(at, uvs, home)); pinned.push(i); }
       }
-      const art = { base: null, pinPos: new Float32Array(pos), pinUv: new Float32Array(puv), pinScale: scale, texture: renderer.createTexture(img), fade: () => fig.fade };
-      pinStars.set(art, pinned); // so the pins can follow their stars when the clock moves
+      const rig = { stars: pinned, uv: puv, scale, from: fig.from, show: 1 };
+      const art: Artwork = { base: null, pinPos: new Float32Array(pos), pinUv: new Float32Array(puv), pinScale: scale, texture: renderer.createTexture(img), fade: () => rig.show * fig.fade };
+      rigs.set(art, rig);
+      if (clock.years) repin(art);
       artworks.push(art);
     } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
   };
@@ -454,11 +457,30 @@ function setYears(years: number) {
   renderer.updateStars(cat);
   renderer.updateLineSet(lineSet, segmentBuffer(lineSegs));
   if (selectedFigure) renderer.updateLineSet(hiSet, segmentBuffer(segmentsOf(selectedFigure.c.lines)));
-  for (const a of artworks) pinStars.get(a)?.forEach((i, k) => a.pinPos.set(starPos(cat, i), k * 3));
+  for (const a of artworks) repin(a);
   updateFades(true);
   $('time-label').textContent = yearsLabel(years);
   $<HTMLInputElement>('time-years').value = String(years);
   $('time-now').toggleAttribute('disabled', !years);
+}
+
+/**
+ * Moves a picture's pins to where their stars are now. A star that has left its neighbours behind lets go of the picture
+ * instead of pulling a spike out of it, and a picture that has lost too many pins is not shown.
+ */
+function repin(a: Artwork) {
+  const rig = rigs.get(a);
+  if (!rig) return;
+  const then = rig.stars.map((i) => normalize(sub(homePos(i), rig.from)));
+  const now = rig.stars.map((i) => normalize(sub(starPos(cat, i), rig.from)));
+  const keep = heldPins(then, now);
+  // What is left must still have roughly the shape the picture was pinned to, by the same measure that fades the lines.
+  const held = keep.map((k) => rig.stars[k]);
+  rig.show = keep.length < 3 || keep.length < rig.stars.length * 0.6 ? 0
+    : fadeFor(distortion(shapeSignature(held.map(homePos), rig.from), shapeSignature(held.map((i) => starPos(cat, i)), rig.from)));
+  a.pinPos = new Float32Array(keep.flatMap((k) => starPos(cat, rig.stars[k])));
+  a.pinUv = new Float32Array(keep.flatMap((k) => [rig.uv[k * 2], rig.uv[k * 2 + 1]]));
+  a.pinScale = keep.map((k) => rig.scale[k]);
 }
 
 async function openTime() {

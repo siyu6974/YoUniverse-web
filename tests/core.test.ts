@@ -273,3 +273,15 @@ describe('stars drifting over time', () => {
     expect(yearsLabel(-3500)).toBe('3,500 years ago');
   });
 });
+
+describe('pictures when the clock moves', () => {
+  it('keeps pins on stars that drift together and lets go of a runaway', async () => {
+    const { heldPins } = await import('../src/drift');
+    const then: [number, number, number][] = [[1, 0, 0], [1, 0.1, 0], [1, 0, 0.1], [1, 0.1, 0.1], [1, 0.05, 0.05]];
+    const together = then.map(([x, y, z]) => [x, y + 0.3, z] as [number, number, number]);
+    expect(heldPins(then, together)).toEqual([0, 1, 2, 3, 4]);
+    const runaway = together.map((p, i) => (i === 4 ? [p[0], p[1] + 0.2, p[2]] : p) as [number, number, number]);
+    expect(heldPins(then, runaway)).toEqual([0, 1, 2, 3]);
+    expect(heldPins(then, then)).toEqual([0, 1, 2, 3, 4]);
+  });
+});
