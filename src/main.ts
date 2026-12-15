@@ -462,6 +462,21 @@ function setYears(years: number) {
   $('time-label').textContent = yearsLabel(years);
   $<HTMLInputElement>('time-years').value = String(years);
   $('time-now').toggleAttribute('disabled', !years);
+  if (selectedStar >= 0 && !$('card').hidden) showStarCard(selectedStar); // its distance and brightness are for the sky on show
+}
+
+let motionFetch: Promise<void> | null = null;
+/** Fetches the star motions once, however often the clock is opened while they are on their way. */
+function loadMotion(): Promise<void> {
+  return (motionFetch ??= (async () => {
+    const res = await fetch('data/motion.bin');
+    if (!res.ok) throw new Error(String(res.status));
+    const vel = new Float32Array(await res.arrayBuffer());
+    if (vel.length !== cat.count * 3) throw new Error('size');
+    const home = new Float32Array(cat.count * 3);
+    for (let i = 0; i < cat.count; i++) home.set(starPos(cat, i), i * 3);
+    clock.home = home; clock.vel = vel;
+  })().catch((e) => { motionFetch = null; throw e; }));
 }
 
 /**
@@ -488,21 +503,17 @@ async function openTime() {
   if (draw.on || place.on) return toast('Finish drawing first. Figures are drawn in today\'s sky.');
   $('time-bar').hidden = false;
   $('t-time').setAttribute('aria-pressed', 'true');
-  if (clock.vel) return;
   const slider = $<HTMLInputElement>('time-years');
+  if (clock.vel) { slider.disabled = false; return setYears(0); }
   slider.disabled = true;
   $('time-label').textContent = 'Fetching how the stars move…';
   try {
-    const res = await fetch('data/motion.bin');
-    if (!res.ok) throw new Error(String(res.status));
-    const vel = new Float32Array(await res.arrayBuffer());
-    if (vel.length !== cat.count * 3) throw new Error('size');
-    const home = new Float32Array(cat.count * 3);
-    for (let i = 0; i < cat.count; i++) home.set(starPos(cat, i), i * 3);
-    clock.home = home; clock.vel = vel;
+    await loadMotion();
     slider.disabled = false;
+    if ($('time-bar').hidden) return; // closed while fetching
     setYears(0);
   } catch {
+    if ($('time-bar').hidden) return;
     closeTime();
     toast('The star motions could not be fetched. Check your connection and try again.');
   }
@@ -538,6 +549,7 @@ function setDraw(on: boolean, editing: Constellation | null = null) {
 
 function startDraw() {
   if (draw.on) return setDraw(false);
+  closeTime(); // a new culture's place is named from today's sky
   if (active?.origin === 'mine') return setDraw(true);
   const mine = local.filter((c) => c.origin === 'mine');
   const name = h('input', { type: 'text', maxlength: 80, placeholder: 'e.g. The Lantern Sky' });
@@ -689,6 +701,7 @@ function beginArt(f: Figure, src: string) {
   closeTime(); // pictures are pinned in today's sky
   const img = $<HTMLImageElement>('art-place');
   img.onload = () => {
+    closeTime(); // in case the clock was opened while the picture was on its way
     cssW = overlay.clientWidth; cssH = overlay.clientHeight;
     Object.assign(place, { on: true, fig: f, src, x: cssW / 2, y: cssH / 2, w: img.naturalWidth, h: img.naturalHeight, size: 0.5, rot: 0 });
     $<HTMLInputElement>('art-size').value = '0.5';
@@ -1186,7 +1199,13 @@ function bindInput() {
   $('t-time').addEventListener('click', openTime);
   $<HTMLInputElement>('time-years').max = String(MAX_YEARS);
   $<HTMLInputElement>('time-years').min = String(-MAX_YEARS);
-  $('time-years').addEventListener('input', (e) => setYears(Number((e.target as HTMLInputElement).value)));
+  // One move of the sky per frame, however many steps the slider reports in between.
+  let wanted: number | null = null;
+  $('time-years').addEventListener('input', (e) => {
+    const first = wanted === null;
+    wanted = Number((e.target as HTMLInputElement).value);
+    if (first) requestAnimationFrame(() => { const y = wanted!; wanted = null; if (!$('time-bar').hidden) setYears(y); });
+  });
   $('time-now').addEventListener('click', () => setYears(0));
   $('time-close').addEventListener('click', closeTime);
   $('t-speed').addEventListener('click', () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('t-speed').textContent = `${SPEEDS[speedIdx].toLocaleString()} ly/s`; });
@@ -1458,7 +1477,7 @@ async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: s
   cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60;
   if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
   await activate(s.culture ?? null, true);
-  if (s.years) { await openTime(); setYears(s.years); }
+  if (s.years) { if ($('time-bar').hidden) await openTime(); setYears(s.years); } else closeTime();
 }
 
 function bootFailed(title: string, note: string, retry = false) {

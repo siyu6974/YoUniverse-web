@@ -63,8 +63,11 @@ const moving = new Map(readFileSync(new URL('../data/source/motion.csv', import.
 const motion = new Float32Array(n * 3);
 rows.forEach((r, i) => {
   const m = moving.get(parseInt(r[0], 10));
-  // Stars with a placeholder distance (100,000 parsecs in the source) have no usable speed across the sky.
-  if (m && Math.hypot(+r[7], +r[8], +r[9]) < 3e5) motion.set(velocityOf([+r[7], +r[8], +r[9]], m[0], m[1], m[2]), i * 3);
+  if (!m) return;
+  // A star whose distance is a placeholder or a bad parallax gets an absurd speed from an ordinary drift across the sky,
+  // and would streak past anyone not standing at the Sun. Past 30,000 light-years or 1,000 km/s the star stays put.
+  const p = [+r[7], +r[8], +r[9]], v = velocityOf(p, m[0], m[1], m[2]);
+  if (Math.hypot(...p) < 30000 && Math.hypot(...v) < 1000 * KM_S) motion.set(v, i * 3);
 });
 writeFileSync(new URL('motion.bin', out), Buffer.from(motion.buffer));
 writeFileSync(new URL('names.json', out), JSON.stringify({ count: n, names }));
