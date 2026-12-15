@@ -2,6 +2,7 @@ import { hoverChanged } from './pick';
 import { dialogFrame, enterSubmits } from './dialog';
 import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { DeepSky } from './deep';
+import { MilkyWay } from './milkyway';
 import { BASE, DEEP, shareAt, THIN } from './edge';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
@@ -154,6 +155,7 @@ const starIdx = (id: number) => cat.indexOfId.get(id) ?? deep?.indexOf(id) ?? -1
 const DEEP_IDS = 1_000_000;
 /** Null until its index has arrived, and for good when the site was built without it. */
 let deep: DeepSky | null = null;
+let mw: MilkyWay | null = null;
 let deepReady: Promise<unknown> = Promise.resolve(), deepSettled = false;
 /** Stars of the culture on show that could not be loaded so far. */
 let lacking: number[] = [];
@@ -1508,6 +1510,7 @@ function step(now: number) {
 
   // Everything per-star happens on the GPU from here.
   renderer.begin();
+  if (mw) mw.draw(cam, cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), $<HTMLCanvasElement>('gl').width, $<HTMLCanvasElement>('gl').height);
   if (now - lastFade > 90) { lastFade = now; updateFades(); }
   if (show.art) for (const a of artworks) {
     const fd = a.fade?.() ?? 1;
@@ -1703,6 +1706,7 @@ async function boot() {
   }
   renderer.setCatalog(cat);
   openDeepSky();
+  if (import.meta.env.DEV) { mw = new MilkyWay(renderer.gl); const q = new URLSearchParams(location.search); mw.mode = +(q.get('mw') ?? 0); mw.gain = +(q.get('gain') ?? 1); Object.assign(window, { __mw: mw }); }
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
   for (const r of registry) bundled.add(r.id);
