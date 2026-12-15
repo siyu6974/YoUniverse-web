@@ -37,14 +37,31 @@ function toast(msg: string, ms = 3200) {
   toastTimer = window.setTimeout(() => (t.hidden = true), ms);
 }
 
+let modalOpener: HTMLElement | null = null;
 function modal(...kids: Child[]) {
   const box = $('modal-box');
+  // Remember what had focus so it can be given back; a dialog opened from another dialog keeps the first opener.
+  if ($('modal').hidden) modalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   box.replaceChildren(...(kids.filter(Boolean) as (Node | string)[]));
+  const title = box.querySelector('h2');
+  if (title) { title.id = 'modal-title'; box.setAttribute('aria-labelledby', 'modal-title'); } else box.removeAttribute('aria-labelledby');
   $('modal').hidden = false;
   box.querySelector<HTMLElement>('input, textarea, button.primary')?.focus({ preventScroll: true });
   box.scrollTop = 0;
 }
-const closeModal = () => ($('modal').hidden = true);
+function closeModal() {
+  if ($('modal').hidden) return;
+  $('modal').hidden = true;
+  if (modalOpener?.isConnected && modalOpener.offsetParent !== null) modalOpener.focus({ preventScroll: true });
+  modalOpener = null;
+}
+/** Keeps Tab inside the open dialog. */
+function trapTab(e: KeyboardEvent) {
+  const stops = [...$('modal-box').querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex="0"]')].filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null);
+  if (!stops.length) return e.preventDefault();
+  const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+  if (e.shiftKey ? at === first || !$('modal-box').contains(at) : at === last || !$('modal-box').contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+}
 
 // ---------- state ----------
 interface Figure {
@@ -916,10 +933,20 @@ async function downscale(file: File): Promise<string> {
 }
 
 // ---------- drawer ----------
+/** Closes the culture list and, if focus was inside it, hands focus back to the button that opens it. */
+function closeDrawer() {
+  const d = $('drawer');
+  if (d.hidden) return;
+  const inside = d.contains(document.activeElement);
+  d.hidden = true;
+  if (inside) $('t-cultures').focus({ preventScroll: true });
+}
+/** Lets a row that holds its own buttons be reached and pressed from the keyboard like a button. */
+const rowKeys = { tabindex: '0', role: 'button', onkeydown: (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } } };
 function renderDrawer() {
   const body = $('drawer-body');
   const entries = allEntries().map((e) => ({ ...e, d: len(sub(e.vantage.pos, cam.pos)) })).sort((a, b) => a.d - b.d);
-  const row = (e: (typeof entries)[number]) => h('button', { class: 'item' + (active?.id === e.id ? ' active' : ''), onclick: () => activate(active?.id === e.id ? null : e.id) },
+  const row = (e: (typeof entries)[number]) => h('button', { class: 'item' + (active?.id === e.id ? ' active' : ''), 'aria-pressed': String(active?.id === e.id), onclick: () => activate(active?.id === e.id ? null : e.id) },
     h('span', {}, e.name, h('small', {}, `${e.count} figure${e.count === 1 ? '' : 's'} · ${e.d <= NEAR ? 'drawn here' : fmtLy(e.d) + ' away, ' + (e.vantage.label ?? placeLabel(e.vantage.pos))}`)),
     badge(e.origin));
   const here = entries.filter((e) => e.d <= NEAR), away = entries.filter((e) => e.d > NEAR);
@@ -953,7 +980,7 @@ function cultureDetail(c: SkyCulture): HTMLElement {
       !mine && h('button', { onclick: () => forkCulture(c) }, 'Make my own version'),
       (mine || c.origin === 'shared' || local.includes(c)) && h('button', { class: 'danger', onclick: () => removeCulture(c) }, 'Delete')),
     h('h4', {}, `Figures (${c.constellations.length})`),
-    ...figures.slice(0, 400).map((f) => h('div', { class: 'item', onclick: () => { lookAtFigure(f); showFigureCard(f); if (innerWidth < 760) $('drawer').hidden = true; } },
+    ...figures.slice(0, 400).map((f) => h('div', { class: 'item', ...rowKeys, onclick: () => { lookAtFigure(f); showFigureCard(f); if (innerWidth < 760) $('drawer').hidden = true; } },
       h('span', {}, f.c.name, f.c.native ? h('small', {}, f.c.native) : null),
       mine ? h('span', { class: 'row' },
         h('button', { onclick: (e: Event) => { e.stopPropagation(); chooseArt(f); } }, f.c.artwork ? 'Art ✓' : 'Add art'),
@@ -1163,8 +1190,8 @@ function bindInput() {
   overlay.addEventListener('wheel', (e) => { e.preventDefault(); cam.fov = clamp(cam.fov * Math.exp(e.deltaY * 0.0012), 4, 100); }, { passive: false });
 
   addEventListener('keydown', (e) => {
+    if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); else if (e.key === 'Tab') trapTab(e); return; }
     if ((e.target as HTMLElement).matches?.('input, textarea')) return;
-    if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
     const k = e.key.toLowerCase();
     if (draw.on && (k === 'backspace' || (k === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey))) { e.preventDefault(); if (!e.repeat) undoDraw(); return; }
     if (e.metaKey || e.ctrlKey) return; // a browser shortcut, not flight
@@ -1174,7 +1201,8 @@ function bindInput() {
     else if (k === 'n') toggle('labels');
     else if (k === 'h') goHome();
     else if (k === 't') openTime();
-    else if (k === 'escape') { if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; $('drawer').hidden = true; } }
+    else if (k === '=' || k === '+' || k === '-') cam.fov = clamp(cam.fov * (k === '-' ? 1.15 : 1 / 1.15), 4, 100); // zoom without a wheel
+    else if (k === 'escape') { if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; closeDrawer(); } }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -1233,10 +1261,10 @@ function bindInput() {
   $('time-now').addEventListener('click', () => setYears(0));
   $('time-close').addEventListener('click', closeTime);
   $('t-speed').addEventListener('click', () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('t-speed').textContent = `${SPEEDS[speedIdx].toLocaleString()} ly/s`; });
-  const openDrawer = () => { renderDrawer(); $('drawer').hidden = false; };
+  const openDrawer = () => { renderDrawer(); $('drawer').hidden = false; $('drawer-close').focus({ preventScroll: true }); };
   $('t-cultures').addEventListener('click', openDrawer);
   $('culture-chip').addEventListener('click', openDrawer);
-  $('drawer-close').addEventListener('click', () => ($('drawer').hidden = true));
+  $('drawer-close').addEventListener('click', closeDrawer);
   $('ed-undo').addEventListener('click', undoDraw);
   $('ed-save').addEventListener('click', saveFigure);
   $('ed-cancel').addEventListener('click', () => setDraw(false));
