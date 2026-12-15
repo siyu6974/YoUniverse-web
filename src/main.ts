@@ -7,6 +7,7 @@ import {
   add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3, fmtMag,
 } from './math';
 import { figureLayout, fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
+import { aberrate, betaForSpeed, stepVelocity, type FlightFeel } from './flight';
 import { searchStars } from './search';
 import { distortion, fadeFor, shapeSignature } from './shape';
 import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
@@ -54,6 +55,13 @@ interface Place { pos: Vec3; label: string; cultures: { id: string; name: string
 interface Profile { home: Vec3; homeStar: number; welcomed?: boolean; }
 
 const SPEEDS = [1, 10, 100, 1000];
+// Prototype switches while the flight feel and the look of speed are being chosen:
+// ?feel=glide|ship and ?shift=off|tint|full.
+const query = new URLSearchParams(location.search);
+const feel: FlightFeel = query.get('feel') === 'glide' ? 'glide' : 'ship';
+const shiftLook = query.get('shift') ?? 'tint';
+let vel: Vec3 = [0, 0, 0];
+const motion = { prevPos: null as Vec3 | null, prevYaw: 0, beta: 0, dir: [1, 0, 0] as Vec3, fixed: null as Camera['motion'] | null };
 const NEAR = 0.6; // light-years within which you count as "at" a vantage point
 
 let cat: Catalog;
@@ -92,7 +100,7 @@ const ctx = overlay.getContext('2d')!;
 // ---------- projection ----------
 function proj() {
   const f = 1 / Math.tan((cam.fov * Math.PI) / 360);
-  return { fx: f / (cssW / cssH), fy: f, basis: cameraBasis(cam.yaw, cam.pitch) };
+  return { fx: f / (cssW / cssH), fy: f, basis: cameraBasis(cam.yaw, cam.pitch, cam.roll) };
 }
 function project(dir: Vec3, p = proj()): { x: number; y: number } | null {
   const z = dot(p.basis.forward, dir);
@@ -102,10 +110,12 @@ function project(dir: Vec3, p = proj()): { x: number; y: number } | null {
 function rayAt(x: number, y: number): Vec3 {
   const p = proj();
   const nx = ((x / cssW) * 2 - 1) / p.fx, ny = (1 - (y / cssH) * 2) / p.fy;
-  return normalize(add(add(scale(p.basis.right, nx), scale(p.basis.up, ny)), p.basis.forward));
+  const ray = normalize(add(add(scale(p.basis.right, nx), scale(p.basis.up, ny)), p.basis.forward)), m = cam.motion;
+  return m && m.beta > 0 ? aberrate(ray, m.dir, -m.beta) : ray;
 }
 const pxToRad = (px: number) => (px * cam.fov * Math.PI) / 180 / cssH;
-const dirTo = (p: Vec3) => normalize(sub(p, cam.pos));
+/** Direction in which a point is seen, which at speed is not quite where it is. */
+const dirTo = (p: Vec3) => { const n = normalize(sub(p, cam.pos)), m = cam.motion; return m && m.beta > 0 ? aberrate(n, m.dir, m.beta) : n; };
 const starIdx = (id: number) => cat.indexOfId.get(id) ?? -1;
 
 // ---------- cultures ----------
@@ -962,6 +972,7 @@ function bindInput() {
     const k = e.key.toLowerCase();
     keys.add(k);
     if (k === '/') { e.preventDefault(); keys.delete(k); return openSearch(); }
+    if (k >= '1' && k <= String(SPEEDS.length)) setSpeed(Number(k) - 1);
     if (k === 'l') toggle('lines');
     else if (k === 'n') toggle('labels');
     else if (k === 'h') goHome();
@@ -1011,7 +1022,7 @@ function bindInput() {
   $('t-draw').addEventListener('click', startDraw);
   $('t-home').addEventListener('click', goHome);
   $('t-help').addEventListener('click', help);
-  $('t-speed').addEventListener('click', () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('t-speed').textContent = `${SPEEDS[speedIdx].toLocaleString()} ly/s`; });
+  $('t-speed').addEventListener('click', () => setSpeed((speedIdx + 1) % SPEEDS.length));
   const openDrawer = () => { renderDrawer(); $('drawer').hidden = false; };
   $('t-cultures').addEventListener('click', openDrawer);
   $('culture-chip').addEventListener('click', openDrawer);
@@ -1052,6 +1063,11 @@ function bindInput() {
   // Closes when the sky is touched, but not when a result is: results act on click, which comes after this.
   addEventListener('pointerdown', (e) => { if (!$('search').hidden && !(e.target as HTMLElement).closest('#search, #search-open')) closeSearch(); });
   addEventListener('hashchange', openSharedLink);
+}
+
+function setSpeed(i: number) {
+  speedIdx = i;
+  $('t-speed').textContent = `${SPEEDS[i].toLocaleString()} ly/s`;
 }
 
 function toggle(k: keyof typeof show) {
@@ -1111,10 +1127,13 @@ function step(now: number) {
   const vert = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0) + stick.v;
   const turn = (keys.has('arrowleft') ? 1 : 0) - (keys.has('arrowright') ? 1 : 0), tilt = (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0);
   if (turn || tilt) { cam.yaw += turn * dt * 0.9 * (cam.fov / 60); cam.pitch = clamp(cam.pitch + tilt * dt * 0.9 * (cam.fov / 60), -1.55, 1.55); }
-  if (fwd || side || vert) {
-    warp = null;
-    const v = SPEEDS[speedIdx] * (keys.has('shift') ? 5 : 1) * dt;
-    cam.pos = add(cam.pos, add(add(scale(b.forward, fwd * v), scale(b.right, side * v)), scale(b.up, vert * v)));
+  const top = SPEEDS[speedIdx] * (keys.has('shift') ? 5 : 1);
+  const want = add(add(scale(b.forward, fwd), scale(b.right, side)), scale(b.up, vert)), push = len(want);
+  if (push > 0) warp = null;
+  if (warp) vel = [0, 0, 0];
+  else {
+    vel = stepVelocity(vel, push > 0 ? scale(want, top / Math.max(1, push)) : [0, 0, 0], feel, dt);
+    cam.pos = add(cam.pos, scale(vel, dt));
   }
   if (warp) {
     const t = clamp((now - warp.t0) / warp.dur, 0, 1), e = easeInOut(t), turnT = easeInOut(clamp(t * 2.5, 0, 1));
@@ -1123,6 +1142,20 @@ function step(now: number) {
     cam.pitch = warp.pitch0 + (warp.pitch1 - warp.pitch0) * turnT;
     if (t >= 1) { const done = warp.done; warp = null; done?.(); }
   }
+
+  // The look of speed follows how far the observer really moved this frame, so guided flights show it too.
+  const moved = motion.prevPos ? sub(cam.pos, motion.prevPos) : [0, 0, 0] as Vec3, speed = len(moved) / Math.max(dt, 1e-3);
+  motion.prevPos = [...cam.pos] as Vec3;
+  if (speed > 1e-6) motion.dir = normalize(moved);
+  motion.beta += ((shiftLook === 'off' ? 0 : betaForSpeed(speed)) - motion.beta) * (1 - Math.exp(-dt / 0.25));
+  cam.motion = motion.fixed ?? (motion.beta > 0.002 ? { dir: motion.dir, beta: shiftLook === 'full' ? motion.beta : 0, tint: motion.beta } : undefined);
+  // A ship leans into its turns while under way.
+  let yawRate = cam.yaw - motion.prevYaw;
+  yawRate = Math.atan2(Math.sin(yawRate), Math.cos(yawRate)) / Math.max(dt, 1e-3);
+  motion.prevYaw = cam.yaw;
+  const lean = feel === 'ship' && !warp ? clamp(-yawRate * 0.18 + side * 0.12, -0.3, 0.3) * Math.min(1, len(vel) / top) : 0;
+  const roll = (cam.roll ?? 0) + (lean - (cam.roll ?? 0)) * (1 - Math.exp(-dt / 0.35));
+  cam.roll = Math.abs(roll) < 1e-4 ? 0 : roll;
 
   // Everything per-star happens on the GPU from here.
   renderer.begin();
@@ -1276,9 +1309,13 @@ function drawOverlay(now: number, odpr: number) {
 
 // ---------- boot ----------
 /** Development only, used by scripts/shots.mjs and `?scene=`: jump straight to a fixed view with no flight animation. */
-async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null }) {
+async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null; motion?: { toward: number; speed: number; full?: boolean } }) {
   warp = null; hideCard(); closeModal();
   cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60;
+  vel = [0, 0, 0]; motion.prevPos = null; motion.beta = 0;
+  // A frozen look of speed, as if travelling towards a star, for still pictures.
+  const beta = s.motion ? betaForSpeed(s.motion.speed) : 0;
+  motion.fixed = s.motion ? { dir: normalize(sub(starPos(cat, starIdx(s.motion.toward)), cam.pos)), beta: s.motion.full ? beta : 0, tint: beta } : null;
   if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
   await activate(s.culture ?? null, true);
 }

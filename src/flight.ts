@@ -32,7 +32,7 @@ export function betaForSpeed(lyPerSecond: number): number {
 
 /** Where a star in direction `n` appears to an observer moving along `velDir` at `beta` of light speed. */
 export function aberrate(n: Vec3, velDir: Vec3, beta: number): Vec3 {
-  if (beta <= 0) return n;
+  if (beta === 0) return n; // a negative beta undoes the shift: from where a star appears to where it is
   const p = dot(n, velDir), g = Math.sqrt(1 - beta * beta);
   return normalize(add(scale(velDir, p + beta), scale(sub(n, scale(velDir, p)), g)));
 }

@@ -10,6 +10,16 @@ uniform vec3 uObsLo;
 uniform mat3 uView;
 uniform vec2 uProj;
 vec3 relOf(vec3 p) { return (p - uObsHi) - uObsLo; }
+// Flight at speed: uVelDir is the direction of travel, uBeta how strongly the sky crowds towards it
+// (aberration), uTint how strongly it shifts blue ahead and red behind. Both are 0 at rest.
+uniform vec3 uVelDir;
+uniform float uBeta;
+uniform float uTint;
+vec3 seen(vec3 n) {
+  if (uBeta <= 0.0) return n;
+  float p = dot(n, uVelDir);
+  return normalize(uVelDir * (p + uBeta) + (n - uVelDir * p) * sqrt(1.0 - uBeta * uBeta));
+}
 `;
 
 const STAR_VS = COMMON + `
@@ -24,9 +34,13 @@ out float vCore;
 void main() {
   vec3 rel = relOf(aPos);
   float d = max(length(rel), 1e-5);
-  vec3 v = uView * (rel / d);
+  vec3 n = rel / d;
+  vec3 v = uView * seen(n);
   float mag = aAbsMag + 5.0 * log(d / 32.6156) * 0.4342944819;
   float lum = pow(10.0, -0.4 * (mag - uLimMag));
+  // Doppler factor: above 1 ahead (bluer, brighter), below 1 behind (redder, dimmer).
+  float dop = (1.0 + uTint * dot(n, uVelDir)) / sqrt(1.0 - uTint * uTint);
+  lum *= pow(dop, 1.5);
   if (lum < 0.2 || v.z > -0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   // Stellarium's point-source model: radius grows as luminance^0.6, so each magnitude is a clear step in size.
   // Stars that would be smaller than the minimum dot keep that size and dim instead.
@@ -34,7 +48,8 @@ void main() {
   vAlpha = min(1.0, rr * rr / 1.44);
   float r = clamp(rr, 1.2, 9.0) * uPx;
   vCore = clamp((r / uPx - 1.5) / 5.0, 0.0, 1.0);
-  vColor = aColor;
+  float shift = log2(dop);
+  vColor = shift > 0.0 ? mix(aColor, vec3(0.5, 0.7, 1.0), min(0.85, shift * 0.9)) : mix(aColor, vec3(1.0, 0.36, 0.16), min(0.85, -shift * 0.9));
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
   gl_PointSize = max(r * 4.0, 2.0);
 }`;
@@ -68,8 +83,8 @@ out float vFade;
 void main() {
   vFade = aFade;
   if (aFade < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  vec3 a = uView * normalize(relOf(aA));
-  vec3 b = uView * normalize(relOf(aB));
+  vec3 a = uView * seen(normalize(relOf(aA)));
+  vec3 b = uView * seen(normalize(relOf(aB)));
   float near = -0.05;
   if (a.z > near && b.z > near) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   if (a.z > near) a = mix(b, a, (near - b.z) / (a.z - b.z));
@@ -123,7 +138,7 @@ void main() {
     sw += k;
   }
   if (sw > 0.0) d = normalize(d + off / sw);
-  vec3 v = uView * d;
+  vec3 v = uView * seen(d);
   vUv = aUv;
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
@@ -154,7 +169,13 @@ function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
   return p;
 }
 
-export interface Camera { pos: Vec3; yaw: number; pitch: number; fov: number; }
+export interface Camera {
+  pos: Vec3; yaw: number; pitch: number; fov: number;
+  /** Banking, in radians. */
+  roll?: number;
+  /** The look of flight at speed: direction of travel, and strengths (0 to under 1) of crowding and of colour shift. */
+  motion?: { dir: Vec3; beta: number; tint: number };
+}
 
 export interface LineSet { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; fadeBuffer: WebGLBuffer; count: number; }
 
@@ -308,7 +329,11 @@ export class Renderer {
     const gl = this.gl;
     gl.useProgram(p);
     const { hi, lo } = splitHiLo(cam.pos);
-    const { right, up, forward } = cameraBasis(cam.yaw, cam.pitch);
+    const { right, up, forward } = cameraBasis(cam.yaw, cam.pitch, cam.roll);
+    const m = cam.motion;
+    gl.uniform3f(this.u(p, 'uVelDir'), m?.dir[0] ?? 1, m?.dir[1] ?? 0, m?.dir[2] ?? 0);
+    gl.uniform1f(this.u(p, 'uBeta'), m?.beta ?? 0);
+    gl.uniform1f(this.u(p, 'uTint'), m?.tint ?? 0);
     const f = 1 / Math.tan((cam.fov * Math.PI) / 360);
     gl.uniform3f(this.u(p, 'uObsHi'), hi[0], hi[1], hi[2]);
     gl.uniform3f(this.u(p, 'uObsLo'), lo[0], lo[1], lo[2]);

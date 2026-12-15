@@ -25,12 +25,15 @@ export function limitingMagnitude(fovDeg: number): number {
 }
 
 /** Camera basis for a yaw/pitch look direction with +Z (celestial north) as up. Rows of the world-to-view rotation. */
-export function cameraBasis(yaw: number, pitch: number) {
+export function cameraBasis(yaw: number, pitch: number, roll = 0) {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
   const forward: Vec3 = [cp * cy, cp * sy, sp];
   const right: Vec3 = [sy, -cy, 0];
   const up = cross(right, forward);
-  return { forward, right, up };
+  if (!roll) return { forward, right, up };
+  // Roll tips the horizon about the look direction; positive lowers the right side.
+  const c = Math.cos(roll), s = Math.sin(roll);
+  return { forward, right: add(scale(right, c), scale(up, -s)), up: add(scale(up, c), scale(right, s)) };
 }
 
 export function yawPitchOf(dir: Vec3): { yaw: number; pitch: number } {
