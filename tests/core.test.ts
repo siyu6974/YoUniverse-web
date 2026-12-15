@@ -177,3 +177,12 @@ describe('artwork rig', () => {
     expect(angle(warpDir([0.5, 0.5], B, pins), warpDir([0.5, 0.5], calm, pinsAt(away, 5)))).toBeLessThan(0.03);
   });
 });
+
+import { fmtMag } from '../src/math';
+describe('magnitude readout', () => {
+  it('never shows a negative zero', () => {
+    expect(fmtMag(-0.04)).toBe('0.0');
+    expect(fmtMag(-0.06)).toBe('-0.1');
+    expect(fmtMag(1.234)).toBe('1.2');
+  });
+});

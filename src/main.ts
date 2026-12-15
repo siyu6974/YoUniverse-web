@@ -4,7 +4,7 @@ import {
   sanitizeCulture, saveLocalCulture, segmentsOf, type Constellation, type RegistryEntry, type SkyCulture,
 } from './culture';
 import {
-  add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3,
+  add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3, fmtMag,
 } from './math';
 import { figureLayout, fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
 import { distortion, fadeFor, shapeSignature } from './shape';
@@ -322,7 +322,7 @@ function showStarCard(i: number) {
   const fig = figureOfStar(i);
   highlight(fig);
   const facts = [
-    `${fmtLy(d)} from you`, `${fmtLy(len(p))} from the Sun`, `magnitude ${apparentMagnitude(starAbsMag(cat, i), d).toFixed(1)} from here`,
+    `${fmtLy(d)} from you`, `${fmtLy(len(p))} from the Sun`, `magnitude ${fmtMag(apparentMagnitude(starAbsMag(cat, i), d))} from here`,
     n?.[2] ? `spectral type ${n[2]}` : '', cat.hips[i] ? `HIP ${cat.hips[i]}` : '',
   ].filter(Boolean).join(' · ');
   card(
