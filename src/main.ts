@@ -1168,6 +1168,14 @@ function drawOverlay(now: number, odpr: number) {
 }
 
 // ---------- boot ----------
+/** Development only, used by scripts/shots.mjs and `?scene=`: jump straight to a fixed view with no flight animation. */
+async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null }) {
+  warp = null; hideCard(); closeModal();
+  cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60;
+  if (s.look !== undefined) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
+  await activate(s.culture ?? null, true);
+}
+
 async function boot() {
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   try {
@@ -1195,7 +1203,11 @@ async function boot() {
   setInterval(loadServerRegistry, 60_000);
   bindInput();
   requestAnimationFrame(step);
-  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)))); } } });
+  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)))); } , scene: devScene } });
+
+  // Development only: `?scene={"pos":[0,0,0],"look":26311,"culture":"western"}` opens a fixed view, for checks on real devices.
+  const sceneParam = import.meta.env.DEV ? new URLSearchParams(location.search).get('scene') : null;
+  if (sceneParam) return devScene(JSON.parse(sceneParam));
 
   const shared = await openSharedLink();
   if (!shared) {
