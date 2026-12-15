@@ -623,7 +623,7 @@ function editFigure(k: Constellation) {
   const fig = figures.find((f) => f.c === k);
   hideCard();
   highlight(null); // the draft is the only copy on show
-  $('drawer').hidden = true;
+  closeDrawer();
   setDraw(true, k);
   if (fig) lookAtFigure(fig, lowerForBar());
 }
@@ -725,7 +725,7 @@ function beginArt(f: Figure, src: string) {
     $<HTMLInputElement>('art-rot').value = '0';
     img.hidden = false;
     $('art-bar').hidden = false;
-    $('drawer').hidden = true;
+    closeDrawer();
     hideCard();
     lookAtFigure(f);
     layoutArt();
@@ -956,7 +956,7 @@ function renderDrawer() {
   kids.push(...(here.length ? here.map(row) : [h('p', { class: 'muted' }, 'Nobody has drawn this sky yet. Press Draw to be the first.')]));
   kids.push(h('h4', {}, 'Elsewhere in the galaxy'), ...away.map(row));
   kids.push(h('h4', {}, 'Bring one in'), h('div', { class: 'row' },
-    h('button', { onclick: () => { $('drawer').hidden = true; startDraw(); } }, 'Start a new culture'),
+    h('button', { onclick: () => { closeDrawer(); startDraw(); } }, 'Start a new culture'),
     h('button', { onclick: () => $('file-import').click() }, 'Import a file')));
   body.replaceChildren(...(kids.filter(Boolean) as Node[]));
 }
@@ -971,7 +971,7 @@ function cultureDetail(c: SkyCulture): HTMLElement {
     c.author && c.origin !== 'ai' && h('p', { class: 'muted' }, `By ${c.author}`),
     c.description && h('p', {}, c.description),
     h('p', { class: 'muted' }, `Drawn from ${c.vantage.label ?? placeLabel(c.vantage.pos)}` + (d > NEAR ? `, ${fmtLy(d)} from you. ` : '. '),
-      d > NEAR && h('button', { class: 'link', onclick: () => { $('drawer').hidden = true; flyTo([...c.vantage.pos] as Vec3); } }, 'Go there')),
+      d > NEAR && h('button', { class: 'link', onclick: () => { closeDrawer(); flyTo([...c.vantage.pos] as Vec3); } }, 'Go there')),
     c.license && h('p', { class: 'muted' }, `Licence: ${c.license}`),
     h('div', { class: 'row' },
       mine && serverOn && h('button', { class: 'primary', onclick: () => publishCulture(c) }, tokens[c.id] ? 'Publish changes' : 'Publish'),
@@ -980,8 +980,9 @@ function cultureDetail(c: SkyCulture): HTMLElement {
       !mine && h('button', { onclick: () => forkCulture(c) }, 'Make my own version'),
       (mine || c.origin === 'shared' || local.includes(c)) && h('button', { class: 'danger', onclick: () => removeCulture(c) }, 'Delete')),
     h('h4', {}, `Figures (${c.constellations.length})`),
-    ...figures.slice(0, 400).map((f) => h('div', { class: 'item', ...rowKeys, onclick: () => { lookAtFigure(f); showFigureCard(f); if (innerWidth < 760) $('drawer').hidden = true; } },
-      h('span', {}, f.c.name, f.c.native ? h('small', {}, f.c.native) : null),
+    // A row with its own buttons cannot itself be a button, so there the name is the button.
+    ...figures.slice(0, 400).map((f) => h('div', { class: 'item', ...(mine ? {} : rowKeys), onclick: () => { lookAtFigure(f); showFigureCard(f); if (innerWidth < 760) closeDrawer(); } },
+      h(mine ? 'button' : 'span', mine ? { class: 'plain' } : {}, f.c.name, f.c.native ? h('small', {}, f.c.native) : null),
       mine ? h('span', { class: 'row' },
         h('button', { onclick: (e: Event) => { e.stopPropagation(); chooseArt(f); } }, f.c.artwork ? 'Art ✓' : 'Add art'),
         h('button', { class: 'danger', 'aria-label': `Delete ${f.c.name}`, onclick: (e: Event) => { e.stopPropagation(); deleteFigure(f.c); } }, '✕')) : null)),
@@ -1189,8 +1190,15 @@ function bindInput() {
   overlay.addEventListener('pointerleave', () => (pointer.inside = false));
   overlay.addEventListener('wheel', (e) => { e.preventDefault(); cam.fov = clamp(cam.fov * Math.exp(e.deltaY * 0.0012), 4, 100); }, { passive: false });
 
+  // A held Enter or Space presses a button once, so focus handed back to an opener does not reopen what just closed.
+  addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).matches?.('button, [role="button"]')) e.preventDefault(); }, true);
   addEventListener('keydown', (e) => {
-    if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); else if (e.key === 'Tab') trapTab(e); return; }
+    if (!$('modal').hidden) {
+      // Escape closes a dialog, but not out from under text someone has typed or is still composing.
+      const typed = (e.target as HTMLElement).matches?.('input[type="text"], input[type="url"], textarea') && (e.target as HTMLInputElement).value !== '';
+      if (e.key === 'Escape' && !e.isComposing && !typed) closeModal(); else if (e.key === 'Tab') trapTab(e);
+      return;
+    }
     if ((e.target as HTMLElement).matches?.('input, textarea')) return;
     const k = e.key.toLowerCase();
     if (draw.on && (k === 'backspace' || (k === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey))) { e.preventDefault(); if (!e.repeat) undoDraw(); return; }
@@ -1273,7 +1281,7 @@ function bindInput() {
     const input = e.target as HTMLInputElement, file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    try { await receiveCulture(JSON.parse(await file.text()), 'Imported from a file.'); $('drawer').hidden = true; }
+    try { await receiveCulture(JSON.parse(await file.text()), 'Imported from a file.'); closeDrawer(); }
     catch (err) { toast(err instanceof Error ? err.message : 'That file could not be read.'); }
   });
   $<HTMLInputElement>('file-art').addEventListener('change', async (e) => {
