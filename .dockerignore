@@ -6,3 +6,6 @@ server-data
 .github
 .env
 .env.*
+data/source/gaia
+shots
+.worktrees
