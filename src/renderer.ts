@@ -56,11 +56,15 @@ const LINE_VS = COMMON + `
 layout(location=0) in vec2 aCorner;
 layout(location=1) in vec3 aA;
 layout(location=2) in vec3 aB;
+layout(location=3) in float aFade;
 uniform vec2 uHalfView;
 uniform float uWidth;
 uniform float uGap;
 out float vSide;
+out float vFade;
 void main() {
+  vFade = aFade;
+  if (aFade < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec3 a = uView * normalize(relOf(aA));
   vec3 b = uView * normalize(relOf(aB));
   float near = -0.05;
@@ -85,9 +89,10 @@ const LINE_FS = `#version 300 es
 precision mediump float;
 uniform vec4 uColor;
 in float vSide;
+in float vFade;
 out vec4 o;
 void main() {
-  float a = uColor.a * smoothstep(1.0, 0.35, abs(vSide));
+  float a = uColor.a * vFade * smoothstep(1.0, 0.35, abs(vSide));
   o = vec4(uColor.rgb * a, 1.0);
 }`;
 
@@ -136,9 +141,11 @@ function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
 
 export interface Camera { pos: Vec3; yaw: number; pitch: number; fov: number; }
 
-export interface LineSet { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number; }
+export interface LineSet { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; fadeBuffer: WebGLBuffer; count: number; }
 
 export interface Artwork {
+  /** Set by the app: 0 hides the picture, 1 shows it fully. */
+  fade?: () => number;
   stars: [Vec3, Vec3, Vec3];
   /** Row-major 3x3 mapping (u, v, 1) to the three anchor weights. */
   weights: number[];
@@ -216,7 +223,7 @@ export class Renderer {
 
   createLineSet(): LineSet {
     const gl = this.gl;
-    const vao = gl.createVertexArray()!, buffer = gl.createBuffer()!;
+    const vao = gl.createVertexArray()!, buffer = gl.createBuffer()!, fadeBuffer = gl.createBuffer()!;
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuf);
     gl.enableVertexAttribArray(0);
@@ -228,8 +235,12 @@ export class Renderer {
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 24, 12);
     gl.vertexAttribDivisor(2, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, fadeBuffer);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 4, 0);
+    gl.vertexAttribDivisor(3, 1);
     gl.bindVertexArray(null);
-    return { vao, buffer, count: 0 };
+    return { vao, buffer, fadeBuffer, count: 0 };
   }
 
   /** `segments` holds 6 floats per segment: both end stars' positions. */
@@ -238,6 +249,14 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, set.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, segments, gl.DYNAMIC_DRAW);
     set.count = segments.length / 6;
+    this.updateLineFade(set, new Float32Array(set.count).fill(1));
+  }
+
+  /** One opacity per segment, so each figure can fade on its own. */
+  updateLineFade(set: LineSet, fade: Float32Array) {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, set.fadeBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, fade, gl.DYNAMIC_DRAW);
   }
 
   createTexture(img: TexImageSource): WebGLTexture {

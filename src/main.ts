@@ -6,6 +6,7 @@ import {
 import {
   add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3,
 } from './math';
+import { distortion, fadeFor, shapeSignature } from './shape';
 import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
 
 // ---------- small DOM helpers (text is always set with textContent, never as HTML) ----------
@@ -41,7 +42,11 @@ function modal(...kids: Child[]) {
 const closeModal = () => ($('modal').hidden = true);
 
 // ---------- state ----------
-interface Figure { c: Constellation; stars: number[]; }
+interface Figure {
+  c: Constellation; stars: number[];
+  /** Shape as drawn, position of its segments in the line buffer, and current opacity. */
+  ref: ReturnType<typeof shapeSignature>; from: Vec3; segStart: number; segCount: number; fade: number;
+}
 interface Place { pos: Vec3; label: string; cultures: { id: string; name: string; origin: SkyCulture['origin']; count: number }[]; }
 interface Profile { home: Vec3; homeStar: number; welcomed?: boolean; }
 
@@ -158,15 +163,25 @@ async function activate(id: string | null, quiet = false) {
   if (c) {
     const segs: [number, number][] = [];
     for (const k of c.constellations) {
-      const s = segmentsOf(k.lines);
-      segs.push(...s);
+      const s = segmentsOf(k.lines).filter(([a, b]) => starIdx(a) >= 0 && starIdx(b) >= 0);
       const uniq = [...new Set(k.lines.flat())].map(starIdx).filter((i) => i >= 0);
-      figures.push({ c: k, stars: uniq });
-      if (k.artwork) loadArtwork(k.artwork, token);
+      const fig: Figure = {
+        c: k, stars: uniq, from: k.from ?? c.vantage.pos, ref: shapeSignature(uniq.map((i) => starPos(cat, i)), k.from ?? c.vantage.pos),
+        segStart: segs.length, segCount: s.length, fade: 1,
+      };
+      segs.push(...s);
+      figures.push(fig);
+      if (k.artwork) loadArtwork(k.artwork, token, fig);
     }
     renderer.updateLineSet(lineSet, segmentBuffer(segs));
+    updateFades(true);
     localStorage.setItem('yo.active', c.id);
-    if (!quiet && distanceToVantage(c) > NEAR) toast(`${c.name} was drawn ${fmtLy(distanceToVantage(c))} from here, so its figures look bent.`);
+    if (!quiet && distanceToVantage(c) > NEAR) {
+      const gone = figures.filter((f) => f.fade < 0.05).length;
+      toast(gone > figures.length / 2
+        ? `${c.name} was drawn ${fmtLy(distanceToVantage(c))} from here. Most of its figures are too bent to show; open Cultures to go there.`
+        : `${c.name} was drawn ${fmtLy(distanceToVantage(c))} from here, so its figures look bent.`, 5000);
+    }
   } else {
     renderer.updateLineSet(lineSet, new Float32Array(0));
     localStorage.removeItem('yo.active');
@@ -178,7 +193,26 @@ async function activate(id: string | null, quiet = false) {
 
 const distanceToVantage = (c: SkyCulture) => len(sub(c.vantage.pos, cam.pos));
 
-function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number) {
+/**
+ * Figures fade as their shape drifts from how they were drawn, and vanish once they tell nothing.
+ * This is a few hundred figures at most and runs a few times a second, not per star.
+ */
+function updateFades(snap = false) {
+  if (!active || !figures.length) return;
+  const fade = new Float32Array(lineSet.count);
+  let changed = snap;
+  for (const f of figures) {
+    const target = f.stars.length < 2 ? 1 : fadeFor(distortion(f.ref, shapeSignature(f.stars.map((i) => starPos(cat, i)), cam.pos)), len(sub(cam.pos, f.from)));
+    const next = snap ? target : f.fade + (target - f.fade) * 0.35;
+    const v = Math.abs(next - target) < 0.01 ? target : next;
+    if (v !== f.fade) changed = true;
+    f.fade = v;
+    fade.fill(v, f.segStart, f.segStart + f.segCount);
+  }
+  if (changed) renderer.updateLineFade(lineSet, fade);
+}
+
+function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number, fig: Figure) {
   const idx = spec.anchors.map((a) => starIdx(a.star));
   const weights = anchorWeights(spec.anchors.map((a) => a.uv) as [number, number][]);
   if (!weights || idx.some((i) => i < 0)) return;
@@ -187,7 +221,7 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number)
   img.onload = () => {
     if (token !== artToken) return;
     try {
-      artworks.push({ stars: idx.map((i) => starPos(cat, i)) as [Vec3, Vec3, Vec3], weights, texture: renderer.createTexture(img) });
+      artworks.push({ stars: idx.map((i) => starPos(cat, i)) as [Vec3, Vec3, Vec3], weights, texture: renderer.createTexture(img), fade: () => fig.fade });
     } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
   };
   img.src = spec.src;
@@ -204,11 +238,11 @@ function updateChip() {
   const away = $('chip-away');
   const d = active ? distanceToVantage(active) : 0;
   away.hidden = !active || d <= NEAR;
-  if (active && d > NEAR) away.textContent = `drawn ${fmtLy(d)} from here`;
+  if (active && d > NEAR) away.textContent = figures.length && figures.every((f) => f.fade < 0.05) ? `too far to recognise · drawn ${fmtLy(d)} from here` : `drawn ${fmtLy(d)} from here`;
 }
 
 function figureOfStar(i: number): Figure | null {
-  return figures.find((f) => f.stars.includes(i)) ?? null;
+  return figures.find((f) => f.fade > 0.2 && f.stars.includes(i)) ?? null;
 }
 
 function highlight(f: Figure | null) {
@@ -380,6 +414,7 @@ function saveFigure() {
       h('button', { class: 'primary', onclick: async () => {
         if (!active || active.origin !== 'mine') return;
         const k: Constellation = { id: newId(), name: name.value.trim() || 'Unnamed figure', lines: polylinesOf(draw.segs) };
+        if (len(sub(cam.pos, active.vantage.pos)) > NEAR) k.from = [...cam.pos] as Vec3;
         if (story.value.trim()) k.story = story.value.trim();
         active.constellations.push(k);
         await saveLocalCulture(active);
@@ -834,7 +869,7 @@ async function openSharedLink() {
 }
 
 // ---------- frame loop ----------
-let last = performance.now(), lastReadout = 0, hoverAt = 0;
+let last = performance.now(), lastReadout = 0, hoverAt = 0, lastFade = 0;
 
 function step(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -866,7 +901,8 @@ function step(now: number) {
 
   // Everything per-star happens on the GPU from here.
   renderer.begin();
-  if (show.art) for (const a of artworks) renderer.drawArtwork(cam, a, 0.3);
+  if (now - lastFade > 90) { lastFade = now; updateFades(); }
+  if (show.art) for (const a of artworks) { const fd = a.fade?.() ?? 1; if (fd > 0.01) renderer.drawArtwork(cam, a, 0.3 * fd); }
   if (show.lines) {
     const ai = active?.origin === 'ai';
     renderer.drawLines(cam, lineSet, ai ? [1.0, 0.62, 0.85, 0.5] : [0.55, 0.7, 1.0, 0.5], 1.6);
@@ -900,7 +936,7 @@ function drawOverlay(now: number, odpr: number) {
     ctx.font = '12.5px system-ui, sans-serif';
     const boxes: { x: number; y: number; w: number }[] = [];
     for (const f of figures) {
-      if (!f.stars.length) continue;
+      if (!f.stars.length || f.fade < 0.05) continue;
       let c: Vec3 = [0, 0, 0];
       for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
       const s = project(normalize(c), p);
@@ -910,8 +946,10 @@ function drawOverlay(now: number, odpr: number) {
       const w = ctx.measureText(f.c.name).width / 2 + 6;
       if (!sel && boxes.some((b) => Math.abs(b.x - s.x) < b.w + w && Math.abs(b.y - s.y) < 16)) continue;
       boxes.push({ x: s.x, y: s.y, w });
+      ctx.globalAlpha = f.fade;
       ctx.fillStyle = sel ? 'rgba(255,214,130,0.98)' : active.origin === 'ai' ? 'rgba(255,175,220,0.72)' : 'rgba(170,195,255,0.7)';
       ctx.fillText(f.c.name, s.x, s.y);
+      ctx.globalAlpha = 1;
     }
   }
 

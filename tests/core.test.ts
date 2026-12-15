@@ -94,3 +94,39 @@ describe('artwork anchors', () => {
     expect(anchorWeights([[0, 0], [0.5, 0.5], [1, 1]])).toBeNull();
   });
 });
+
+import { distortion, fadeFor, shapeSignature } from '../src/shape';
+
+describe('figure fading', () => {
+  const stars: [number, number, number][] = [[100, 0, 0], [100, 10, 0], [100, 0, 14], [103, 9, 9]];
+  const ref = shapeSignature(stars, [0, 0, 0]);
+  it('shows a figure fully where it was drawn', () => {
+    expect(distortion(ref, shapeSignature(stars, [0, 0, 0]))).toBe(0);
+    expect(fadeFor(0)).toBe(1);
+  });
+  it('does not fade a figure that only looks smaller from further back', () => {
+    const d = distortion(ref, shapeSignature(stars, [-300, 0, 0]));
+    expect(d).toBeLessThan(0.05);
+    expect(fadeFor(d)).toBe(1);
+  });
+  it('bends more the closer the observer gets to the figure, and removes it once scrambled', () => {
+    const near = distortion(ref, shapeSignature(stars, [0, 20, 0])), inside = distortion(ref, shapeSignature(stars, [101, 4, 3]));
+    expect(inside).toBeGreaterThan(near);
+    expect(fadeFor(0.3)).toBe(0);
+  });
+  it('removes every figure far enough from where it was drawn, even an undistorted one', () => {
+    expect(fadeFor(0, 100)).toBe(1);
+    expect(fadeFor(0, 400)).toBeGreaterThan(0);
+    expect(fadeFor(0, 400)).toBeLessThan(1);
+    expect(fadeFor(0, 700)).toBe(0);
+  });
+  it('fades monotonically in between', () => {
+    expect(fadeFor(0.14)).toBeGreaterThan(fadeFor(0.2));
+    expect(fadeFor(0.2)).toBeGreaterThan(0);
+  });
+  it('handles two-star figures by their separation', () => {
+    const two = stars.slice(0, 2), r = shapeSignature(two, [0, 0, 0]);
+    expect(distortion(r, shapeSignature(two, [0, 0, 0]))).toBe(0);
+    expect(distortion(r, shapeSignature(two, [90, 5, 0]))).toBeGreaterThan(0.5);
+  });
+});

@@ -17,6 +17,8 @@ export interface Constellation {
   /** Polylines of catalogue star ids. */
   lines: number[][];
   artwork?: ArtworkSpec;
+  /** Where this figure was drawn from, when that differs from the culture's vantage point. */
+  from?: Vec3;
 }
 
 export interface SkyCulture {
@@ -82,6 +84,7 @@ export function sanitizeCulture(raw: unknown, opts: { trusted?: boolean; knownSt
     const native = str(c.native, 120), story = str(c.story, 4000);
     if (native) out.native = native;
     if (story) out.story = story;
+    if (Array.isArray(c.from) && c.from.length === 3 && c.from.every(finite)) out.from = [c.from[0], c.from[1], c.from[2]] as Vec3;
     const art = c.artwork as { src?: unknown; anchors?: unknown } | undefined;
     if (art && Array.isArray(art.anchors) && art.anchors.length >= 3) {
       const src = safeArtSrc(art.src, !!opts.trusted);
