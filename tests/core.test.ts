@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCatalog, nearestStar, pickStar } from '../src/catalog';
 import { decodeCulture, encodeCulture, forLink, polylinesOf, sanitizeCulture, segmentsOf, type SkyCulture } from '../src/culture';
-import { apparentMagnitude, cameraBasis, limitingMagnitude, splitHiLo, yawPitchOf } from '../src/math';
+import { apparentMagnitude, cameraBasis, limitingMagnitude, NORTH, rollTo, splitHiLo, yawPitchOf, type Vec3 } from '../src/math';
 import { anchorWeights } from '../src/renderer';
 import { dialogFrame, enterSubmits } from '../src/dialog';
 
@@ -302,5 +302,33 @@ describe('dialogs and the on-screen keyboard', () => {
     expect(enterSubmits('TEXTAREA', 'textarea')).toBe(false);
     expect(enterSubmits('INPUT', 'range')).toBe(false);
     expect(enterSubmits('BUTTON', 'submit')).toBe(false);
+  });
+});
+
+describe('which way is up', () => {
+  const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 6));
+  const ups: Vec3[] = [NORTH, [0, 0, -1], [0.6, 0, 0.8], [1, 0, 0], [0.1, -0.7, 0.2]];
+  it('looks at the same spot whatever is up, with that up towards the top of the screen', () => {
+    for (const up of ups) {
+      const dir: Vec3 = [0.36, 0.48, 0.8], { yaw, pitch } = yawPitchOf(dir, up), b = cameraBasis(yaw, pitch, up);
+      close(b.forward, dir);
+      expect(b.up[0] * up[0] + b.up[1] * up[1] + b.up[2] * up[2]).toBeGreaterThan(0);
+      expect(b.right[0] * up[0] + b.right[1] * up[1] + b.right[2] * up[2]).toBeCloseTo(0, 6);
+    }
+  });
+  it('turns the sky upside down for the Southern Hemisphere', () => {
+    const dir: Vec3 = [0.6, 0.8, 0], n = cameraBasis(yawPitchOf(dir).yaw, 0), q = yawPitchOf(dir, [0, 0, -1]), s = cameraBasis(q.yaw, q.pitch, [0, 0, -1]);
+    close(s.up, n.up.map((v) => -v)); close(s.right, n.right.map((v) => -v));
+  });
+  it('starts a turn from exactly the picture that was on screen', () => {
+    for (const from of ups) for (const to of ups) {
+      const a = cameraBasis(0.7, 0.4, from, 0.3), q = yawPitchOf(a.forward, to), b = cameraBasis(q.yaw, q.pitch, to, rollTo(a.forward, a.up, to));
+      close(b.up, a.up); close(b.right, a.right);
+    }
+  });
+  it('keeps a valid up from a file and drops a bad one', () => {
+    const c = (up: unknown) => sanitizeCulture({ format: 'youniverse-culture', vantage: { pos: [0, 0, 0], up }, constellations: [] }).vantage.up;
+    expect(c([0, 0, -2])).toEqual([0, 0, -1]);
+    for (const bad of [undefined, [0, 0, 0], [0, 1], ['a', 0, 1], [NaN, 0, 1]]) expect(c(bad)).toBeUndefined();
   });
 });

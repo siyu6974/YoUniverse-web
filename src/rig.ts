@@ -123,12 +123,12 @@ export interface FigureLayout { points: UV[]; anchors: [number, number, number];
  * The figure fills the middle `fit` of the square so a drawing has room around it. Also picks the three stars that
  * span the largest triangle as anchors. Null when the stars are too few or all in one line.
  */
-export function figureLayout(dirs: Vec3[], fit = 0.62): FigureLayout | null {
+export function figureLayout(dirs: Vec3[], fit = 0.62, skyUp: Vec3 = [0, 0, 1]): FigureLayout | null {
   if (dirs.length < 3) return null;
   const dt = (p: Vec3, q: Vec3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
   const centre = normalize(dirs.reduce((s, d) => [s[0] + d[0], s[1] + d[1], s[2] + d[2]] as Vec3, [0, 0, 0] as Vec3));
-  let up: Vec3 = [0, 0, 1];
-  if (Math.abs(dt(up, centre)) > 0.98) up = [1, 0, 0];
+  let up = skyUp;
+  if (Math.abs(dt(up, centre)) > 0.98) up = Math.abs(centre[0]) > 0.98 ? [0, 0, 1] : [1, 0, 0];
   const k = dt(up, centre);
   const north = normalize([up[0] - k * centre[0], up[1] - k * centre[1], up[2] - k * centre[2]]);
   const right: Vec3 = [centre[1] * north[2] - centre[2] * north[1], centre[2] * north[0] - centre[0] * north[2], centre[0] * north[1] - centre[1] * north[0]];

@@ -7,7 +7,7 @@ import {
   sanitizeCulture, saveLocalCulture, segmentsOf, type Constellation, type RegistryEntry, type SkyCulture,
 } from './culture';
 import {
-  add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3, fmtMag,
+  add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, NORTH, rollTo, scale, sub, yawPitchOf, type Vec3, fmtMag,
 } from './math';
 import { figureLayout, fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
 import { searchStars } from './search';
@@ -87,7 +87,9 @@ const NEAR = 0.6; // light-years within which you count as "at" a vantage point
 
 let cat: Catalog;
 let renderer: Renderer;
-const cam: Camera = { pos: [0, 0, 0], yaw: 1.2, pitch: 0.2, fov: 60 };
+const cam: Camera = { pos: [0, 0, 0], yaw: 1.2, pitch: 0.2, fov: 60, up: NORTH, roll: 0 };
+/** The sky turning over from one culture's up to another's: how far it started tilted, and when. */
+let turnOver: { from: number; t0: number } | null = null;
 let profile: Profile;
 let registry: RegistryEntry[] = [];
 let local: SkyCulture[] = [];
@@ -129,7 +131,7 @@ const ctx = overlay.getContext('2d')!;
 // ---------- projection ----------
 function proj() {
   const f = 1 / Math.tan((cam.fov * Math.PI) / 360);
-  return { fx: f / (cssW / cssH), fy: f, basis: cameraBasis(cam.yaw, cam.pitch) };
+  return { fx: f / (cssW / cssH), fy: f, basis: cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll) };
 }
 function project(dir: Vec3, p = proj()): { x: number; y: number } | null {
   const z = dot(p.basis.forward, dir);
@@ -221,6 +223,7 @@ async function activate(id: string | null, quiet = false) {
     renderer.updateLineSet(lineSet, segmentBuffer(segs));
     updateFades(true);
     localStorage.setItem('yo.active', c.id);
+    setUp(c.vantage.up ?? NORTH);
     if (!quiet && distanceToVantage(c) > NEAR) {
       const gone = figures.filter((f) => f.fade < 0.05).length;
       toast(gone > figures.length / 2
@@ -308,10 +311,27 @@ function highlight(f: Figure | null) {
   renderer.updateLineSet(hiSet, f ? segmentBuffer(segmentsOf(f.c.lines)) : new Float32Array(0));
 }
 
+// ---------- which way is up ----------
+/** Turns the sky to stand the way a culture's makers saw it, still looking at the same spot. */
+function setUp(up: Vec3) {
+  if (dot(up, cam.up) > 0.99999) return;
+  const b = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll);
+  const along = (yaw: number, pitch: number) => yawPitchOf(cameraBasis(yaw, pitch, cam.up).forward, up);
+  if (warp) {
+    // A flight under way keeps turning towards the same star.
+    const from = along(warp.yaw0, warp.pitch0), to = along(warp.yaw1, warp.pitch1), dy = to.yaw - from.yaw;
+    Object.assign(warp, { yaw0: from.yaw, pitch0: from.pitch, yaw1: from.yaw + Math.atan2(Math.sin(dy), Math.cos(dy)), pitch1: to.pitch });
+  }
+  const roll = rollTo(b.forward, b.up, up);
+  Object.assign(cam, yawPitchOf(b.forward, up), { up, roll });
+  turnOver = { from: roll, t0: performance.now() };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cam.roll = 0; turnOver = null; }
+}
+
 // ---------- travel ----------
 function flyTo(target: Vec3, opts: { lookAt?: Vec3; lower?: number; done?: () => void } = {}) {
   const dist = len(sub(target, cam.pos));
-  const look = yawPitchOf(opts.lookAt ? sub(opts.lookAt, cam.pos) : dist > 1e-6 ? sub(target, cam.pos) : cameraBasis(cam.yaw, cam.pitch).forward);
+  const look = yawPitchOf(opts.lookAt ? sub(opts.lookAt, cam.pos) : dist > 1e-6 ? sub(target, cam.pos) : cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll).forward, cam.up);
   let dy = look.yaw - cam.yaw;
   dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   warp = {
@@ -594,7 +614,7 @@ function startDraw() {
       h('button', { class: 'primary', onclick: async () => {
         const c: SkyCulture = {
           format: 'youniverse-culture', v: 1, id: newId(), name: name.value.trim() || 'My sky culture', origin: 'mine',
-          vantage: { pos: [...cam.pos] as Vec3, label: placeLabel(cam.pos) }, constellations: [],
+          vantage: { pos: [...cam.pos] as Vec3, label: placeLabel(cam.pos), ...(cam.up === NORTH ? {} : { up: cam.up }) }, constellations: [],
         };
         if (author.value.trim()) { c.author = author.value.trim(); localStorage.setItem('yo.author', c.author); }
         local.push(c);
@@ -804,7 +824,7 @@ const STUDIO = 512;
 
 /** The figure's stars on the studio canvas, as seen from where it was drawn. Null when it cannot hold a picture. */
 function studioLayout(f: Figure) {
-  const l = figureLayout(f.stars.map((i) => normalize(sub(starPos(cat, i), f.from))));
+  const l = figureLayout(f.stars.map((i) => normalize(sub(starPos(cat, i), f.from))), undefined, active?.vantage.up);
   return l && { ...l, px: l.points.map(([u, v]) => [u * STUDIO, v * STUDIO] as [number, number]) };
 }
 
@@ -983,6 +1003,7 @@ function cultureDetail(c: SkyCulture): HTMLElement {
     c.description && h('p', {}, c.description),
     h('p', { class: 'muted' }, `Drawn from ${c.vantage.label ?? placeLabel(c.vantage.pos)}` + (d > NEAR ? `, ${fmtLy(d)} from you. ` : '. '),
       d > NEAR && h('button', { class: 'link', onclick: () => { closeDrawer(); flyTo([...c.vantage.pos] as Vec3); } }, 'Go there')),
+    c.vantage.up && len(c.vantage.pos) < 0.01 && dot(c.vantage.up, NORTH) < -0.5 && h('p', { class: 'muted' }, 'Shown with south up, as people in the Southern Hemisphere see it.'),
     c.license && h('p', { class: 'muted' }, `Licence: ${c.license}`),
     h('div', { class: 'row' },
       mine && serverOn && h('button', { class: 'primary', onclick: () => publishCulture(c) }, tokens[c.id] ? 'Publish changes' : 'Publish'),
@@ -1380,8 +1401,14 @@ function step(now: number) {
   const odpr = Math.min(devicePixelRatio || 1, 2);
   if (overlay.width !== Math.round(cssW * odpr) || overlay.height !== Math.round(cssH * odpr)) { overlay.width = Math.round(cssW * odpr); overlay.height = Math.round(cssH * odpr); }
 
+  if (turnOver) {
+    const t = clamp((now - turnOver.t0) / 1600, 0, 1);
+    cam.roll = turnOver.from * (1 - easeInOut(t));
+    if (t >= 1) { cam.roll = 0; turnOver = null; }
+  }
+
   // Flight
-  const b = cameraBasis(cam.yaw, cam.pitch);
+  const b = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll);
   const fwd = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0) + stick.y;
   const side = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + stick.x;
   const vert = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0) + stick.v;
@@ -1430,7 +1457,7 @@ function step(now: number) {
   }
   if (pointer.inside && pointer.type === 'mouse' && now - hoverAt > 60 && !overlay.classList.contains('dragging')) {
     hoverAt = now;
-    const view = [pointer.x, pointer.y, cam.pos[0], cam.pos[1], cam.pos[2], cam.yaw, cam.pitch, cam.fov, cssW, cssH, clock.years];
+    const view = [pointer.x, pointer.y, cam.pos[0], cam.pos[1], cam.pos[2], cam.yaw, cam.pitch, cam.roll, ...cam.up, cam.fov, cssW, cssH, clock.years];
     if (hoverChanged(hoverView, view)) hoverStar = pickStar(cat, cam.pos, rayAt(pointer.x, pointer.y), pxToRad(12), limitingMagnitude(cam.fov) + 0.8)?.index ?? -1;
     hoverView = view;
   } else if (!pointer.inside || pointer.type !== 'mouse') { hoverStar = -1; hoverView = null; }
@@ -1556,9 +1583,10 @@ function drawOverlay(now: number, odpr: number) {
 /** Development only, used by scripts/shots.mjs and `?scene=`: jump straight to a fixed view with no flight animation. */
 async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null; years?: number }) {
   warp = null; hideCard(); closeModal();
-  cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60;
-  if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
+  cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60; cam.up = NORTH; cam.roll = 0;
+  if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos)), cam.up));
   await activate(s.culture ?? null, true);
+  cam.roll = 0; turnOver = null;
   if (s.years) { if ($('time-bar').hidden) await openTime(); setYears(s.years); } else closeTime();
 }
 
@@ -1612,7 +1640,7 @@ async function boot() {
   $('loading').hidden = true;
   document.body.classList.remove('loading');
   requestAnimationFrame(step);
-  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)))); } , scene: devScene,
+  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
     // Puts the observer where a flight to a star ends.
     arrive: (id: number) => { const p = starPos(cat, starIdx(id)); cam.pos = add(p, scale(normalize(sub(cam.pos, p)), 0.05)); },
     // Used by scripts/shots.mjs: adds a culture as if this visitor had drawn it.
