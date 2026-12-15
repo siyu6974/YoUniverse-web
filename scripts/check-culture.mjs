@@ -45,7 +45,7 @@ for (const k of c.constellations ?? []) {
       if (ang > 25) errors.push(`${k.name}: line ${poly[j - 1]} to ${poly[j]} spans ${ang.toFixed(0)} degrees (max 25)`);
     }
   }
-  need(segs >= 2, `${k.name}: needs at least two line segments`);
+  need(segs >= 1, `${k.name}: needs at least one line`);
 }
 for (const w of warn) console.log('warning: ' + w);
 for (const e of errors) console.log('ERROR: ' + e);

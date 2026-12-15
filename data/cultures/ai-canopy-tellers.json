@@ -1,51 +1,1343 @@
 {
-  "format": "youniverse-culture",
-  "v": 1,
-  "id": "ai-canopy-tellers",
-  "name": "The Canopy Tellers",
-  "author": "AI-generated",
-  "origin": "ai",
-  "description": "AI-generated sky culture. The Canopy Tellers are an invented rainforest people who live in the high branches and see the night only through gaps in the leaves, so they tell it in small scenes. Their whole sky is one long cycle about Tikki Long-Tail, a tree-dwelling honey-thief who steals, lies and gets caught, and about everyone and everything he wronged along the way.",
-  "vantage": {
-    "pos": [
-      36.93,
-      -11.83,
-      322.1
+ "format": "youniverse-culture",
+ "v": 1,
+ "id": "ai-canopy-tellers",
+ "name": "The Canopy Tellers",
+ "author": "AI-generated",
+ "origin": "ai",
+ "description": "AI-generated sky culture. The Canopy Tellers are an invented rainforest people who live in houses in the high branches and count the ground as somewhere you fall to. They eat figs, palm fruit, grubs and the honey of stingless bees, fear the spotted cat, the snake that looks like a vine and the branch that does not hold, and joke about almost everything else. They see the night only through gaps in the leaves, so their sky is small scenes: a twig, a pair, a bent chain, whatever fits in one gap, with a few big figures seen only from the tallest tree. Nearly all of it belongs to one long teasing cycle about Tikki Long-Tail, a tree-dwelling honey-thief, and everyone he has wronged.",
+ "vantage": {
+  "pos": [
+   36.93,
+   -11.83,
+   322.1
+  ],
+  "label": "near HIP 112519"
+ },
+ "constellations": [
+  {
+   "id": "tall-fork",
+   "name": "The Tall Fork",
+   "story": "The one tree that stands above all the others, split in two at the top. Climb to the fork on a clear night and you can see every story at once, which is too many, so mostly we don't.",
+   "lines": [
+    [
+     8867,
+     15824,
+     18201,
+     17316,
+     18485,
+     17917,
+     22961
     ],
-    "label": "near HIP 112519"
+    [
+     18485,
+     15824,
+     4694
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/tall-fork.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.7631,
+       0.4125
+      ],
+      "star": 8867
+     },
+     {
+      "uv": [
+       0.2369,
+       0.81
+      ],
+      "star": 22961
+     },
+     {
+      "uv": [
+       0.5518,
+       0.19
+      ],
+      "star": 4694
+     }
+    ]
+   }
   },
-  "constellations": [
-    {"id":"tikki","name":"Tikki Long-Tail","story":"Here he is, the honey-thief, hanging by his curled tail with one hand reaching for something that is not his. He is the brightest thing in the sky and he would like you to know it.","lines":[[5361,40679,44262,45330,45290,46873,33864],[40679,43778]],"artwork":{"src":"cultures/ai-canopy-tellers/tikki.svg","anchors":[{"uv":[0.19,0.5529],"star":45290},{"uv":[0.6188,0.8067],"star":33864},{"uv":[0.5987,0.1933],"star":43778}]}},
-    {"id":"grandmother","name":"Grandmother Teller","story":"She sits highest of all, where the sky turns round her like children round a fire, and she never moves from her place. Every story up there is hers, and she will tell you Tikki was a liar and then tell you his side anyway.","lines":[[11734,37285,47060],[37285,26949,32861,36444,39007,31857,33017],[32861,45787]],"artwork":{"src":"cultures/ai-canopy-tellers/grandmother.svg","anchors":[{"uv":[0.3906,0.2751],"star":47060},{"uv":[0.81,0.6535],"star":33017},{"uv":[0.19,0.5792],"star":45787}]}},
-    {"id":"night-walker","name":"The Spotted Night-Walker","story":"Nobody says her name after dark. She walks the big branches without bending them, and the one time Tikki tricked her she let him go, so that he would spend every night afterwards wondering why.","lines":[[98940,91630,92493,87727,91324,88611],[92493,86149,91770],[87727,87538]],"artwork":{"src":"cultures/ai-canopy-tellers/night-walker.svg","anchors":[{"uv":[0.2075,0.7634],"star":98940},{"uv":[0.19,0.2441],"star":88611},{"uv":[0.81,0.6338],"star":91770}]}},
-    {"id":"fruit-hook","name":"The Fruit Hook","story":"A long pole with a crook at the end for pulling down what hangs too far out. The people made it to reach fruit, and Tikki borrowed it to reach other people's fruit, which is a different thing.","lines":[[81831,74565,72438,72973,68849,67415]],"artwork":{"src":"cultures/ai-canopy-tellers/fruit-hook.svg","anchors":[{"uv":[0.2776,0.3077],"star":81831},{"uv":[0.19,0.537],"star":72438},{"uv":[0.81,0.6934],"star":67415}]}},
-    {"id":"old-sloth","name":"The Old Sloth","story":"She hangs by her hooks and takes a day to answer a question. Tikki sold her the same leaf three times, and on the fourth day she slowly, slowly took hold of his tail.","lines":[[5916,42365,44572],[42365,39427,25846,34858,40959],[39427,44343]],"artwork":{"src":"cultures/ai-canopy-tellers/old-sloth.svg","anchors":[{"uv":[0.4013,0.19],"star":44572},{"uv":[0.6982,0.6735],"star":34858},{"uv":[0.3816,0.5611],"star":44343}]}},
-    {"id":"honey-hive","name":"The Honey Hive","story":"The stingless bees hung it under the thickest bough and sealed it with wax. Tikki put his whole arm in up to the shoulder, and the honey you see dripping below it is what he could not lick off before he was caught.","lines":[[4430,4417,3292,3293,3496,2914,5423,8053],[2914,2848],[5423,5554]],"artwork":{"src":"cultures/ai-canopy-tellers/honey-hive.svg","anchors":[{"uv":[0.708,0.2021],"star":3293},{"uv":[0.2825,0.4784],"star":8053},{"uv":[0.7174,0.7818],"star":2848}]}},
-    {"id":"rope-bridge","name":"The Rope Bridge","story":"The people knotted it from tree to tree so nobody need touch the ground. Tikki untied one end for a joke and tied it back wrong, so it still sags in the middle, and you hold on with both hands.","lines":[[101878,90368,97118,87458,99441,102269,98091,103771,101497],[99441,90624]],"artwork":{"src":"cultures/ai-canopy-tellers/rope-bridge.svg","anchors":[{"uv":[0.81,0.5904],"star":101878},{"uv":[0.4392,0.3787],"star":102269},{"uv":[0.2508,0.568],"star":101497}]}},
-    {"id":"fig-tree","name":"The Great Fig Tree","story":"The mother tree, whose fruit feeds everyone who can climb and half of those who cannot. Tikki told each animal the figs were ripe on a different day so he could eat alone, and that is why they now all come at once and shout.","lines":[[4694,10326,9741,15481,17842,10285],[10326,13234,7635],[13234,8990]],"artwork":{"src":"cultures/ai-canopy-tellers/fig-tree.svg","anchors":[{"uv":[0.3957,0.7887],"star":4694},{"uv":[0.19,0.2328],"star":10285},{"uv":[0.81,0.2113],"star":8990}]}},
-    {"id":"honey-climber","name":"The Honey-Climber","story":"The first woman to climb to the hive with a smoking torch and a basket on her back. She did all the work, and Tikki met her at the bottom to explain why half of it was his.","lines":[[26142,26111,26246,26484,26176,25865,26386],[26111,25134,27569],[25134,27761,30810]],"artwork":{"src":"cultures/ai-canopy-tellers/honey-climber.svg","anchors":[{"uv":[0.759,0.6821],"star":25865},{"uv":[0.5,0.19],"star":27569},{"uv":[0.241,0.6043],"star":30810}]}},
-    {"id":"palm-fruit","name":"The Bunch of Palm Fruit","story":"A whole heavy bunch, red and oily, enough for a feast. Count the stars, children: there is one fewer than there should be, and you know who was last seen near it.","lines":[[81131,79871,80520,85666,86404],[79871,78581,78166],[85666,86805]],"artwork":{"src":"cultures/ai-canopy-tellers/palm-fruit.svg","anchors":[{"uv":[0.374,0.7887],"star":86404},{"uv":[0.7873,0.3125],"star":78581},{"uv":[0.19,0.422],"star":86805}]}},
-    {"id":"caiman","name":"The Caiman","story":"He lies in the flooded forest with only his eyes above the water. Tikki used his back as a bridge by calling him a log, and the caiman is still deciding whether that was an insult.","lines":[[7280,7593,4412,5436,3172,1559],[4412,116349]],"artwork":{"src":"cultures/ai-canopy-tellers/caiman.svg","anchors":[{"uv":[0.19,0.5657],"star":7280},{"uv":[0.81,0.3652],"star":1559},{"uv":[0.6749,0.7118],"star":116349}]}},
-    {"id":"night-moth","name":"The Night Moth","story":"She has eyes painted on her wings because Tikki told her the owl was afraid of being stared at. For once he told the truth by accident, and he has been cross about it ever since.","lines":[[33740,16449,25352,20905],[25352,24382,29846]],"artwork":{"src":"cultures/ai-canopy-tellers/night-moth.svg","anchors":[{"uv":[0.192,0.81],"star":33740},{"uv":[0.7506,0.19],"star":20905},{"uv":[0.7441,0.7648],"star":29846}]}},
-    {"id":"coiled-snake","name":"The Coiled Snake","story":"The tree boa sleeps wound up like a fern tip with her tail trailing over the branch. Tikki mistook the tail for a vine and pulled, and that, children, is why he has one short finger.","lines":[[79563,80407,86930,80675,80606,84475,81412,88107,91016],[80675,81508]],"artwork":{"src":"cultures/ai-canopy-tellers/coiled-snake.svg","anchors":[{"uv":[0.81,0.4529],"star":80606},{"uv":[0.19,0.1961],"star":91016},{"uv":[0.6799,0.8039],"star":81508}]}},
-    {"id":"nest","name":"The Weaver's Nest","story":"A ring of woven grass at the bottom of the sky, left open on one side for the bird to come and go. Tikki slept in it uninvited, and that is why weaver birds now build with the door underneath.","lines":[[113862,111769,110710,106777,100426,97125,89907,104853,92565,104395,106888]],"artwork":{"src":"cultures/ai-canopy-tellers/nest.svg","anchors":[{"uv":[0.2338,0.81],"star":113862},{"uv":[0.7662,0.352],"star":104853},{"uv":[0.2509,0.19],"star":106888}]}},
-    {"id":"blowpipe","name":"The Blowpipe","story":"Long, straight and silent, and it points away from the houses. The hunter aimed it at Tikki once and only once, and Tikki has kept a tree trunk between them ever since.","lines":[[65270,65730,98072,71880,73328]],"artwork":{"src":"cultures/ai-canopy-tellers/blowpipe.svg","anchors":[{"uv":[0.81,0.7168],"star":65270},{"uv":[0.6719,0.494],"star":65730},{"uv":[0.19,0.2832],"star":73328}]}},
-    {"id":"gourd-drum","name":"The Gourd Drum","story":"When something is stolen the people beat it, and the sound goes through every tree. Tikki once hid inside it to escape the beating he deserved, which was the worst hiding place he ever chose.","lines":[[44274,47829,47519,47458,50166,53107,52274,50541],[52274,54789],[50541,44274]],"artwork":{"src":"cultures/ai-canopy-tellers/gourd-drum.svg","anchors":[{"uv":[0.81,0.6398],"star":44274},{"uv":[0.5534,0.2362],"star":50166},{"uv":[0.19,0.6674],"star":54789}]}},
-    {"id":"broken-branch","name":"The Broken Branch","story":"This is the branch Tikki swore would hold him and all the stolen plantains too. It did not, and that, children, is why you test a branch with one foot before you trust it with two.","lines":[[110127,110379,113305,2137,3713],[110379,111311]]},
-    {"id":"seed-pods","name":"The Two Seed Pods","story":"Two pods on one stalk, one full and one that Tikki emptied and stuffed with pebbles. Shake both before you trade, children, and listen.","lines":[[86430,70972,68893,76398],[68893,63139,60810,61192],[63139,63231]]},
-    {"id":"hanging-liana","name":"The Hanging Liana","story":"The long vine everybody swings on. Tikki greased it with fruit pulp to see the howler slip, forgot, and used it himself the same evening.","lines":[[110646,110264,109147,110143,107191,104765],[110143,110676]]},
-    {"id":"horned-beetle","name":"The Horned Beetle","story":"Small, armoured and never in a hurry. He won the race against Tikki by riding in his fur the whole way and stepping off at the end.","lines":[[94187,98390,97998,94419],[97998,99321,101000],[99321,98987,97320]]},
-    {"id":"notched-ladder","name":"The Notched Ladder","story":"A trunk cut with footholds, leaning from the lower branches to the houses. Tikki cut one notch too shallow on purpose, and Grandmother says count them going up, every time.","lines":[[23398,21674,20326,21423,19296,19762],[21674,19680]]},
-    {"id":"long-flood","name":"The Long Flood","story":"Once a year the river climbs into the forest and the floor becomes sky, with fish swimming among the roots. Tikki said he had ordered it himself, and was believed for one whole season.","lines":[[116266,116400,114470,113505,113367,111351,111444,110574,110006,109592],[110574,112373]]},
-    {"id":"umbrella-leaf","name":"The Umbrella Leaf","story":"The biggest leaf in the forest, held by its stem when the rain comes straight down. Tikki chewed a hole in the middle of his cousin's leaf, and that is why you check yours before the clouds do.","lines":[[5577,10316,12659,10692,11193,6332,10918],[11193,9669]]},
-    {"id":"tree-frog","name":"The Tree Frog","story":"He sings for rain from a cup of water in a leaf. Tikki promised him a pond in the treetops and delivered a puddle, and the frog sings about it to this day, loudly, all night.","lines":[[106300,58778,56045,55056,62378],[58778,60300,66692]]},
-    {"id":"flood-raft","name":"The Flood Raft","story":"Logs lashed with vine and one pole to push with, for the season when the forest floor is water. Tikki poled it out, lost the pole, and had to be fetched home by the people he had borrowed it from.","lines":[[102241,103082,107368,106657,105558],[106657,107006]]},
-    {"id":"howler","name":"The Howler","story":"He owns the dawn and roars to say so. Tikki told him the sun was late because someone had been roaring too softly, and that, children, is why you are woken so early.","lines":[[79751,80461,80745,78355,82628,76434,75812],[82628,82330,79920,82964]]},
-    {"id":"tarantula","name":"The Tarantula","story":"She keeps a tidy burrow in the crook of a bough and minds her own business. Tikki hid stolen eggs there, and now everyone knocks before they blame her.","lines":[[117005,117764,379,2499,3536],[117764,114790],[117764,115314,117084],[2499,2605]]},
-    {"id":"snare","name":"The Snare","story":"A loop of cord at the end of a bent sapling, set by the people after the third empty basket. It caught Tikki by the tail, and it is drawn empty only because he talked his way out before morning.","lines":[[97745,96971,97057,96451,95649,99329,89065]]},
-    {"id":"rattle","name":"The Baby's Rattle","story":"A dry pod on a stick, full of seeds, to shake when the baby cries. Tikki stole it to see what was inside, and found only seeds, which made him angrier than anything.","lines":[[13497,14292,17661,17457,17805],[17457,14318]]},
-    {"id":"tattling-macaw","name":"The Tattling Macaw","story":"She saw everything from her perch and told everyone before noon. Without her Tikki would never have been caught, and without Tikki she would have nothing to say.","lines":[[112940,111805,107653,110518,105937],[110518,111592,112085,112558],[111592,114806],[112085,108729]]},
-    {"id":"tapir","name":"The Tapir at the Water","story":"Big, shy and down on the wet ground where canopy people seldom look. Tikki told him the stars were fruit, and he has been standing with his nose up waiting for one to drop.","lines":[[28309,33492,35169,32672,30270,30251],[35169,37711,39318],[30270,33769]]},
-    {"id":"ants-road","name":"The Ants' Road","story":"The leaf-cutters carry their green sails along it, one behind another, and never go round anything. Tikki tried to make them carry him, and they carried his dinner instead.","lines":[[62240,60531,109348,53905,47866,45425]]}
-  ]
+  {
+   "id": "fruit-hook",
+   "name": "The Fruit Hook",
+   "story": "A long pole with a crook at the end, for pulling down what hangs too far out. The people made it to reach fruit, and Tikki borrowed it to reach other people's fruit, which is a different thing.",
+   "lines": [
+    [
+     66667,
+     61089,
+     68893,
+     92050,
+     74869,
+     76820,
+     81831,
+     74565
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/fruit-hook.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.7873,
+       0.46
+      ],
+      "star": 61089
+     },
+     {
+      "uv": [
+       0.2127,
+       0.232
+      ],
+      "star": 92050
+     },
+     {
+      "uv": [
+       0.2725,
+       0.8086
+      ],
+      "star": 74565
+     }
+    ]
+   }
+  },
+  {
+   "id": "greased-liana",
+   "name": "The Greased Liana",
+   "story": "The long vine everybody swings on, with a kink in it where it caught on a branch. Tikki greased it with fruit pulp to see the howler slip, forgot, and used it himself the same evening.",
+   "lines": [
+    [
+     113505,
+     109055,
+     109147,
+     101768,
+     100129
+    ]
+   ]
+  },
+  {
+   "id": "tikki",
+   "name": "Tikki Long-Tail",
+   "story": "Here he is, the honey-thief, with one bright eye, hanging off the branch by a foot to reach for something that is not his, and his long tail dangling behind. He would like you to know he is the handsomest thing in the sky.",
+   "lines": [
+    [
+     98940,
+     92493,
+     85411,
+     83639
+    ],
+    [
+     85411,
+     94873,
+     89631
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/tikki.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2206,
+       0.2995
+      ],
+      "star": 98940
+     },
+     {
+      "uv": [
+       0.7794,
+       0.3382
+      ],
+      "star": 83639
+     },
+     {
+      "uv": [
+       0.5985,
+       0.81
+      ],
+      "star": 89631
+     }
+    ]
+   }
+  },
+  {
+   "id": "long-leaf",
+   "name": "The Long Leaf",
+   "story": "A narrow leaf with a dripping tip, the kind the rain runs off. Tikki hid behind one once, and it would have worked if he had tucked in his tail.",
+   "lines": [
+    [
+     99243,
+     91770,
+     86149,
+     87538,
+     99243
+    ]
+   ]
+  },
+  {
+   "id": "umbrella-leaf",
+   "name": "The Umbrella Leaf",
+   "story": "The biggest leaf in the forest, held by its stem when the rain comes straight down. Tikki chewed a hole in his cousin's, and that is why you check yours before the clouds do.",
+   "lines": [
+    [
+     109592,
+     111444,
+     113367,
+     114470,
+     116266,
+     111444
+    ]
+   ]
+  },
+  {
+   "id": "tree-frog",
+   "name": "The Tree Frog",
+   "story": "Flat on a leaf with all four legs out, singing for rain. Tikki promised him a pond in the treetops and delivered a puddle, and the frog sings about it to this day, loudly, all night.",
+   "lines": [
+    [
+     80520,
+     79871,
+     81131
+    ],
+    [
+     79871,
+     78581,
+     91754
+    ],
+    [
+     78581,
+     78166
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/tree-frog.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2914,
+       0.292
+      ],
+      "star": 81131
+     },
+     {
+      "uv": [
+       0.7086,
+       0.19
+      ],
+      "star": 91754
+     },
+     {
+      "uv": [
+       0.665,
+       0.81
+      ],
+      "star": 78166
+     }
+    ]
+   }
+  },
+  {
+   "id": "tree-boa",
+   "name": "The Tree Boa",
+   "story": "She sleeps wound round like a fern tip with her tail trailing up over the branch. Tikki mistook the tail for a vine and pulled, and that, children, is why he has one short finger.",
+   "lines": [
+    [
+     86805,
+     89549,
+     84712,
+     85666,
+     94787,
+     92794,
+     93847,
+     98558,
+     95474
+    ],
+    [
+     89549,
+     98854
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/tree-boa.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.5978,
+       0.8043
+      ],
+      "star": 94787
+     },
+     {
+      "uv": [
+       0.19,
+       0.2846
+      ],
+      "star": 95474
+     },
+     {
+      "uv": [
+       0.6624,
+       0.1957
+      ],
+      "star": 98854
+     }
+    ]
+   }
+  },
+  {
+   "id": "broken-branch",
+   "name": "The Broken Branch",
+   "story": "This is the branch Tikki swore would hold him and all the stolen plantains too. It did not, and that is why you test a branch with one foot before you trust it with two.",
+   "lines": [
+    [
+     14781,
+     14318,
+     13845,
+     13871
+    ]
+   ]
+  },
+  {
+   "id": "open-beak",
+   "name": "The Open Beak",
+   "story": "The macaw's beak, wide open, because she saw everything and is telling it. Without her Tikki would never have been caught, and without Tikki she would have nothing to say.",
+   "lines": [
+    [
+     94536,
+     84087,
+     89171,
+     91374
+    ]
+   ]
+  },
+  {
+   "id": "hammock",
+   "name": "The Hammock",
+   "story": "Slung between two boughs and sagging just right. It is empty because its owner is out looking for whoever ate his supper.",
+   "lines": [
+    [
+     87562,
+     82827,
+     85966,
+     85000
+    ]
+   ]
+  },
+  {
+   "id": "rope-bridge",
+   "name": "The Rope Bridge",
+   "story": "Knotted from tree to tree so nobody need touch the ground. Tikki untied one end for a joke and tied it back wrong, so it sags, and you hold on with both hands.",
+   "lines": [
+    [
+     21391,
+     22056,
+     19933,
+     24614
+    ]
+   ]
+  },
+  {
+   "id": "little-bat",
+   "name": "The Little Bat",
+   "story": "Wings half open, just letting go of the branch. She sleeps upside down, so she is the only one who has ever seen Tikki's lies the right way up.",
+   "lines": [
+    [
+     7635,
+     13234,
+     10326,
+     9741
+    ]
+   ]
+  },
+  {
+   "id": "snare",
+   "name": "The Snare",
+   "story": "A loop of cord on a bent sapling, set by the people after the third empty basket. It caught Tikki by the tail, and it hangs empty only because he talked his way out before morning.",
+   "lines": [
+    [
+     17566,
+     17457,
+     17661,
+     17532,
+     17566,
+     18677,
+     14292,
+     13497,
+     9293,
+     8001,
+     9544
+    ],
+    [
+     18677,
+     116423
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/snare.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.4367,
+       0.2268
+      ],
+      "star": 17457
+     },
+     {
+      "uv": [
+       0.745,
+       0.7732
+      ],
+      "star": 9293
+     },
+     {
+      "uv": [
+       0.19,
+       0.5411
+      ],
+      "star": 116423
+     }
+    ]
+   }
+  },
+  {
+   "id": "sloth-arm",
+   "name": "The Old Sloth's Arm",
+   "story": "One long arm with its hook of claws at the end, coming down slowly. Tikki sold her the same leaf three times, and on the fourth day she slowly, slowly took hold of his tail.",
+   "lines": [
+    [
+     42449,
+     33607,
+     39840,
+     36087,
+     38406,
+     38057,
+     42904
+    ]
+   ]
+  },
+  {
+   "id": "honey-hive",
+   "name": "The Honey Hive",
+   "story": "The stingless bees hung it under the thickest bough and sealed it with wax. Tikki put his whole arm in up to the shoulder, and he is still sticky.",
+   "lines": [
+    [
+     6985,
+     7036,
+     3564,
+     5011,
+     7083,
+     6985
+    ]
+   ]
+  },
+  {
+   "id": "caiman-jaws",
+   "name": "The Caiman's Jaws",
+   "story": "Down in the flooded forest he lies with his mouth wide open, a bright star at the tip of his chin and another at the hinge. Tikki crossed on his back by calling him a log, and the caiman is still deciding whether that was an insult.",
+   "lines": [
+    [
+     27919,
+     27298,
+     25920,
+     21677,
+     24378,
+     24785,
+     26662,
+     26386
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/caiman-jaws.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.19,
+       0.757
+      ],
+      "star": 27919
+     },
+     {
+      "uv": [
+       0.81,
+       0.6248
+      ],
+      "star": 24378
+     },
+     {
+      "uv": [
+       0.3701,
+       0.2649
+      ],
+      "star": 26386
+     }
+    ]
+   }
+  },
+  {
+   "id": "carrying-basket",
+   "name": "The Carrying Basket",
+   "story": "A square basket with its strap hanging loose. The honey-climber carried it up full and down full, and Tikki met her at the bottom to explain why half of it was his.",
+   "lines": [
+    [
+     4282,
+     4562,
+     4699,
+     5222,
+     5554,
+     4562
+    ]
+   ]
+  },
+  {
+   "id": "open-door",
+   "name": "The Open Door",
+   "story": "Two posts and a lintel, and nothing across the bottom. Somebody left the house open, children, and you know who walks in when a house is left open.",
+   "lines": [
+    [
+     66528,
+     66227,
+     63260,
+     67415
+    ]
+   ]
+  },
+  {
+   "id": "night-moth",
+   "name": "The Night Moth",
+   "story": "She has eyes painted on her wings because Tikki told her the owl hates being stared at. For once he told the truth by accident, and he has been cross about it ever since.",
+   "lines": [
+    [
+     96451,
+     96531,
+     94882,
+     95649,
+     99754
+    ]
+   ]
+  },
+  {
+   "id": "buttress-root",
+   "name": "The Buttress Root",
+   "story": "The root that arches out from the great trunk, tall enough to shelter under. It is the only part of the ground we have a kind word for.",
+   "lines": [
+    [
+     16294,
+     16262,
+     9524,
+     19119
+    ]
+   ]
+  },
+  {
+   "id": "short-finger",
+   "name": "The Short Finger",
+   "story": "Tikki's own finger, crooked and one joint short. Ask him how he lost it and you get a different story every night, none of them with a snake in it.",
+   "lines": [
+    [
+     85437,
+     86404,
+     85009,
+     89654
+    ]
+   ]
+  },
+  {
+   "id": "blowpipe",
+   "name": "The Blowpipe",
+   "story": "Long, straight and silent, with the dart case hanging at the hunter's end. It was aimed at Tikki once and only once, and he has kept a tree trunk between them ever since.",
+   "lines": [
+    [
+     23361,
+     17254,
+     18567,
+     16785,
+     17406,
+     12788
+    ],
+    [
+     17406,
+     16203
+    ]
+   ]
+  },
+  {
+   "id": "tree-house",
+   "name": "The House in the Branches",
+   "story": "A floor, four corners and the poles that hold it to the tree. Faint, because the fire is banked and everyone inside is asleep, or pretending.",
+   "lines": [
+    [
+     47267,
+     47881,
+     47052,
+     46986,
+     47267,
+     46278
+    ],
+    [
+     46986,
+     47458
+    ],
+    [
+     47052,
+     50166
+    ]
+   ]
+  },
+  {
+   "id": "ants-road",
+   "name": "The Ants' Road",
+   "story": "The leaf-cutters carry their green sails along it, one behind another, turning where the branch turns. Tikki tried to make them carry him, and they carried his dinner instead.",
+   "lines": [
+    [
+     110006,
+     108846,
+     108579,
+     110977,
+     103726
+    ]
+   ]
+  },
+  {
+   "id": "ripe-figs",
+   "name": "The Ripe Figs",
+   "story": "Two figs on one twig, and the big one is the brightest thing in the whole sky. Tikki told each animal they would be ripe on a different day so he could eat alone, and that is why everyone now comes at once and shouts.",
+   "lines": [
+    [
+     5361,
+     45290,
+     115382,
+     50655,
+     51659
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/ripe-figs.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.81,
+       0.3296
+      ],
+      "star": 5361
+     },
+     {
+      "uv": [
+       0.3616,
+       0.357
+      ],
+      "star": 45290
+     },
+     {
+      "uv": [
+       0.19,
+       0.6704
+      ],
+      "star": 51659
+     }
+    ]
+   }
+  },
+  {
+   "id": "hanging-spider",
+   "name": "The Hanging Spider",
+   "story": "She let herself down on one thread from the knot at the top of the sky, the one star that never moves. Everything else swings round her, and she says that is exactly how she planned it.",
+   "lines": [
+    [
+     112757,
+     112476,
+     100640,
+     102269,
+     99441,
+     90368,
+     100640
+    ],
+    [
+     102269,
+     103771
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/hanging-spider.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.5086,
+       0.19
+      ],
+      "star": 112757
+     },
+     {
+      "uv": [
+       0.7181,
+       0.81
+      ],
+      "star": 90368
+     },
+     {
+      "uv": [
+       0.2819,
+       0.7968
+      ],
+      "star": 103771
+     }
+    ]
+   }
+  },
+  {
+   "id": "water-gourd",
+   "name": "The Water Gourd",
+   "story": "A fat gourd with its stalk left on for a handle. Tikki drank it dry and filled it with river mud, and somebody's grandfather has not forgiven him yet.",
+   "lines": [
+    [
+     116344,
+     115314,
+     117084,
+     114522,
+     116344,
+     115945
+    ]
+   ]
+  },
+  {
+   "id": "notched-ladder",
+   "name": "The Notched Ladder",
+   "story": "A trunk cut with footholds, up to the houses. Tikki cut one notch too shallow on purpose, so count them going up, every time.",
+   "lines": [
+    [
+     91826,
+     84123,
+     85920,
+     84854
+    ]
+   ]
+  },
+  {
+   "id": "honey-climber",
+   "name": "The Honey-Climber",
+   "story": "The first woman to go up to the hive, one hand steadying her head, the smoking torch held high in the other and the basket swinging from her elbow. She did all the climbing and all the smoking-out, and still came home with half.",
+   "lines": [
+    [
+     35806,
+     33888,
+     33065,
+     34354,
+     35806,
+     38062
+    ],
+    [
+     34354,
+     33769,
+     30270,
+     32672,
+     35169,
+     37711
+    ],
+    [
+     33065,
+     29582
+    ],
+    [
+     30270,
+     30251
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/honey-climber.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2327,
+       0.4126
+      ],
+      "star": 38062
+     },
+     {
+      "uv": [
+       0.5876,
+       0.8025
+      ],
+      "star": 32672
+     },
+     {
+      "uv": [
+       0.7673,
+       0.19
+      ],
+      "star": 29582
+     }
+    ]
+   }
+  },
+  {
+   "id": "cat-on-the-bough",
+   "name": "The Cat on the Bough",
+   "story": "Nobody says her name after dark. She sits up on the big branch with one eye brighter than the other and her tail hanging down, twitching; the one time Tikki tricked her she let him go, so that he would spend every night wondering why.",
+   "lines": [
+    [
+     5916,
+     42365,
+     39427,
+     25846
+    ],
+    [
+     39427,
+     44343,
+     40959,
+     40679
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/cat-on-the-bough.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.3758,
+       0.2129
+      ],
+      "star": 5916
+     },
+     {
+      "uv": [
+       0.6242,
+       0.5775
+      ],
+      "star": 40959
+     },
+     {
+      "uv": [
+       0.457,
+       0.81
+      ],
+      "star": 40679
+     }
+    ]
+   }
+  },
+  {
+   "id": "leaf-cup",
+   "name": "The Leaf Cup",
+   "story": "A leaf folded to hold a mouthful of rain. Drink quickly, children, before someone with a long tail offers to hold it for you.",
+   "lines": [
+    [
+     28333,
+     28645,
+     24197,
+     29657
+    ]
+   ]
+  },
+  {
+   "id": "tapir",
+   "name": "The Tapir",
+   "story": "Big, shy and down on the wet ground, with his long nose drooping. Tikki told him the stars were fruit, and he has stood there ever since waiting for one to drop.",
+   "lines": [
+    [
+     44572,
+     45633,
+     48753,
+     49441,
+     48265
+    ]
+   ]
+  },
+  {
+   "id": "brown-river",
+   "name": "The Brown River",
+   "story": "From up here it is only a crooked shine between the trees, going nowhere in a hurry. Once a year it climbs into the forest, and Tikki said he had ordered that himself and was believed for a whole season.",
+   "lines": [
+    [
+     11900,
+     15510,
+     10692,
+     11193,
+     6332,
+     9669,
+     10918,
+     11286,
+     13294,
+     12686,
+     12355,
+     9618,
+     5506
+    ]
+   ]
+  },
+  {
+   "id": "inchworm",
+   "name": "The Inchworm",
+   "story": "Hump up, stretch out, hump up, stretch out, all the way round the bottom of the sky. He is measuring it, and when he has finished he will tell us how much Tikki owes.",
+   "lines": [
+    [
+     7574,
+     9577,
+     14540,
+     5934,
+     21368,
+     10031,
+     28288,
+     4273,
+     24549
+    ]
+   ]
+  },
+  {
+   "id": "horned-beetle",
+   "name": "The Horned Beetle",
+   "story": "Broad in the back, with two horns up and never in a hurry. He won the race against Tikki by riding in his fur the whole way and stepping off at the end.",
+   "lines": [
+    [
+     98027,
+     100021,
+     107653,
+     110518,
+     105937
+    ],
+    [
+     100021,
+     106888,
+     111805,
+     107653
+    ]
+   ]
+  },
+  {
+   "id": "grandmother",
+   "name": "Grandmother and the Listener",
+   "story": "The old teller by her fire, and one small child who has stayed awake past the end. Every story up here is hers, and she will tell you Tikki was a liar and then tell you his side anyway.",
+   "lines": [
+    [
+     37285,
+     11734
+    ]
+   ]
+  },
+  {
+   "id": "clinging-baby",
+   "name": "The Clinging Baby",
+   "story": "A mother and the little one who rides on her back and will not let go. Tikki offered to mind it for an afternoon; nobody has asked him twice.",
+   "lines": [
+    [
+     3292,
+     4417
+    ]
+   ]
+  },
+  {
+   "id": "owl-eyes",
+   "name": "The Owl's Eyes",
+   "story": "One wide open and one half shut. She sees perfectly well with both, children, she just likes you to think you have a chance.",
+   "lines": [
+    [
+     3172,
+     5436
+    ]
+   ]
+  },
+  {
+   "id": "smoking-torch",
+   "name": "The Smoking Torch",
+   "story": "The torch that smokes the bees quiet, and one spark dropping from it. Tikki carried it once and smoked himself out of his own hiding place.",
+   "lines": [
+    [
+     100935,
+     105387
+    ]
+   ]
+  },
+  {
+   "id": "hooked-thorn",
+   "name": "The Hooked Thorn",
+   "story": "The climbing palm's thorn, that lets you go forwards and never back. It has a tuft of somebody's tail fur on it.",
+   "lines": [
+    [
+     23712,
+     15508,
+     25273
+    ]
+   ]
+  },
+  {
+   "id": "seed-pods",
+   "name": "The Two Seed Pods",
+   "story": "Two pods on one stalk, one full and one that Tikki emptied and stuffed with pebbles. Shake both before you trade, and listen.",
+   "lines": [
+    [
+     100720,
+     71635
+    ]
+   ]
+  },
+  {
+   "id": "two-bees",
+   "name": "The Two Bees",
+   "story": "Two stingless bees flying home so close together you need young eyes to split them. They are the ones who told the hive who it was.",
+   "lines": [
+    [
+     107244,
+     110663
+    ]
+   ]
+  },
+  {
+   "id": "perch",
+   "name": "The Perch",
+   "story": "A bare stick with nobody on it. The macaw has just gone to tell someone something, and she will be back.",
+   "lines": [
+    [
+     3536,
+     2499
+    ]
+   ]
+  },
+  {
+   "id": "fleas",
+   "name": "The Fleas",
+   "story": "Two of them, close as anything, jumped off Tikki's back the night he fell in the river. He says he misses them.",
+   "lines": [
+    [
+     18458,
+     22496
+    ]
+   ]
+  },
+  {
+   "id": "dart",
+   "name": "The Dart",
+   "story": "One dart, still flying, a hand's width behind where Tikki was a moment ago.",
+   "lines": [
+    [
+     92572,
+     92400
+    ]
+   ]
+  },
+  {
+   "id": "bent-knee",
+   "name": "The Bent Knee",
+   "story": "Somebody crouching on a branch, and all you can see through the leaves is the knee. Whose knee it is depends on who is telling it and what has gone missing.",
+   "lines": [
+    [
+     93846,
+     92226,
+     92678
+    ]
+   ]
+  },
+  {
+   "id": "hand-axe",
+   "name": "The Hand Axe",
+   "story": "A handle and a stone head, for cutting notches and opening hives. Tikki borrowed it to crack one nut and brought back the handle.",
+   "lines": [
+    [
+     74913,
+     73108,
+     73047
+    ]
+   ]
+  },
+  {
+   "id": "dropped-feather",
+   "name": "The Dropped Feather",
+   "story": "A long tail feather with a little bend in it, drifting down. The macaw says Tikki pulled it out; Tikki says he was only holding on.",
+   "lines": [
+    [
+     21423,
+     20326,
+     21674
+    ]
+   ]
+  },
+  {
+   "id": "firefly",
+   "name": "The Firefly and Her Follower",
+   "story": "A bright one and a dim one who goes wherever she goes. He has been asking her the same question since before the flood.",
+   "lines": [
+    [
+     66448,
+     68484
+    ]
+   ]
+  },
+  {
+   "id": "ember",
+   "name": "The Ember",
+   "story": "A coal carried between houses on a leaf, with a bit of ash beside it. Carry fire slowly, children, and never hand it to anyone who is grinning.",
+   "lines": [
+    [
+     25589,
+     23211
+    ]
+   ]
+  },
+  {
+   "id": "fern-crozier",
+   "name": "The Fern Tip",
+   "story": "A young fern still rolled up at the top, with one bright drop of dew on the stem. Leave it alone and it opens; Tikki unrolled one to hurry it, and it never forgave him.",
+   "lines": [
+    [
+     31839,
+     36425,
+     33740,
+     29846,
+     19412,
+     24672,
+     27902,
+     32161,
+     34000,
+     32961
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/fern-crozier.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2686,
+       0.3338
+      ],
+      "star": 31839
+     },
+     {
+      "uv": [
+       0.653,
+       0.19
+      ],
+      "star": 29846
+     },
+     {
+      "uv": [
+       0.6332,
+       0.81
+      ],
+      "star": 32161
+     }
+    ]
+   }
+  },
+  {
+   "id": "hanging-nest",
+   "name": "The Hanging Nest",
+   "story": "Woven grass, roofed over, with the door left open at the side. Tikki slept in it uninvited, and that is why the weaver birds now build with the door underneath.",
+   "lines": [
+    [
+     107551,
+     109065,
+     112602,
+     112940,
+     113522,
+     111677,
+     110966
+    ]
+   ]
+  },
+  {
+   "id": "lone-palm",
+   "name": "The Lone Palm",
+   "story": "A straight trunk with two fronds left at the top and one root showing at the bottom. It used to have a whole bunch of red fruit, and you know who was last seen near it.",
+   "lines": [
+    [
+     17812,
+     20216,
+     22987,
+     19680,
+     21194
+    ],
+    [
+     19680,
+     23398
+    ]
+   ]
+  },
+  {
+   "id": "howler",
+   "name": "The Howler",
+   "story": "Walking the high branch on all fours with his tail up, on his way to roar at the dawn. Tikki told him the sun was late because someone had been roaring too softly, and that is why you are woken so early.",
+   "lines": [
+    [
+     102888,
+     99938,
+     105692,
+     105632,
+     106917,
+     107076,
+     111311,
+     110896
+    ],
+    [
+     106917,
+     109089
+    ],
+    [
+     99938,
+     101497
+    ]
+   ]
+  },
+  {
+   "id": "gap-in-the-leaves",
+   "name": "The Gap in the Leaves",
+   "story": "A hole in the roof of the forest with nothing in it at all. That is the one Grandmother looks through, and she says the best stories are in there and you have to bring your own.",
+   "lines": [
+    [
+     55056,
+     50788,
+     45330,
+     46873,
+     50193,
+     61204
+    ]
+   ]
+  },
+  {
+   "id": "grub-stick",
+   "name": "The Grub Stick",
+   "story": "A long stick, split at the working end, for teasing fat grubs out of rotten wood. Tikki uses his short finger instead and says it is better, which it is not.",
+   "lines": [
+    [
+     101630,
+     99157,
+     96859,
+     92565,
+     104853,
+     88440
+    ]
+   ]
+  },
+  {
+   "id": "cook-fire",
+   "name": "The Cook-Fire",
+   "story": "A good fire at the bottom, one coal that has rolled out of it, and the smoke going up crooked between the houses. Follow the smoke backwards and you find supper; Tikki always does.",
+   "lines": [
+    [
+     30365,
+     26004,
+     26569,
+     117660,
+     25364,
+     31605,
+     30049,
+     31330,
+     23630
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/cook-fire.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.3221,
+       0.81
+      ],
+      "star": 30365
+     },
+     {
+      "uv": [
+       0.3538,
+       0.19
+      ],
+      "star": 30049
+     },
+     {
+      "uv": [
+       0.7226,
+       0.4256
+      ],
+      "star": 23630
+     }
+    ]
+   }
+  },
+  {
+   "id": "spinning-seed",
+   "name": "The Spinning Seed",
+   "story": "The winged seed that lets go of the high twig and comes down turning, bright in the middle. Children chase them; Tikki bets on where they land and moves them when you blink.",
+   "lines": [
+    [
+     87458,
+     97118,
+     101878,
+     87400,
+     89901
+    ],
+    [
+     87400,
+     91016
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/spinning-seed.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.3454,
+       0.1971
+      ],
+      "star": 87458
+     },
+     {
+      "uv": [
+       0.6546,
+       0.581
+      ],
+      "star": 89901
+     },
+     {
+      "uv": [
+       0.4693,
+       0.81
+      ],
+      "star": 91016
+     }
+    ]
+   }
+  },
+  {
+   "id": "pod-on-the-trunk",
+   "name": "The Pod on the Trunk",
+   "story": "The sweet pod that grows straight out of the bark, no twig, no warning. It is the brightest thing on that tree and it has tooth marks in it already.",
+   "lines": [
+    [
+     16449,
+     25352,
+     29417,
+     20905,
+     32778
+    ],
+    [
+     29417,
+     24382,
+     30606
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-canopy-tellers/pod-on-the-trunk.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2866,
+       0.6936
+      ],
+      "star": 16449
+     },
+     {
+      "uv": [
+       0.5093,
+       0.19
+      ],
+      "star": 32778
+     },
+     {
+      "uv": [
+       0.7134,
+       0.6842
+      ],
+      "star": 24382
+     }
+    ]
+   }
+  }
+ ]
 }

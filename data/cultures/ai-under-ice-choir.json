@@ -1,53 +1,1390 @@
 {
-  "format": "youniverse-culture",
-  "v": 1,
-  "id": "ai-under-ice-choir",
-  "name": "The Under-Ice Choir",
-  "author": "AI-generated",
-  "origin": "ai",
-  "description": "An AI-generated sky culture. The Choir are an invented people who live in the dark ocean beneath a shell of ice and see the stars only on pilgrimage to the cracks and breathing holes, so for them hearing comes before sight and the sky is a score: singers, drums, horns, bells and one great silence, set among the beasts, tools and terrors of their own cold water. Their star lore is recited as verse and response, and doubles as a calendar of thaws.",
-  "vantage": {
-    "pos": [
-      -3.1466,
-      113.8517,
-      -585.1794
+ "format": "youniverse-culture",
+ "v": 1,
+ "id": "ai-under-ice-choir",
+ "name": "The Under-Ice Choir",
+ "author": "AI-generated",
+ "origin": "ai",
+ "description": "An AI-generated sky culture. The Choir are an invented people who live around warm vents in the dark ocean beneath a shell of ice, eating krill, fish and the green they scrape from the roof, and who see the stars only on pilgrimage to the cracks and breathing holes. Hearing comes before sight for them, so the sky is a score: most figures are short phrases of a few stars, a note and its echo, a verse and its response, set among the tools, beasts, halls and hazards of their own cold water. They fear the open surface, where nothing echoes, and they joke about flat singers, snoring elders and cooks. Their star lore is recited as verse and response.",
+ "vantage": {
+  "pos": [
+   -3.1466,
+   113.8517,
+   -585.1794
+  ],
+  "label": "near HIP 28880"
+ },
+ "constellations": [
+  {
+   "id": "pilgrim",
+   "name": "The Pilgrim",
+   "story": "Verse: who goes up? Response: one at a time, and slowly. The Pilgrim swims for the crack with one arm reaching and legs trailing, and the three bright stars are the breath she is saving for the way down.",
+   "lines": [
+    [
+     24314,
+     24378,
+     26662,
+     27298,
+     30251
     ],
-    "label": "near HIP 28880"
+    [
+     24378,
+     26246,
+     25920,
+     29280
+    ],
+    [
+     26246,
+     30248
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/pilgrim.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.6526,
+       0.2977
+      ],
+      "star": 24314
+     },
+     {
+      "uv": [
+       0.4146,
+       0.19
+      ],
+      "star": 30251
+     },
+     {
+      "uv": [
+       0.3956,
+       0.81
+      ],
+      "star": 29280
+     }
+    ]
+   }
   },
-  "constellations": [
-    {"id":"hearth-vent","name":"The Hearth Vent","story":"Verse: where does warmth come from? Response: from below, always from below. The blinding star is the one vent that never went cold, lifted into the sky so that pilgrims at the cracks would not forget the way home; its chimney stands under it and its warm currents stream away above.","lines":[[19907,23392,23412,19907],[23412,28808],[28808,22245,25070,23785],[28808,20567,22683],[20567,21008],[28808,21247]],"artwork":{"src":"cultures/ai-under-ice-choir/hearth-vent.svg","anchors":[{"uv":[0.6259,0.81],"star":19907},{"uv":[0.2715,0.2961],"star":23785},{"uv":[0.6066,0.19],"star":22683}]}},
-    {"id":"breathing-hole","name":"The Breathing Hole","story":"The Choir teach that the sky is a second shell of ice, and this is the hole kept open in it, with one bright plume of breath standing on its rim. Whoever sees it must hold their own breath until an elder has named it aloud, for two breaths at one hole is a quarrel.","lines":[[27919,31605,33492,31152,32727,30049,27919],[30049,28919,30365]],"artwork":{"src":"cultures/ai-under-ice-choir/breathing-hole.svg","anchors":[{"uv":[0.7168,0.5206],"star":27919},{"uv":[0.2832,0.6089],"star":32727},{"uv":[0.5247,0.19],"star":30365}]}},
-    {"id":"first-crack","name":"The First Crack","story":"The ice did not open politely the first time; it tore, and forked, and this is the line it drew. Children learn its bends by tracing them on each other's palms. A crack that runs with the First Crack may be surfaced beside; a crack that crosses it is left to close alone.","lines":[[40921,41179,39073,39840,36245,35132,37711],[39073,38388,38062,35169,32247]],"artwork":{"src":"cultures/ai-under-ice-choir/first-crack.svg","anchors":[{"uv":[0.19,0.2351],"star":40921},{"uv":[0.658,0.7649],"star":37711},{"uv":[0.8034,0.5444],"star":32247}]}},
-    {"id":"conductor","name":"The Conductor","story":"She floats with both arms held out toward the Choir Ring and her tail hanging still, and she has not yet given the downbeat. Verse: when will she begin? Response: we are the bar before the song. The bright star is her throat, where the first note is being kept.","lines":[[46795,67252,68028,46795],[46795,68484,70896,57020],[68484,71635,73108,74913,78149],[71635,37405,76066]],"artwork":{"src":"cultures/ai-under-ice-choir/conductor.svg","anchors":[{"uv":[0.81,0.2895],"star":67252},{"uv":[0.6155,0.7268],"star":70896},{"uv":[0.19,0.3689],"star":78149}]}},
-    {"id":"choir-ring","name":"The Choir Ring","story":"Eight singers float in a circle with their faces turned inward, as the people do when they sing a crack closed at the end of a thaw. The red singer keeps the pitch and the others follow. It is bad manners to begin a closing song before the whole Ring can be seen through the gap.","lines":[[80520,82295,85437,86404,82023,81131,78166,78581,80520]],"artwork":{"src":"cultures/ai-under-ice-choir/choir-ring.svg","anchors":[{"uv":[0.6823,0.8033],"star":80520},{"uv":[0.19,0.5827],"star":86404},{"uv":[0.7682,0.1967],"star":78166}]}},
-    {"id":"hymn-whale","name":"The Hymn-Whale","story":"The oldest of the slow beasts, whose single song takes a lifetime to pass from her jaw to her flukes. Every hymn the people own is a few notes overheard from it. Her two bright stars are the jaw; when she closes it, the elders say, the piece is over and the ice will let go.","lines":[[60531,49958,44471,44952],[60531,62240,59566,56393,52268,44471],[56393,57267,57497]],"artwork":{"src":"cultures/ai-under-ice-choir/hymn-whale.svg","anchors":[{"uv":[0.2035,0.3285],"star":60531},{"uv":[0.81,0.2934],"star":44952},{"uv":[0.3501,0.7497],"star":57497}]}},
-    {"id":"long-icicle","name":"The Long Icicle","story":"A ledge of old ice with one spike hanging from it, pointing down toward home. It is the sign of the dripping thaw, when the ceiling weeps but does not yet break, and each drop is counted as one beat of rest. A diver lost under a strange sky follows the point of the Icicle and is found.","lines":[[22744,22496,24378,25218,26484],[26484,26246,26176,25920]],"artwork":{"src":"cultures/ai-under-ice-choir/long-icicle.svg","anchors":[{"uv":[0.6307,0.2849],"star":22496},{"uv":[0.3693,0.3925],"star":26484},{"uv":[0.392,0.81],"star":25920}]}},
-    {"id":"thaw-bell","name":"The Thaw Bell","story":"It hangs mouth-down with its clapper drawn back, and it is rung once, by no one, when the ice is about to split. The old say they feel it in their teeth. Verse: who rang it? Response: do not ask; pack the sledges.","lines":[[29395,30451,31062,33260,34354,35317,35806,33270,29395],[33260,33888,32408]],"artwork":{"src":"cultures/ai-under-ice-choir/thaw-bell.svg","anchors":[{"uv":[0.81,0.6743],"star":29395},{"uv":[0.4395,0.2501],"star":33260},{"uv":[0.19,0.7499],"star":35806}]}},
-    {"id":"ice-grazer","name":"The Ice-Grazer","story":"A fat and patient beast that swims on its back and scrapes the green from the underside of the ice, never hurrying, never looking down. Its bright head star is its rasping mouth. The scraping is the first sound a child of the Choir is taught to tell from silence.","lines":[[45425,48202,33930,52003,44065,46011,45425],[44065,57340,56817],[33930,51486,50229]],"artwork":{"src":"cultures/ai-under-ice-choir/ice-grazer.svg","anchors":[{"uv":[0.81,0.4012],"star":45425},{"uv":[0.5394,0.6583],"star":52003},{"uv":[0.19,0.5327],"star":56817}]}},
-    {"id":"waiter-at-the-hole","name":"The Waiter at the Hole","story":"On the open surface, where there is no roof and no echo, something stands over the breathing holes on four legs and waits. Its two eyes are the brightest things in that part of the sky. It is not sung to. Pilgrims who see it through a crack go down without finishing the verse.","lines":[[26129,24199,7622,5075,26129],[24199,936,1702,116722,10156,11407,12916],[10156,13639]],"artwork":{"src":"cultures/ai-under-ice-choir/waiter-at-the-hole.svg","anchors":[{"uv":[0.81,0.5333],"star":26129},{"uv":[0.4084,0.355],"star":116722},{"uv":[0.19,0.645],"star":12916}]}},
-    {"id":"antiphon","name":"The Antiphon","story":"Two singers lean their foreheads together, one bright star each, and between them they hold a single arch of sound. One gives the verse and the other the response, and neither remembers which of them began. Marriages are sung beneath them.","lines":[[43812,46382,44689,49441,45809,51475,45196],[44689,39028],[45809,42087,44972]],"artwork":{"src":"cultures/ai-under-ice-choir/antiphon.svg","anchors":[{"uv":[0.4839,0.81],"star":45196},{"uv":[0.7317,0.3117],"star":39028},{"uv":[0.2918,0.19],"star":44972}]}},
-    {"id":"pilgrim","name":"The Pilgrim","story":"The first of the people to swim up and not turn back at the cold: arms raised, tail parted, bright head already in the crack. Every pilgrim to the cracks goes in this shape, and is told beforehand: look once, name what you see, come down.","lines":[[43376,39681,39344,36453,36474],[41969,39344,48237],[36474,42010,42904],[36474,44155,50532]],"artwork":{"src":"cultures/ai-under-ice-choir/pilgrim.svg","anchors":[{"uv":[0.5264,0.19],"star":43376},{"uv":[0.7011,0.6221],"star":42904},{"uv":[0.2989,0.81],"star":50532}]}},
-    {"id":"climbed-out","name":"The One Who Climbed Out","story":"One pilgrim did not come down. He hauled himself onto the surface and stood up under the whole sky with his arms lifted, and he is standing there still, at the top of everything, with nothing over him. Verse: what did he hear? Response: nothing. That is why we do not go.","lines":[[20001,7574,4417,9618,15824,17316,25273,26569],[11734,4417],[9618,24162,21262,17501]],"artwork":{"src":"cultures/ai-under-ice-choir/climbed-out.svg","anchors":[{"uv":[0.805,0.3447],"star":20001},{"uv":[0.195,0.3265],"star":26569},{"uv":[0.5252,0.81],"star":17501}]}},
-    {"id":"shell-horn","name":"The Great Shell-Horn","story":"A long horn with its bell flared wide, blown from the narrow end by the current itself. Its note is too low to hear and is known only because the lamps shiver. It is sounded, they say, for the dead, who are the only ones with patience for the whole of it.","lines":[[100129,21427,17286,85966,37250,51690,61393,52481,37250]],"artwork":{"src":"cultures/ai-under-ice-choir/shell-horn.svg","anchors":[{"uv":[0.19,0.5223],"star":100129},{"uv":[0.7057,0.5605],"star":37250},{"uv":[0.6914,0.3948],"star":52481}]}},
-    {"id":"tusk-horn","name":"The Tusk Horn","story":"The curved horn cut from the tooth of a slow beast that died of age and was thanked for it. Its bright star is the mouthpiece. It calls the sledges in before the ice shuts, three long notes and no more, because a fourth would be begging.","lines":[[51686,42893,55145,62414,49186,47165,46424]],"artwork":{"src":"cultures/ai-under-ice-choir/tusk-horn.svg","anchors":[{"uv":[0.655,0.19],"star":51686},{"uv":[0.7049,0.3596],"star":42893},{"uv":[0.2951,0.81],"star":46424}]}},
-    {"id":"slow-drum","name":"The Slow Drum","story":"A hoop of hide with the beater just leaving it. The Slow Drum is struck once in each thaw, and the people insist that all its strokes together are one rhythm, which nobody now alive has heard as far as the second beat.","lines":[[19970,21896,25387,25038,18201,17406,18697,19970],[17406,24596,24314]],"artwork":{"src":"cultures/ai-under-ice-choir/slow-drum.svg","anchors":[{"uv":[0.4904,0.1987],"star":25387},{"uv":[0.7557,0.6006],"star":18697},{"uv":[0.2443,0.81],"star":24314}]}},
-    {"id":"pilgrim-sledge","name":"The Pilgrim Sledge","story":"The sledge that runs upside down along the underside of the ice, loaded with the old and the very young, its tow-pole reaching ahead. Its bright star is the lamp at the stern. When it stands high the families set out for the cracks, and the journey is sung, not counted.","lines":[[101768,7257,117955,16775,18800,10489],[101768,104765,106973,8847,18800]]},
-    {"id":"lantern-fish","name":"The Lantern Fish","story":"A small-headed fish that carries its own lamp on a stalk before it, and so has never once seen where it has been. The lure is offered to children as a lesson: a light you hold in front of your own face shows you less than the dark does.","lines":[[25865,26142,26662,28256,27298,25865],[28256,32675],[32826,32675,36013,32826],[28256,30251,32161]],"artwork":{"src":"cultures/ai-under-ice-choir/lantern-fish.svg","anchors":[{"uv":[0.81,0.6232],"star":25865},{"uv":[0.19,0.6983],"star":36013},{"uv":[0.5168,0.3017],"star":32161}]}},
-    {"id":"kelp-forest","name":"The Kelp Forest","story":"Two tall fronds and a side blade rising from one holdfast, swaying toward the First Crack as kelp sways toward any light. The forest is where the people are born and where they hang their sleeping slings. To say of a song that it has kelp in it is the highest praise.","lines":[[33769,32769,31165,34404,31241],[33769,35131,35266,35087,34687,38343],[35087,37541,39750]]},
-    {"id":"hook-and-line","name":"The Hook and Line","story":"The first fisher let a line up through a crack instead of down, to learn what the sky would bite with. The line still hangs there with its hook curled back at the end, and nothing has taken it. Verse: is it patience? Response: it is a long patience.","lines":[[87921,85666,85000,86804,87655,83001,81879,82264]]},
-    {"id":"ink-thrower","name":"The Ink-Thrower","story":"The many-armed one who was startled, once, at the beginning, and threw the ink that is still spreading between the stars. Its mantle points upward and its arms trail below. The people do not hold it to blame; they only ask it, at each thaw, to be calm.","lines":[[79806,80896,73189,75783,84721,85500,79806],[73189,60724,44934],[75783,67795,30863],[75783,60452,34657]]},
-    {"id":"cradle-sling","name":"The Cradle Sling","story":"A sling of woven kelp hung between two bright stars, sagging with the weight of a sleeper. Every child of the Choir is rocked in one by the tide, and the lullaby has no words, only the hum the mother's ribs make. It is the one figure that may be looked at without being named.","lines":[[21558,16101,16786,21465,25318,23197,26199,26104,26287,22818]]},
-    {"id":"tuning-tines","name":"The Tuning Tines","story":"A long bone with two prongs, struck against the ice to give the Choir its pitch. The prongs in the sky have drifted apart, which is why, the singers explain with great dignity, the Choir is sometimes flat and it is nobody's fault.","lines":[[29354,29869,31330,33186,38670,39983],[39983,38960,42452,42449],[39983,38406,38057,37912]]},
-    {"id":"harpoon","name":"The Harpoon","story":"Thrown in hunger at a slow beast by a hunter whose name has been taken out of every song. It has a barbed head and a long shaft, and it has never arrived, and it has never fallen. It is shown to the young when they first ask why the people take only what dies of age.","lines":[[51700,52317,45450,46608,51700],[45450,55492,41876,48183,64616,51456]]},
-    {"id":"deep-eel","name":"The Deep Eel","story":"The Eel is the last thing seen before a crack freezes over, winding away with its head tucked down. It carries the memory of the sky back to the bottom so the songs can be checked against it. In the closing thaw the youngest singer recites the whole sky to the Eel, and any figure forgotten is taught again.","lines":[[34651,57524,51348,54304,47866,47719,46841,33054,44498,36638]]},
-    {"id":"meltwater-run","name":"The Meltwater Run","story":"A channel of fresh water that winds across the top of the ice and spills over in a short fall at one end. No one has touched it; it runs on the wrong side of the world. Its rising marks the loud thaw, when the ice groans and the old are moved to deeper halls.","lines":[[88440,89065],[86805,89065,97776,105979,101827,104418,12047,106133]]},
-    {"id":"sunken-lamp","name":"The Sunken Lamp","story":"A lamp dropped by a careless watcher, still glowing where it settled, with its cord trailing off behind it. Verse: who dropped it? Response: we all did; pick up your own. Finding it means the season is turning, and the watchers begin counting sleeps until the ice shuts.","lines":[[2901,24130,9121,114701,24130],[114701,113907,9367,114189],[113907,116288,3125]]},
-    {"id":"krill-net","name":"The Krill Net","story":"A plain net of knotted gut, two cords and the ties between them, hung out to drain. Nothing holy is said about it. It is in the sky because someone has to eat before anyone can sing, and the cooks like to point this out during the longer hymns.","lines":[[90516,115472,3108,97494,102648],[92724,104809,101102,98102,102896],[90516,96013,92724],[115472,101102],[97494,98102],[102648,107493,102896]]},
-    {"id":"bone-flute","name":"The Bone Flute","story":"A straight flute of hollow bone with its finger-holes in a row and a crook at the blowing end. It plays only the small tunes: the tune for mending, the tune for scraping hides, the tune for a child who will not sleep. The Conductor has never once looked its way, and it does not mind.","lines":[[12682,9130,4567,10845,13353,24027,19080,25462]]},
-    {"id":"lamp-jelly","name":"The Lamp Jelly","story":"A little glowing bell with its threads let down, drifting where the current takes it. Jellies are the people's lamps, and this is the one that slipped its cage and rose until it stuck to the sky. It pulses, they say, a half-beat behind everything else.","lines":[[67787,66448,58731,69774,64457,67787],[67787,68065,50464],[69774,71126]]},
-    {"id":"shell-rattle","name":"The Shell Rattle","story":"A string of small shells, none of them bright, hung in a loop for a child to shake. It was put in the sky by a grandmother who wanted one evening of quiet and reasoned that up there it could be seen but not heard. The children consider this a great injustice.","lines":[[65730,62964,65085,67451,49121,70435,68214,75015,76515,78044]]},
-    {"id":"sounding-line","name":"The Sounding Line","story":"A weighted cord let down to find the bottom of the sky. The people sound the depth of water by singing into it and waiting; here they had to use a stone, because nothing answered. The stone is still going down.","lines":[[15447,11684,14824,15602,7492,14309,10394,14792],[14792,6617,12306,14792]]},
-    {"id":"great-silence","name":"The Great Silence","story":"A wide ring of faint stars with a gap in it and almost nothing inside. This is the rest written into the score of the sky, and it is counted as carefully as any note. Verse: what is sung here? Response: (the people do not answer; that is the response).","lines":[[2882,11602,8976,14331,4553,116949,111602,377]]},
-    {"id":"anchor-stone","name":"The Anchor Stone","story":"At the very bottom of the sky lies the stone that the whole shell of ice is tied to, shaft upward and flukes spread, so that the roof of the world does not drift away from the floor. Its bright star is the knot. It is the lowest note there is, and it is held, not sung.","lines":[[1072,111155,14664,27211,28778,29021,30814],[28778,29082,25017]]}
-  ]
+  {
+   "id": "old-skate",
+   "name": "The Old Skate",
+   "story": "A flat three-cornered fish that glides along the sea floor and drags a long tail split at the tip. The elders say its wings beat once in each thaw, and that the low hum felt in the floor of the halls is the Skate turning round.",
+   "lines": [
+    [
+     42893,
+     46795,
+     68484,
+     71635
+    ],
+    [
+     46795,
+     62240,
+     60531,
+     52268,
+     56393,
+     62240
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/old-skate.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2585,
+       0.7932
+      ],
+      "star": 71635
+     },
+     {
+      "uv": [
+       0.4339,
+       0.19
+      ],
+      "star": 60531
+     },
+     {
+      "uv": [
+       0.7415,
+       0.3549
+      ],
+      "star": 52268
+     }
+    ]
+   }
+  },
+  {
+   "id": "breathing-hole",
+   "name": "The Great Breathing Hole",
+   "story": "The sky is a second shell of ice, and this is the square hole cut in it and kept open. Whoever sees it holds their own breath until an elder has named it aloud, for two breaths at one hole is a quarrel.",
+   "lines": [
+    [
+     23412,
+     21247,
+     22683,
+     23785,
+     23412
+    ]
+   ]
+  },
+  {
+   "id": "whale-back",
+   "name": "The Whale's Back",
+   "story": "Only the back of the Hymn-Whale is ever seen, arching once out of the dark and going under again. Every hymn the people own is a few notes overheard from her, and nobody has heard her finish.",
+   "lines": [
+    [
+     32675,
+     33492,
+     27919,
+     27465,
+     25865
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/whale-back.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.277,
+       0.81
+      ],
+      "star": 32675
+     },
+     {
+      "uv": [
+       0.5743,
+       0.19
+      ],
+      "star": 27919
+     },
+     {
+      "uv": [
+       0.723,
+       0.7494
+      ],
+      "star": 25865
+     }
+    ]
+   }
+  },
+  {
+   "id": "long-icicle",
+   "name": "The Ledge and the Icicle",
+   "story": "A ledge of old ice with one spike hanging from it, and two bright drops already fallen. It is the sign of the dripping thaw, when the ceiling weeps but does not yet break, and each drop is counted as one beat of rest.",
+   "lines": [
+    [
+     51428,
+     44972,
+     45809,
+     44689,
+     40921,
+     45425
+    ],
+    [
+     44689,
+     39028,
+     32826
+    ],
+    [
+     44972,
+     39028
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/long-icicle.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.19,
+       0.2808
+      ],
+      "star": 51428
+     },
+     {
+      "uv": [
+       0.4732,
+       0.7549
+      ],
+      "star": 45425
+     },
+     {
+      "uv": [
+       0.81,
+       0.2451
+      ],
+      "star": 32826
+     }
+    ]
+   }
+  },
+  {
+   "id": "first-crack",
+   "name": "The First Crack",
+   "story": "The ice did not open politely the first time; it tore, and this is the line it drew, bend after bend. Children learn it by tracing it on each other's palms. A crack that runs with the First Crack may be surfaced beside; one that crosses it is left to close alone.",
+   "lines": [
+    [
+     32672,
+     32247,
+     35169,
+     34354,
+     35132,
+     39318,
+     39840,
+     39681
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/first-crack.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.81,
+       0.2391
+      ],
+      "star": 32672
+     },
+     {
+      "uv": [
+       0.5165,
+       0.7609
+      ],
+      "star": 39318
+     },
+     {
+      "uv": [
+       0.19,
+       0.5761
+      ],
+      "star": 39681
+     }
+    ]
+   }
+  },
+  {
+   "id": "kelp-frond",
+   "name": "The Kelp Frond",
+   "story": "One frond of kelp with its side blades, swaying from the red float at its root. The forest is where the people are born and where they hang their sleeping slings. To say of a song that it has kelp in it is the highest praise.",
+   "lines": [
+    [
+     80520,
+     38425,
+     78149,
+     51871
+    ],
+    [
+     78149,
+     78581
+    ],
+    [
+     38425,
+     75095,
+     76066,
+     75036,
+     74913
+    ],
+    [
+     75095,
+     70652
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/kelp-frond.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2553,
+       0.545
+      ],
+      "star": 80520
+     },
+     {
+      "uv": [
+       0.4504,
+       0.19
+      ],
+      "star": 78581
+     },
+     {
+      "uv": [
+       0.667,
+       0.7301
+      ],
+      "star": 76066
+     }
+    ]
+   }
+  },
+  {
+   "id": "scraper",
+   "name": "The Scraper",
+   "story": "The broad bone blade, with its short grip, that takes the green from the underside of the ice. Nothing holy is said about it. Someone has to eat before anyone can sing, and the cooks like to point this out during the longer hymns.",
+   "lines": [
+    [
+     111602,
+     116949,
+     4553,
+     4190,
+     2882,
+     116949
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/scraper.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.7709,
+       0.2117
+      ],
+      "star": 111602
+     },
+     {
+      "uv": [
+       0.2291,
+       0.19
+      ],
+      "star": 4553
+     },
+     {
+      "uv": [
+       0.368,
+       0.81
+      ],
+      "star": 2882
+     }
+    ]
+   }
+  },
+  {
+   "id": "pilgrim-sledge",
+   "name": "The Pilgrim Sledge",
+   "story": "The sledge that runs upside down along the underside of the ice, its steering post standing at one end and its tow-line paid out ahead. When it stands high the families set out for the cracks, and the journey is sung, not counted.",
+   "lines": [
+    [
+     40300,
+     59017,
+     57267,
+     57497
+    ],
+    [
+     57267,
+     42865,
+     52351
+    ]
+   ]
+  },
+  {
+   "id": "lamp-jelly",
+   "name": "The Lamp Jelly",
+   "story": "A glowing bell with its threads streaming out behind it, one of them very long. Jellies are the people's lamps, and this is the one that slipped its cage and drifted until it stuck to the sky. It pulses, they say, a half-beat behind everything else.",
+   "lines": [
+    [
+     50413,
+     50532,
+     51700,
+     46608,
+     45450,
+     52336,
+     52317,
+     51087
+    ],
+    [
+     50532,
+     48173,
+     44155,
+     49571
+    ],
+    [
+     52317,
+     51700
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/lamp-jelly.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.6015,
+       0.65
+      ],
+      "star": 50413
+     },
+     {
+      "uv": [
+       0.2592,
+       0.6712
+      ],
+      "star": 45450
+     },
+     {
+      "uv": [
+       0.6452,
+       0.19
+      ],
+      "star": 49571
+     }
+    ]
+   }
+  },
+  {
+   "id": "wedge",
+   "name": "The Wedge",
+   "story": "A wedge of whale-rib with the mallet still resting on its head. One is driven into every pilgrim crack so that it cannot shut while someone is above. Verse: who holds the way open? Response: a bone, and whoever remembered the bone.",
+   "lines": [
+    [
+     29354,
+     31330,
+     26004,
+     27334,
+     29562,
+     31330
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/wedge.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2657,
+       0.19
+      ],
+      "star": 29354
+     },
+     {
+      "uv": [
+       0.8042,
+       0.5046
+      ],
+      "star": 27334
+     },
+     {
+      "uv": [
+       0.3139,
+       0.81
+      ],
+      "star": 29562
+     }
+    ]
+   }
+  },
+  {
+   "id": "hand-bell",
+   "name": "The Hand Bell",
+   "story": "A small bell held out at arm's length, rung to say that a sleeper has woken or a meal is ready. It is the only bell in the sky that means nothing serious, and the children are fond of it.",
+   "lines": [
+    [
+     31165,
+     34404,
+     35309,
+     35266,
+     31165,
+     32769
+    ]
+   ]
+  },
+  {
+   "id": "cantors-elbow",
+   "name": "The Cantor's Elbow",
+   "story": "The cantor's arm, crooked and lifted, in the moment before the first note. Everyone has seen that elbow and held their breath under it.",
+   "lines": [
+    [
+     60636,
+     55169,
+     51686,
+     63009
+    ]
+   ]
+  },
+  {
+   "id": "upward-hook",
+   "name": "The Upward Hook",
+   "story": "The first fisher let a line up through a crack instead of down, to learn what the sky would bite with. The hook still hangs there, curled back, from its forked tie, and nothing has taken it. Verse: is it patience? Response: it is a long patience.",
+   "lines": [
+    [
+     26867,
+     92637,
+     92320
+    ],
+    [
+     92637,
+     85500,
+     84721,
+     34284,
+     81826,
+     88327
+    ],
+    [
+     85500,
+     82896
+    ]
+   ]
+  },
+  {
+   "id": "krill-ladle",
+   "name": "The Krill Ladle",
+   "story": "A long-handled ladle hung bowl-down to drain after the meal. When it tips upright at the turn of the season the people say the pot is being filled again, and the young are sent out with the nets.",
+   "lines": [
+    [
+     89654,
+     85966,
+     85531,
+     84087,
+     73313,
+     82113
+    ]
+   ]
+  },
+  {
+   "id": "harpoon",
+   "name": "The Harpoon",
+   "story": "Thrown in hunger at a slow beast by a hunter whose name has been taken out of every song. It has a barbed head and a long shaft, and it has never arrived, and it has never fallen. It is shown to the young when they ask why the people take only what dies of age.",
+   "lines": [
+    [
+     45226,
+     46424,
+     47165,
+     49186,
+     57020,
+     46424
+    ],
+    [
+     49186,
+     62414
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/harpoon.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.19,
+       0.8097
+      ],
+      "star": 45226
+     },
+     {
+      "uv": [
+       0.6774,
+       0.6536
+      ],
+      "star": 46424
+     },
+     {
+      "uv": [
+       0.81,
+       0.1903
+      ],
+      "star": 62414
+     }
+    ]
+   }
+  },
+  {
+   "id": "open-mouth",
+   "name": "The Open Mouth",
+   "story": "A singer's mouth, open and round, seen from in front. Whether it is singing or only yawning is the oldest argument in the halls.",
+   "lines": [
+    [
+     67787,
+     66448,
+     58974,
+     58731,
+     64457
+    ]
+   ]
+  },
+  {
+   "id": "sounding-line",
+   "name": "The Sounding Line",
+   "story": "A weighted cord let down to find the bottom of the sky. The people sound the depth of water by singing into it and waiting; here they had to use two stones, because nothing answered. The stones are still going down.",
+   "lines": [
+    [
+     105979,
+     12047,
+     17245,
+     26129,
+     24199
+    ]
+   ]
+  },
+  {
+   "id": "deep-eel",
+   "name": "The Deep Eel",
+   "story": "The Eel is the last thing seen before a crack freezes over, winding away with its head tucked down. It carries the memory of the sky back to the bottom so the songs can be checked against it. Any figure the youngest singer forgets to recite to the Eel is taught again.",
+   "lines": [
+    [
+     36245,
+     37711,
+     38847,
+     42193,
+     42904,
+     36474,
+     36453,
+     42452,
+     38960,
+     38406,
+     38057
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/deep-eel.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.6541,
+       0.19
+      ],
+      "star": 36245
+     },
+     {
+      "uv": [
+       0.2467,
+       0.5263
+      ],
+      "star": 36453
+     },
+     {
+      "uv": [
+       0.6895,
+       0.7429
+      ],
+      "star": 38406
+     }
+    ]
+   }
+  },
+  {
+   "id": "drying-rack",
+   "name": "The Drying Rack",
+   "story": "A crossbar on two legs where the gutted fish are hung. It stands near the Sledge because nobody travels to the cracks without first asking what there is to eat.",
+   "lines": [
+    [
+     114767,
+     105937,
+     106973,
+     104765,
+     105541,
+     8847,
+     108729,
+     16151
+    ]
+   ]
+  },
+  {
+   "id": "slow-drum",
+   "name": "The Slow Drum",
+   "story": "A hoop of hide with its two beaters just leaving it. The Slow Drum is struck once in each thaw, and the people insist that all its strokes together are one rhythm, which nobody now alive has heard as far as the second beat.",
+   "lines": [
+    [
+     30451,
+     32408,
+     33888,
+     30509
+    ],
+    [
+     33888,
+     35315,
+     35317,
+     35115,
+     33270,
+     32408
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/slow-drum.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.81,
+       0.5039
+      ],
+      "star": 30451
+     },
+     {
+      "uv": [
+       0.5809,
+       0.2177
+      ],
+      "star": 30509
+     },
+     {
+      "uv": [
+       0.2442,
+       0.7115
+      ],
+      "star": 35115
+     }
+    ]
+   }
+  },
+  {
+   "id": "cradle-sling",
+   "name": "The Cradle Sling",
+   "story": "A sling of woven kelp hung by its two ends, sagging with the weight of a sleeper. Every child of the Choir is rocked in one by the tide, and the lullaby has no words, only the hum the mother's ribs make.",
+   "lines": [
+    [
+     55683,
+     40715,
+     58205,
+     37125,
+     58152,
+     56694,
+     59006
+    ]
+   ]
+  },
+  {
+   "id": "hairline",
+   "name": "The Hairline",
+   "story": "The small crack that is heard before it is seen. A watcher who hears it says nothing and counts to forty.",
+   "lines": [
+    [
+     31605,
+     31685,
+     32161,
+     31620
+    ]
+   ]
+  },
+  {
+   "id": "warm-hall",
+   "name": "The Warm Hall",
+   "story": "A domed hall over a vent, with its doorway left open on one side as every hall's must be. Verse: where does warmth come from? Response: from below, always from below.",
+   "lines": [
+    [
+     33260,
+     32184,
+     33005,
+     33769,
+     34249,
+     35131,
+     35757,
+     36667,
+     34887
+    ]
+   ]
+  },
+  {
+   "id": "tuning-tines",
+   "name": "The Tuning Tines",
+   "story": "A forked bone struck against the ice to give the Choir its pitch. The prongs in the sky have drifted apart, which is why, the singers explain with great dignity, the Choir is sometimes flat and it is nobody's fault.",
+   "lines": [
+    [
+     35087,
+     34943,
+     31241,
+     33471
+    ],
+    [
+     31241,
+     33692
+    ]
+   ]
+  },
+  {
+   "id": "pressure-ridge",
+   "name": "The Pressure Ridge",
+   "story": "Where two plates of the roof grind together the ice hangs down in a row of teeth. The ridge groans all through the loud thaw, and the old are moved to deeper halls until it is quiet.",
+   "lines": [
+    [
+     39730,
+     42010,
+     42817,
+     42715,
+     42505,
+     41498,
+     40922
+    ]
+   ]
+  },
+  {
+   "id": "fin",
+   "name": "The Fin",
+   "story": "A single fin standing up out of nothing, with whatever owns it hidden below. It is not sung to. Pilgrims who see it through a crack go down without finishing the verse.",
+   "lines": [
+    [
+     37666,
+     40167,
+     39073,
+     40159,
+     35748
+    ]
+   ]
+  },
+  {
+   "id": "ink-thrower",
+   "name": "The Ink-Thrower",
+   "story": "The many-armed one who was startled, once, at the beginning, and threw the ink that is still spreading between the stars. The people do not blame it; they only ask it, at each thaw, to be calm.",
+   "lines": [
+    [
+     37225,
+     43812,
+     45196,
+     42494,
+     51475,
+     44537
+    ],
+    [
+     42494,
+     46382
+    ]
+   ]
+  },
+  {
+   "id": "tusk-horn",
+   "name": "The Tusk Horn",
+   "story": "The curved horn cut from the tooth of a slow beast that died of age and was thanked for it. Its bright star is the mouthpiece. It calls the sledges in before the ice shuts, three long notes and no more, because a fourth would be begging.",
+   "lines": [
+    [
+     100129,
+     101768,
+     7257,
+     103726
+    ]
+   ]
+  },
+  {
+   "id": "krill-net",
+   "name": "The Krill Net",
+   "story": "A square net of knotted gut on its frame, with the two hauling cords trailing. It hangs at the top of the sky to drain, and the smallest stars around it are what slipped through.",
+   "lines": [
+    [
+     7574,
+     11734,
+     31814,
+     28922,
+     100426
+    ],
+    [
+     31814,
+     35939,
+     52481,
+     28922
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/krill-net.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.4496,
+       0.2026
+      ],
+      "star": 11734
+     },
+     {
+      "uv": [
+       0.1974,
+       0.7135
+      ],
+      "star": 100426
+     },
+     {
+      "uv": [
+       0.7841,
+       0.7135
+      ],
+      "star": 52481
+     }
+    ]
+   }
+  },
+  {
+   "id": "gaff",
+   "name": "The Gaff",
+   "story": "A long pole with a hook lashed to its side, for bringing in what the net cannot hold. The bright star is the point of the hook, kept sharp.",
+   "lines": [
+    [
+     49501,
+     52003,
+     51583,
+     49751,
+     52768
+    ],
+    [
+     52003,
+     44065,
+     50229
+    ]
+   ]
+  },
+  {
+   "id": "shell-rattle",
+   "name": "The Shell Rattle",
+   "story": "A knot of shells on a long bent stick, for a child to shake. It was put in the sky by a grandmother who wanted one evening of quiet and reasoned that up there it could be seen but not heard. The children consider this a great injustice.",
+   "lines": [
+    [
+     61774,
+     55813,
+     53118,
+     39705,
+     51348,
+     57524,
+     34651,
+     39705
+    ]
+   ]
+  },
+  {
+   "id": "bone-flute",
+   "name": "The Bone Flute",
+   "story": "A flute of hollow bone with a crook at the blowing end. It plays only the small tunes: the tune for mending, the tune for scraping hides, the tune for a child who will not sleep.",
+   "lines": [
+    [
+     21427,
+     96971,
+     17286,
+     92134
+    ]
+   ]
+  },
+  {
+   "id": "crab-claw",
+   "name": "The Vent Crab's Claw",
+   "story": "The white crabs of the vents fear nothing and let go of nothing. This claw is open at the bottom of the sky, and the people say the whole shell of ice is what it is waiting to close on.",
+   "lines": [
+    [
+     30764,
+     29211,
+     26199,
+     23197,
+     25017
+    ]
+   ]
+  },
+  {
+   "id": "vent-tongs",
+   "name": "The Vent Tongs",
+   "story": "Two long bones tied at one end, for lifting hot stones from the vent to the cooking hollow. A child's first chore is to carry them without clacking.",
+   "lines": [
+    [
+     51724,
+     65730,
+     43786
+    ],
+    [
+     65730,
+     46016
+    ]
+   ]
+  },
+  {
+   "id": "snoring-elder",
+   "name": "The Snoring Elder",
+   "story": "He lies flat on the sleeping shelf with one arm thrown up over his head, and the bright star is his open mouth. It is the lowest note in the sky, and it is held, not sung.",
+   "lines": [
+    [
+     30814,
+     29082,
+     28778,
+     29021,
+     27211
+    ]
+   ]
+  },
+  {
+   "id": "meeting-currents",
+   "name": "The Meeting of Currents",
+   "story": "Two currents come together here and go on as one, and the little hook at the end is the eddy where lost things collect. Pilgrims who lose the way let themselves drift until they reach it.",
+   "lines": [
+    [
+     101827,
+     98805,
+     101300,
+     104418,
+     117458,
+     5075,
+     7622
+    ],
+    [
+     117458,
+     936
+    ]
+   ]
+  },
+  {
+   "id": "verse-and-response",
+   "name": "Verse and Response",
+   "story": "One loud star and one soft, the soft a little after. Everything the Choir sings is built from this pair.",
+   "lines": [
+    [
+     85666,
+     85000
+    ]
+   ]
+  },
+  {
+   "id": "mother-and-calf",
+   "name": "Mother and Calf",
+   "story": "A slow beast and her young one, keeping close. The calf is faint because it has not yet learned its own song.",
+   "lines": [
+    [
+     33930,
+     46604
+    ]
+   ]
+  },
+  {
+   "id": "two-bubbles",
+   "name": "The Two Bubbles",
+   "story": "A large bubble rising and a small one hurrying after it. Someone below has just laughed.",
+   "lines": [
+    [
+     44498,
+     47866
+    ]
+   ]
+  },
+  {
+   "id": "lamp-in-the-ice",
+   "name": "The Lamp in the Ice",
+   "story": "A lamp held up to the roof and its dimmer twin shining back from inside the ice. The people say the second one is carried by whoever lives on the other side.",
+   "lines": [
+    [
+     79816,
+     33588
+    ]
+   ]
+  },
+  {
+   "id": "unison",
+   "name": "The Unison",
+   "story": "Two singers of equal voice, so close that from far off they are one. Marriages are sung beneath them.",
+   "lines": [
+    [
+     27921,
+     26176
+    ]
+   ]
+  },
+  {
+   "id": "eyes-at-the-hole",
+   "name": "The Eyes at the Hole",
+   "story": "Two small lights set close together, looking down. No one has said whose they are, and it is thought better not to ask.",
+   "lines": [
+    [
+     19080,
+     25462
+    ]
+   ]
+  },
+  {
+   "id": "nostrils",
+   "name": "The Nostrils",
+   "story": "All that a slow beast shows of itself when it comes up to breathe. The children hold their noses when it is named.",
+   "lines": [
+    [
+     62128,
+     61393
+    ]
+   ]
+  },
+  {
+   "id": "bent-finger",
+   "name": "The Bent Finger",
+   "story": "An elder's finger, crooked at the knuckle and raised for quiet. It has never been lowered.",
+   "lines": [
+    [
+     73580,
+     73047,
+     73108
+    ]
+   ]
+  },
+  {
+   "id": "clappers",
+   "name": "The Clappers",
+   "story": "Two flat bones struck together to keep the pace on a long swim. They are faint, as a steady beat should be.",
+   "lines": [
+    [
+     67252,
+     68028
+    ]
+   ]
+  },
+  {
+   "id": "rib",
+   "name": "The Rib",
+   "story": "One curved rib of a slow beast, of the kind every hall is roofed with. It is the first shape a child learns to draw.",
+   "lines": [
+    [
+     52526,
+     52070,
+     52219,
+     52584
+    ]
+   ]
+  },
+  {
+   "id": "empty-frame",
+   "name": "The Empty Frame",
+   "story": "When one of the people dies, their net is cut from its frame and the frame is hung up bare. This one has hung the longest. Nobody remembers whose it was, and so it is everyone's.",
+   "lines": [
+    [
+     80666,
+     70026,
+     73168,
+     79871
+    ]
+   ]
+  },
+  {
+   "id": "lantern-fish",
+   "name": "The Lantern Fish",
+   "story": "A thin fish that carries its own lamp on a stalk before it, and so has never once seen where it has been. A light you hold in front of your own face, the children are told, shows you less than the dark does.",
+   "lines": [
+    [
+     21558,
+     12306,
+     6617,
+     18903,
+     12916,
+     12306
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/lantern-fish.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.19,
+       0.682
+      ],
+      "star": 21558
+     },
+     {
+      "uv": [
+       0.2875,
+       0.3663
+      ],
+      "star": 12306
+     },
+     {
+      "uv": [
+       0.81,
+       0.5603
+      ],
+      "star": 12916
+     }
+    ]
+   }
+  },
+  {
+   "id": "diver",
+   "name": "The Diver",
+   "story": "A swimmer bent double at the top of the dive, head already down, heels last. Verse: what did you see? Response: I will tell you at the bottom.",
+   "lines": [
+    [
+     55145,
+     67260,
+     68306,
+     50464,
+     37405,
+     70896
+    ]
+   ]
+  },
+  {
+   "id": "meltwater-run",
+   "name": "The Meltwater Run",
+   "story": "A channel of fresh water that winds across the top of the ice and spills over at one end. No one has touched it; it runs on the wrong side of the world. Its rising marks the loud thaw.",
+   "lines": [
+    [
+     36412,
+     33065,
+     31062,
+     31052,
+     29834,
+     29404,
+     29190,
+     27138,
+     28458,
+     29395
+    ]
+   ]
+  },
+  {
+   "id": "roof-anchor",
+   "name": "The Roof Anchor",
+   "story": "The stone that the whole shell of ice is tied to, with its long cord and its crossbar, so that the roof of the world does not drift away from the floor. The bright star is the knot.",
+   "lines": [
+    [
+     79424,
+     82264,
+     82827,
+     80326
+    ],
+    [
+     82264,
+     84904
+    ]
+   ]
+  },
+  {
+   "id": "thaw-bell",
+   "name": "The Thaw Bell",
+   "story": "It hangs from its beam on a long cord, mouth down, and it is rung once, by no one, when the ice is about to split. The old say they feel it in their teeth. Verse: who rang it? Response: do not ask; pack the sledges.",
+   "lines": [
+    [
+     17759,
+     15801,
+     15447,
+     19210,
+     8225,
+     15801,
+     24027,
+     10845
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/thaw-bell.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2589,
+       0.7515
+      ],
+      "star": 17759
+     },
+     {
+      "uv": [
+       0.7411,
+       0.7255
+      ],
+      "star": 19210
+     },
+     {
+      "uv": [
+       0.6426,
+       0.19
+      ],
+      "star": 10845
+     }
+    ]
+   }
+  },
+  {
+   "id": "three-drips",
+   "name": "The Three Drips",
+   "story": "Three drops in a crooked row, falling from the roof. They keep the time between one thaw and the next.",
+   "lines": [
+    [
+     92724,
+     91440,
+     92825
+    ]
+   ]
+  },
+  {
+   "id": "choir-ring",
+   "name": "The Choir Ring",
+   "story": "Six singers float in a ring with their faces turned inward, as the people do when they sing a crack closed at the end of a thaw, and a seventh hangs just outside, late. It is bad manners to begin a closing song before the whole Ring can be seen through the gap.",
+   "lines": [
+    [
+     45087,
+     41486,
+     42087,
+     41719,
+     52590,
+     56312,
+     50702,
+     41486
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-under-ice-choir/choir-ring.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.7669,
+       0.3446
+      ],
+      "star": 45087
+     },
+     {
+      "uv": [
+       0.4466,
+       0.7994
+      ],
+      "star": 52590
+     },
+     {
+      "uv": [
+       0.2932,
+       0.19
+      ],
+      "star": 50702
+     }
+    ]
+   }
+  },
+  {
+   "id": "tooth",
+   "name": "The Tooth",
+   "story": "A slow beast's tooth, broad at the crown and with its root still on. Teeth are given at namings, and a child who loses theirs is told to look for it here.",
+   "lines": [
+    [
+     97494,
+     102648,
+     19840,
+     3108,
+     97494,
+     98102
+    ]
+   ]
+  },
+  {
+   "id": "jawbone",
+   "name": "The Jawbone",
+   "story": "The long curved jaw of a hymn-whale, set upright as the doorpost of the oldest hall. Verse: what passed through it? Response: every song, once, going out.",
+   "lines": [
+    [
+     23917,
+     26134,
+     25858
+    ],
+    [
+     26134,
+     28108,
+     27368,
+     25036
+    ]
+   ]
+  },
+  {
+   "id": "first-note",
+   "name": "The First Note",
+   "story": "The loudest thing in the sky, and its two echoes going faint behind it. Verse: who sang it? Response: we are still hearing it.",
+   "lines": [
+    [
+     30365,
+     26569,
+     25273
+    ]
+   ]
+  },
+  {
+   "id": "sunken-lamp",
+   "name": "The Sunken Lamp",
+   "story": "A lamp dropped by a careless watcher, still glowing where it settled, with its cord trailing up behind it. Verse: who dropped it? Response: we all did; pick up your own.",
+   "lines": [
+    [
+     377,
+     2901,
+     24130
+    ]
+   ]
+  },
+  {
+   "id": "cantor-and-novices",
+   "name": "The Cantor and Two Novices",
+   "story": "One strong voice and two small ones following it a step behind. The novices are always a little flat, and the cantor has never turned round.",
+   "lines": [
+    [
+     81131,
+     81021,
+     82023
+    ]
+   ]
+  }
+ ]
 }

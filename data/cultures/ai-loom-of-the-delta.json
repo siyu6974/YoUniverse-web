@@ -5,7 +5,7 @@
  "name": "Loom of the Delta",
  "author": "AI-generated",
  "origin": "ai",
- "description": "AI-generated sky culture of the Silt-Weavers, an invented people of stilt villages in a great river delta who live by flood farming, reed cloth and dye, and who count their families through grandmothers. They read the night as one cloth stretched between the Spindle and the Anchor Stone, and use it as both calendar and pattern book: every figure is a tool, a creature of the mud or a piece of advice.",
+ "description": "AI-generated sky culture of the Silt-Weavers, an invented people of stilt villages on the mud islands of a great river delta. They live by flood rice, ducks, eels, reed cloth and indigo, and count their families through grandmothers. They fear the bank that breaches at night and salt in the fields, and they joke about snails, lazy weavers and men who argue over prices. The sky is their calendar and pattern book, and they join stars the way they work: as threads, knots and pegs, with a closed outline only for things that hold something.",
  "vantage": {
   "pos": [
    -62.9592,
@@ -16,699 +16,486 @@
  },
  "constellations": [
   {
-   "id": "first-knot",
-   "name": "The First Knot",
-   "story": "The great light is the knot the first grandmother tied before there was any cloth, and the long thread trailing from it is the warp of every loom since. Nobody is allowed to say whose grandmother she was. Begin nothing on a night when the Knot is under the water.",
+   "id": "long-bank",
+   "name": "The Long Bank",
+   "story": "The first dyke, thrown up in one night by all the grandmothers together, curving round the bottom of the sky to keep the dark water off the fields. The little crook at its end is where they stopped to eat. A bank is mended from both ends or not at all.",
    "lines": [
-    [75741, 71537, 77789, 73393, 74462, 72405, 75114, 74891, 77100],
-    [77789, 69391, 69168, 69790]
+    [
+     82023,
+     85966,
+     86404,
+     85666,
+     80520,
+     78166,
+     78581
+    ]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/first-knot.svg",
+    "src": "cultures/ai-loom-of-the-delta/long-bank.svg",
     "anchors": [
      {
       "uv": [
        0.4615,
+       0.81
+      ],
+      "star": 82023
+     },
+     {
+      "uv": [
+       0.336,
+       0.5702
+      ],
+      "star": 85966
+     },
+     {
+      "uv": [
+       0.664,
        0.19
       ],
-      "star": 75741
-     },
-     {
-      "uv": [
-       0.1993,
-       0.6557
-      ],
-      "star": 77100
-     },
-     {
-      "uv": [
-       0.7346,
-       0.8088
-      ],
-      "star": 69790
+      "star": 78581
      }
     ]
    }
   },
   {
-   "id": "great-loom",
-   "name": "The Great Loom",
-   "story": "Two posts, a breast beam that sags with the weight of the cloth, and a slanted heddle rod with the weaver's bright hand in the middle of it. The night is what has been woven on it so far. When the Loom stands upright at dusk the flood is done and the house looms are carried out to the platforms.",
+   "id": "drying-line",
+   "name": "The Drying Line",
+   "story": "A cord slung between two pegs, sagging deep in the middle with the weight of wet cloth. When it hangs clear of the reeds at first dark the rains are done, and whatever is dyed that week will hold its colour.",
    "lines": [
-    [82119, 92565, 94947, 102896, 89365, 89907, 82119],
-    [89907, 80386, 92565],
-    [82119, 105541],
-    [92565, 83706]
+    [
+     85411,
+     84123,
+     79929,
+     76617,
+     76998
+    ]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/great-loom.svg",
+    "src": "cultures/ai-loom-of-the-delta/drying-line.svg",
     "anchors": [
      {
       "uv": [
-       0.6759,
-       0.687
+       0.19,
+       0.2367
       ],
-      "star": 94947
+      "star": 85411
      },
      {
       "uv": [
-       0.3373,
-       0.6518
+       0.3855,
+       0.7633
       ],
-      "star": 89365
+      "star": 79929
      },
      {
       "uv": [
-       0.4025,
-       0.19
+       0.7579,
+       0.4129
       ],
-      "star": 105541
+      "star": 76998
      }
     ]
    }
   },
   {
-   "id": "mother-river",
-   "name": "The Mother River",
-   "story": "She comes down from the dry country as one stream, takes a small sister on the way, and opens her fingers at the bottom to make the land we stand on. The brightest star is the mouth where the eel boats wait. Follow her downstream and you will always come to people.",
+   "id": "cast-net",
+   "name": "The Cast Net",
+   "story": "Four weights and a throwing cord, caught open in the moment before it lands. The cord runs up to the bright star, which is the thrower's hand. Throw wide and pull slow; the fish are not in a hurry either.",
    "lines": [
-    [82422, 84087, 80638, 79489, 79353, 81131],
-    [79489, 83008, 79539],
-    [79489, 82479],
-    [80638, 81485, 84257]
+    [
+     30365,
+     33492,
+     34354,
+     39840,
+     30365
+    ],
+    [
+     33492,
+     24378
+    ]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/mother-river.svg",
+    "src": "cultures/ai-loom-of-the-delta/cast-net.svg",
     "anchors": [
      {
       "uv": [
-       0.4737,
-       0.19
+       0.6093,
+       0.7146
       ],
-      "star": 82422
+      "star": 30365
      },
      {
       "uv": [
-       0.7447,
+       0.3148,
+       0.4898
+      ],
+      "star": 34354
+     },
+     {
+      "uv": [
+       0.7574,
+       0.19
+      ],
+      "star": 24378
+     }
+    ]
+   }
+  },
+  {
+   "id": "hook-and-line",
+   "name": "The Hook and Line",
+   "story": "A long line let down from the dry country with a bright bait at the bend of the hook. It has hung there since the beginning and the old women say the fish it is waiting for is the river itself.",
+   "lines": [
+    [
+     84087,
+     80638,
+     79539,
+     79353,
+     81131
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-loom-of-the-delta/hook-and-line.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.392,
+       0.19
+      ],
+      "star": 84087
+     },
+     {
+      "uv": [
+       0.4795,
+       0.7387
+      ],
+      "star": 79539
+     },
+     {
+      "uv": [
+       0.6468,
        0.81
       ],
       "star": 81131
-     },
-     {
-      "uv": [
-       0.2553,
-       0.5421
-      ],
-      "star": 84257
      }
     ]
    }
   },
   {
-   "id": "heron",
-   "name": "The Heron",
-   "story": "She let a hundred fish pass before she took one, and so the weavers learned how long a cloth should take. Her eye is the bright star and her beak points at the water. When the Heron stands on the east bank at dusk, mend the dykes.",
+   "id": "seedling",
+   "name": "The Seedling",
+   "story": "One rice shoot pulled from the nursery bed: a long leaf and a short one forked at the top, a pale stem, and the root curled round the mud it came with. Hold it by the stem, not the leaf, and set it no deeper than your first knuckle.",
    "lines": [
-    [76643, 76998, 76191, 73518, 71880, 69657],
-    [71880, 71570, 67247],
-    [71880, 71900]
+    [
+     27919,
+     25273,
+     69452,
+     76836,
+     76036,
+     15824
+    ],
+    [
+     76036,
+     53905,
+     67089,
+     75467
+    ]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/heron.svg",
+    "src": "cultures/ai-loom-of-the-delta/seedling.svg",
     "anchors": [
      {
       "uv": [
-       0.2199,
-       0.2937
+       0.3875,
+       0.7945
       ],
-      "star": 76643
+      "star": 27919
      },
      {
       "uv": [
-       0.6708,
-       0.2565
+       0.6161,
+       0.443
       ],
-      "star": 69657
+      "star": 15824
      },
      {
       "uv": [
-       0.7801,
-       0.81
+       0.417,
+       0.19
       ],
-      "star": 67247
+      "star": 75467
      }
     ]
    }
   },
   {
-   "id": "mudhorn",
-   "name": "The Old Mudhorn",
-   "story": "The wallowing beast that pulls the sledge through the seed beds, head up, horns wide, never in a hurry. It was offered a place in the dry part of the sky and asked where the mud was. When its horns clear the reeds before dawn, the fields are soft enough to tread.",
+   "id": "stilt-house",
+   "name": "The Stilt House",
+   "story": "A low roof on two thin legs, one longer than the other because the mud is never level. It belongs to no family, so any traveller caught on the water at night is counted as its guest. Delta doors are left unbarred because this one is.",
    "lines": [
-    [60555, 75533, 55056],
-    [75533, 49441, 70178, 63154],
-    [49441, 71995, 57209],
-    [70178, 65992]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/mudhorn.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.81,
-       0.2329
-      ],
-      "star": 60555
-     },
-     {
-      "uv": [
-       0.19,
-       0.4574
-      ],
-      "star": 63154
-     },
-     {
-      "uv": [
-       0.5054,
-       0.7671
-      ],
-      "star": 57209
-     }
+    [
+     67247,
+     69805,
+     71534,
+     71570,
+     63260,
+     67268
+    ],
+    [
+     69805,
+     63260
     ]
-   }
+   ]
   },
   {
-   "id": "grandmother",
-   "name": "The Grandmother",
-   "story": "She sits with one arm up holding the thread and the other stretched to steady the work, and the bright star is the child on her knee. Every house counts its line back through her, mother by mother. She has never once looked up from the weaving, which is why nothing in the sky has come undone.",
+   "id": "mud-crab",
+   "name": "The Mud Crab",
+   "story": "Legs out on every side, two claws held wide and two bright eyes on stalks, going nowhere in particular. He was invited to the first harvest feast and set off at once, sideways, and is expected any year now. Nobody starts eating late on his account.",
    "lines": [
-    [23712, 22961, 25364, 69452, 25273, 27919, 49528],
-    [25364, 76836, 18201],
-    [25364, 26386, 30270]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/grandmother.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.542,
-       0.739
-      ],
-      "star": 25273
-     },
-     {
-      "uv": [
-       0.19,
-       0.6639
-      ],
-      "star": 49528
-     },
-     {
-      "uv": [
-       0.81,
-       0.261
-      ],
-      "star": 18201
-     }
+    [
+     61393,
+     62128,
+     60531,
+     56393,
+     47866,
+     59566,
+     62240,
+     66448
+    ],
+    [
+     56393,
+     52268
+    ],
+    [
+     60531,
+     59566,
+     59017
+    ],
+    [
+     62128,
+     74149
     ]
-   }
-  },
-  {
-   "id": "sisters",
-   "name": "The Quarrelling Sisters",
-   "story": "Two sisters poled a boatload of cloth to the salt market and argued so long over the price that the tide lifted them off the water altogether. They are still holding the same cloth between them, one end each. Settle the price before you load the boat.",
-   "lines": [
-    [59017, 62240, 74149],
-    [48635, 51087, 60531, 62128, 61009],
-    [62240, 59566, 60531]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/sisters.svg",
+    "src": "cultures/ai-loom-of-the-delta/mud-crab.svg",
     "anchors": [
      {
       "uv": [
-       0.3065,
-       0.2251
-      ],
-      "star": 59017
-     },
-     {
-      "uv": [
-       0.4969,
-       0.81
-      ],
-      "star": 74149
-     },
-     {
-      "uv": [
-       0.6935,
-       0.6679
-      ],
-      "star": 61009
-     }
-    ]
-   }
-  },
-  {
-   "id": "hoe",
-   "name": "The Dyke-Mender's Hoe",
-   "story": "A long handle and a broad blade turned back on it, left standing in the sky by the first man who finished his stretch of dyke and went home to sleep. It is the only tool up there that nobody fights over. A hoe lent in the mud season comes back as a full basket at harvest.",
-   "lines": [
-    [74683, 68484, 66448, 71784, 67787, 69774, 71126],
-    [67787, 69868, 68065, 71126]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/hoe.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.2225,
-       0.81
-      ],
-      "star": 74683
-     },
-     {
-      "uv": [
-       0.7775,
-       0.5732
+       0.2187,
+       0.53
       ],
       "star": 66448
      },
      {
       "uv": [
-       0.5013,
-       0.19
+       0.7696,
+       0.3835
       ],
-      "star": 68065
-     }
-    ]
-   }
-  },
-  {
-   "id": "sheaf",
-   "name": "The Sheaf",
-   "story": "The first cut of the harvest, bound at the waist and stood on its splayed stalks to dry, with one heavy ear drooping to the right where the brightest grain is. It is set up in the sky so the frogs can see there was enough for everyone. Tie the sheaf before you count it.",
-   "lines": [
-    [30049, 72397, 75988],
-    [72397, 27298, 26176, 26246],
-    [26176, 25218, 24378],
-    [27298, 30794, 72939, 66041]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/sheaf.svg",
-    "anchors": [
+      "star": 52268
+     },
      {
       "uv": [
-       0.5019,
+       0.6011,
        0.81
       ],
-      "star": 30049
-     },
-     {
-      "uv": [
-       0.7074,
-       0.4316
-      ],
-      "star": 24378
-     },
-     {
-      "uv": [
-       0.2926,
-       0.19
-      ],
-      "star": 66041
+      "star": 74149
      }
     ]
    }
   },
   {
-   "id": "dye-pot",
-   "name": "The Dye Pot",
-   "story": "A squat pot of river indigo with an ember star kept against its side so the dye never goes cold. The dyers judge their deepest blue against the dark inside it and have not matched it yet. Stir when the Pot is high; leave it be when it is low.",
+   "id": "empty-bowl",
+   "name": "The Empty Bowl",
+   "story": "A bowl tipped a little toward whoever is looking, with nothing in it yet. It is shown to children who ask for food before the work is done. The bowl is filled from the field, not from the pot.",
    "lines": [
-    [79641, 83756, 2076, 3413, 89685, 79641]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/dye-pot.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.6393,
-       0.81
-      ],
-      "star": 83756
-     },
-     {
-      "uv": [
-       0.2492,
-       0.7269
-      ],
-      "star": 2076
-     },
-     {
-      "uv": [
-       0.5626,
-       0.19
-      ],
-      "star": 89685
-     }
+    [
+     9577,
+     16785,
+     17316,
+     19296,
+     19762,
+     80090
     ]
-   }
-  },
-  {
-   "id": "turtle",
-   "name": "The River Turtle",
-   "story": "When the delta was only moving water, the turtle came up with a lump of mud on her back and held still, and that was the first island. The bright star is where the first house stood. This is why no one here builds higher than two floors: she has enough to carry.",
-   "lines": [
-    [80649, 79136, 80520, 78751, 81021, 80649],
-    [78751, 78030],
-    [81021, 82264],
-    [78751, 77869]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/turtle.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.363,
-       0.2638
-      ],
-      "star": 79136
-     },
-     {
-      "uv": [
-       0.3521,
-       0.7362
-      ],
-      "star": 82264
-     },
-     {
-      "uv": [
-       0.8089,
-       0.6117
-      ],
-      "star": 77869
-     }
-    ]
-   }
-  },
-  {
-   "id": "drying-cloth",
-   "name": "The Drying Cloth",
-   "story": "A length of new cloth pegged along a line with its hem hanging uneven, as hems do. When it hangs clear of the reeds at first dark, the rains are finished and whatever is dyed that week will hold its colour.",
-   "lines": [
-    [78149, 77618, 76066, 74913, 73047, 76825, 76236, 77399, 77618]
    ]
   },
   {
-   "id": "dragonfly",
-   "name": "The Dragonfly",
-   "story": "A great bright eye, four wings held flat and a long tail that kinks at the end. It hovers over the western channels through the warm months. When the Dragonfly is over the reeds at dusk the water is warm enough to set seedlings; when it is gone, bring the looms indoors.",
+   "id": "water-sweep",
+   "name": "The Water Sweep",
+   "story": "A forked stand, a long arm with the bucket at its far end, and the bright star for the full jar at its foot. In a dry flood year the whole village takes turns on it, and the sky sweep is watched to see that nobody is shirking. Lift a little and often; the field drinks slowly.",
    "lines": [
-    [74557, 65730, 70078, 76101, 71635],
-    [73487, 72346, 65730, 67456]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/dragonfly.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.5219,
-       0.19
-      ],
-      "star": 74557
-     },
-     {
-      "uv": [
-       0.3639,
-       0.81
-      ],
-      "star": 71635
-     },
-     {
-      "uv": [
-       0.7242,
-       0.5937
-      ],
-      "star": 67456
-     }
+    [
+     77100,
+     77514,
+     77425,
+     77281,
+     77229,
+     77514,
+     75114
     ]
-   }
-  },
-  {
-   "id": "spindle",
-   "name": "The Spindle",
-   "story": "The whole sky-cloth is wound round this shaft, and the slanted bar near its foot is the clay whorl that keeps it turning true. It never goes down to the water. A child's first thread is spun facing it, so that the thread will know which way is up.",
-   "lines": [
-    [74869, 83639, 82071, 105692, 109147],
-    [87562, 105692, 84349]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/spindle.svg",
+    "src": "cultures/ai-loom-of-the-delta/water-sweep.svg",
     "anchors": [
      {
       "uv": [
-       0.5502,
-       0.19
+       0.3355,
+       0.2555
       ],
-      "star": 74869
+      "star": 77100
      },
      {
       "uv": [
-       0.3089,
-       0.6698
+       0.2644,
+       0.7445
       ],
-      "star": 87562
-     },
-     {
-      "uv": [
-       0.6911,
-       0.6132
-      ],
-      "star": 84349
-     }
-    ]
-   }
-  },
-  {
-   "id": "anchor-stone",
-   "name": "The Anchor Stone",
-   "story": "A holed stone on a rope, dropped at the bottom of the sky so the cloth does not blow away in the storm months. The Spindle holds the top and the Stone holds the bottom, and everything between them may move. A boat without a stone is only borrowed from the current.",
-   "lines": [
-    [85000, 85966, 85531, 86662, 79640, 82023, 82113, 86662]
-   ]
-  },
-  {
-   "id": "stilt-house",
-   "name": "The Stilt House",
-   "story": "A peaked roof on three thin legs, standing above every flood there has ever been. It belongs to no family, so any traveller caught out on the water at night is counted as its guest. Delta doors are left unbarred because this one is.",
-   "lines": [
-    [80572, 78862, 78317],
-    [80572, 85411, 79940, 79751, 78317],
-    [85411, 86149, 87538],
-    [78317, 79929]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/stilt-house.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.3053,
-       0.3258
-      ],
-      "star": 80572
-     },
-     {
-      "uv": [
-       0.6947,
-       0.4521
-      ],
-      "star": 78317
-     },
-     {
-      "uv": [
-       0.3663,
-       0.81
-      ],
-      "star": 87538
-     }
-    ]
-   }
-  },
-  {
-   "id": "frog",
-   "name": "The Frog",
-   "story": "Fat in the middle with three legs showing and the fourth tucked under, because he is about to jump. He sings the night before the water rises and has never been wrong, only early. When the Frog is loud, lift the seed baskets to the rafters.",
-   "lines": [
-    [68538, 75307, 70829, 56045, 47060, 68538],
-    [75307, 73328],
-    [70829, 66250],
-    [56045, 74439]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/frog.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.19,
-       0.3229
-      ],
-      "star": 73328
-     },
-     {
-      "uv": [
-       0.3657,
-       0.7341
-      ],
-      "star": 66250
+      "star": 77229
      },
      {
       "uv": [
        0.81,
-       0.393
+       0.4147
       ],
-      "star": 74439
+      "star": 75114
      }
     ]
    }
-  },
-  {
-   "id": "seed-basket",
-   "name": "The Seed Basket",
-   "story": "A round-bottomed basket with a high handle and two seeds showing at the bottom, which is the right number to have left when planting is over. Grandmothers hang it highest in the house. Eat the harvest, never the basket.",
-   "lines": [
-    [23361, 18485, 78898, 3172, 15824, 23361, 72381, 8867, 3172],
-    [17316, 14292]
-   ]
-  },
-  {
-   "id": "flood-marker",
-   "name": "The Flood Marker",
-   "story": "The notched pole at the landing, sunk in a foot of mud, with one peg knocked in at the height of the worst flood anyone's grandmother remembered. The bright star is the mark for an ordinary year. If the river reaches the peg, stop measuring and start carrying.",
-   "lines": [
-    [92572, 99357, 101768, 100129, 83359, 95649, 98027],
-    [101768, 103726]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/flood-marker.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.6387,
-       0.19
-      ],
-      "star": 92572
-     },
-     {
-      "uv": [
-       0.6366,
-       0.6053
-      ],
-      "star": 95649
-     },
-     {
-      "uv": [
-       0.344,
-       0.81
-      ],
-      "star": 98027
-     }
-    ]
-   }
-  },
-  {
-   "id": "tangle",
-   "name": "The Lazy Weaver's Tangle",
-   "story": "A girl left her skein on the platform overnight to go and listen to the frogs, and by morning the wind had done this to it. It was hung in the sky where she would have to look at it. Nobody remembers her name, but everybody winds their thread before bed.",
-   "lines": [
-    [96859, 87662, 103082, 109592, 89861, 85651, 110676, 107191]
-   ]
   },
   {
    "id": "eel",
    "name": "The Eel",
-   "story": "It slid under the first loom and tangled the warp, and when the grandmother reached for it, it turned twice and was gone. It is still turning. When its tail dips into the water at nightfall the real eels are running, and the traps should be down before the moon.",
+   "story": "It slid under the first loom and tangled the warp, and when the grandmother reached for it, it turned twice and was gone. The bright star is its head. When it dips to the water at nightfall the real eels are running.",
    "lines": [
-    [70852, 67089, 62926, 54380, 50655, 45728, 32161, 50440]
+    [
+     77618,
+     78149,
+     78679,
+     78412,
+     79063
+    ]
+   ]
+  },
+  {
+   "id": "first-knot",
+   "name": "The First Knot",
+   "story": "The knot the first grandmother tied before there was any cloth, with one loose end left bright so it could be found again. Nobody is allowed to say whose grandmother she was. Begin nothing on a night when the Knot is under the water.",
+   "lines": [
+    [
+     76101,
+     73047,
+     73108,
+     74949,
+     74913,
+     73047
+    ]
+   ]
+  },
+  {
+   "id": "sickle",
+   "name": "The Sickle",
+   "story": "A long handle and a short blade hooked back at the top, sharp side in. It comes up in the evening as the grain turns. A sickle that hangs on the wall through harvest will cut its owner in the hungry months.",
+   "lines": [
+    [
+     63412,
+     34389,
+     45106,
+     60894,
+     28256,
+     53099,
+     32682
+    ]
+   ]
+  },
+  {
+   "id": "old-channel",
+   "name": "The Old Channel",
+   "story": "The way the river used to go, bend after bend, before it changed its mind one flood and left three villages standing in dry reeds. Build beside the water, the grandmothers say, but keep the boat.",
+   "lines": [
+    [
+     69511,
+     41586,
+     70852,
+     23361,
+     65174,
+     62758,
+     57829,
+     53754,
+     23398
+    ]
+   ]
+  },
+  {
+   "id": "herons-track",
+   "name": "The Heron's Track",
+   "story": "One footprint in the soft mud: three long toes forward and a spur behind. The heron who made it let a hundred fish pass before she took one, and so the weavers learned how long a cloth should take.",
+   "lines": [
+    [
+     25364,
+     24549,
+     77387,
+     21368
+    ],
+    [
+     24549,
+     17661
+    ],
+    [
+     77387,
+     90980
+    ]
+   ]
+  },
+  {
+   "id": "river-turtle",
+   "name": "The River Turtle",
+   "story": "When the delta was only moving water, the turtle came up with a lump of mud on her square back and held still, and that was the first island. This is why no one here builds higher than two floors: she has enough to carry.",
+   "lines": [
+    [
+     88452,
+     86992,
+     100426,
+     90289,
+     82942,
+     85165,
+     95000,
+     93820
+    ],
+    [
+     90289,
+     110493,
+     117955
+    ],
+    [
+     82942,
+     109785
+    ],
+    [
+     100426,
+     85165
+    ]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/eel.svg",
+    "src": "cultures/ai-loom-of-the-delta/river-turtle.svg",
     "anchors": [
      {
       "uv": [
-       0.7938,
-       0.2782
-      ],
-      "star": 70852
-     },
-     {
-      "uv": [
-       0.2062,
-       0.3419
-      ],
-      "star": 50655
-     },
-     {
-      "uv": [
-       0.408,
+       0.7701,
        0.81
       ],
-      "star": 50440
-     }
-    ]
-   }
-  },
-  {
-   "id": "eel-trap",
-   "name": "The Eel Trap",
-   "story": "A reed basket with a narrow throat, hung by its cord on the side of the sky furthest from the Eel. It has been set there every night since the beginning and has caught nothing. The old women say this is no reason to stop setting it.",
-   "lines": [
-    [92134, 92903, 80593, 97057, 88489, 81742, 87995, 92134],
-    [92134, 88518]
-   ]
-  },
-  {
-   "id": "heddle",
-   "name": "The Heddle",
-   "story": "The rod that lifts every second thread so the shuttle can pass, with three loops of cord hanging from it. A weaver who starts a marriage cloth waits until the Heddle is level over the water. A crooked start makes a crooked cloth, and a crooked cloth is still worn for fifty years.",
-   "lines": [
-    [80222, 78245, 77215, 76045],
-    [80222, 80763],
-    [78245, 78164],
-    [76045, 76192]
-   ]
-  },
-  {
-   "id": "reed-boat",
-   "name": "The Reed Boat",
-   "story": "A bundle boat with both ends turned up, riding low because it is loaded. It crosses the northern sky in the dry months carrying the cloth to market and comes back empty and higher in the water. Touch your own prow when it rises and you will not ground on the bar.",
-   "lines": [
-    [84122, 5436, 82746, 88495, 113522, 111805, 104395],
-    [82746, 113522]
-   ],
-   "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/reed-boat.svg",
-    "anchors": [
-     {
-      "uv": [
-       0.199,
-       0.2878
-      ],
-      "star": 84122
+      "star": 88452
      },
      {
       "uv": [
-       0.5301,
-       0.7122
+       0.7575,
+       0.19
       ],
-      "star": 88495
+      "star": 93820
      },
      {
       "uv": [
-       0.81,
-       0.4156
+       0.2299,
+       0.7983
       ],
-      "star": 104395
+      "star": 117955
      }
     ]
    }
@@ -716,171 +503,880 @@
   {
    "id": "shuttle",
    "name": "The Shuttle",
-   "story": "Pointed at both ends with the bobbin showing through its side and a tail of weft still hanging from it. It is thrown across the sky once a night and has not been dropped yet. Idle hands are told to go and catch it.",
+   "story": "Long, thin and pointed at both ends, with a tail of weft still hanging from it. It is thrown across the sky once a night and has not been dropped yet. Idle hands are told to go and catch it.",
    "lines": [
-    [92952, 106973, 93137, 92655, 92952],
-    [101630, 108729],
-    [93137, 102288, 83650, 93511]
+    [
+     83886,
+     85082,
+     108923,
+     7574,
+     83886,
+     82145
+    ]
+   ]
+  },
+  {
+   "id": "forked-prop",
+   "name": "The Forked Prop",
+   "story": "The forked stick that holds up the middle of a drying line, set at the very bottom of the sky where nothing ever moves much. A line with no prop dries only the mud.",
+   "lines": [
+    [
+     79806,
+     78401,
+     78731
+    ],
+    [
+     78401,
+     74609
+    ]
+   ]
+  },
+  {
+   "id": "reed-hat",
+   "name": "The Reed Hat",
+   "story": "A pointed hat of plaited reed with its chin cord blown out to one side. It was left on a dyke by a man who said the rain would hold off. Wear the hat and carry the argument.",
+   "lines": [
+    [
+     75988,
+     72397,
+     25920,
+     27298,
+     30251,
+     72397
+    ]
+   ]
+  },
+  {
+   "id": "scarecrow",
+   "name": "The Scarecrow",
+   "story": "One long bright sleeve held out, a hat with its ribbon blown sideways, and a rag of a coat on a crooked pole. He stands at the top of the sky where the whole field turns round him, and the birds have still not noticed that he never moves.",
+   "lines": [
+    [
+     80572,
+     83639,
+     82071,
+     89631
+    ],
+    [
+     83639,
+     74869,
+     76717
+    ],
+    [
+     74869,
+     78862
+    ]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/shuttle.svg",
+    "src": "cultures/ai-loom-of-the-delta/scarecrow.svg",
     "anchors": [
      {
       "uv": [
-       0.5948,
+       0.1916,
+       0.3198
+      ],
+      "star": 80572
+     },
+     {
+      "uv": [
+       0.8084,
        0.19
       ],
-      "star": 92952
+      "star": 89631
      },
      {
       "uv": [
-       0.5846,
-       0.7466
+       0.6889,
+       0.81
       ],
-      "star": 93137
-     },
-     {
-      "uv": [
-       0.3528,
-       0.7091
-      ],
-      "star": 93511
+      "star": 76717
      }
     ]
    }
   },
   {
-   "id": "sickle",
-   "name": "The Sickle",
-   "story": "A straight handle and a blade that hooks over to the right, sharp side in. It comes up in the evening just as the grain turns, and goes down when the last field is stubble. A sickle that hangs on the wall through harvest will cut its owner in the hungry months.",
+   "id": "seed-bed",
+   "name": "The Seed Bed",
+   "story": "A small banked square, the nursery where the rice is raised before it goes out to the wide fields. It is the first thing dug each year and the last thing the water is let into.",
    "lines": [
-    [53584, 73083, 56479, 55270, 58774, 54718, 63406]
+    [
+     86476,
+     113604,
+     88495,
+     112390,
+     86476
+    ]
+   ]
+  },
+  {
+   "id": "hoe",
+   "name": "The Dyke-Mender's Hoe",
+   "story": "A long handle with the blade turned out near the top, left standing by the first man who finished his stretch of dyke and went home to sleep. A hoe lent in the mud season comes back as a full basket at harvest.",
+   "lines": [
+    [
+     5436,
+     84122,
+     9618,
+     7593
+    ],
+    [
+     9618,
+     112365
+    ]
+   ]
+  },
+  {
+   "id": "planters-back",
+   "name": "The Planter's Back",
+   "story": "Bent double over the seedlings with her hands in the water, as everyone is for a month of the year. The young complain of it and the old say a back that bends in spring stands straight at the harvest feast.",
+   "lines": [
+    [
+     14292,
+     13497,
+     78898,
+     6672,
+     14318
+    ]
+   ]
+  },
+  {
+   "id": "landing-lamp",
+   "name": "The Landing Lamp",
+   "story": "The great light is the lamp hung at the landing, and the long line below it is the pole it hangs from, standing in two stones. It is the brightest thing in the sky because someone is always still out on the water. Trim the lamp before you count the boats.",
+   "lines": [
+    [
+     79641,
+     83756,
+     119132,
+     111769,
+     88362
+    ]
    ],
    "artwork": {
-    "src": "cultures/ai-loom-of-the-delta/sickle.svg",
+    "src": "cultures/ai-loom-of-the-delta/landing-lamp.svg",
     "anchors": [
      {
       "uv": [
-       0.5315,
-       0.81
+       0.4576,
+       0.19
       ],
-      "star": 53584
+      "star": 79641
      },
      {
       "uv": [
-       0.2874,
-       0.2792
+       0.3582,
+       0.4003
       ],
-      "star": 58774
+      "star": 119132
      },
      {
       "uv": [
-       0.7126,
-       0.1952
+       0.6418,
+       0.8041
       ],
-      "star": 63406
+      "star": 88362
      }
     ]
    }
   },
   {
-   "id": "bowing-ear",
-   "name": "The Bowing Ear",
-   "story": "One stalk of grain with a bright drop of dew where the leaves join, bent right over at the top by the weight of its seed. The children are shown it when they boast. The full ear bows and the empty one stands straight.",
+   "id": "thread-hook",
+   "name": "The Thread Hook",
+   "story": "The bent bone hook that draws each warp thread through the heddle, straight in the shank and crooked at the tip. The smallest tool on the loom, and the one whose loss stops the whole house.",
    "lines": [
-    [69752, 65434, 65270, 64035, 67714, 68303, 66725],
-    [69206, 65270, 68721]
+    [
+     25218,
+     25865,
+     26246,
+     26662,
+     26176
+    ]
    ]
   },
   {
-   "id": "crab",
-   "name": "The Mud Crab",
-   "story": "Both claws up, legs out at the sides, going nowhere in particular. He was invited to the first harvest feast and set off at once, sideways, and is expected any year now. Nobody starts eating late on his account.",
+   "id": "seed-basket",
+   "name": "The Seed Basket",
+   "story": "A deep round-bottomed basket, open at the top, with one bright seed showing low on its side. Grandmothers hang it highest in the house, above every flood. Eat the harvest, never the basket.",
    "lines": [
-    [90836, 92734, 85661, 88132, 91442, 90836],
-    [99157, 90836],
-    [97494, 85661],
-    [90836, 87776],
-    [88132, 86299],
-    [91442, 100021]
+    [
+     95183,
+     98528,
+     98449,
+     87565,
+     82609,
+     91590,
+     93249,
+     93711,
+     89907,
+     95053,
+     97722,
+     96163
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-loom-of-the-delta/seed-basket.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.8064,
+       0.5971
+      ],
+      "star": 98449
+     },
+     {
+      "uv": [
+       0.1999,
+       0.6848
+      ],
+      "star": 95053
+     },
+     {
+      "uv": [
+       0.4635,
+       0.19
+      ],
+      "star": 96163
+     }
+    ]
+   }
+  },
+  {
+   "id": "mudskipper",
+   "name": "The Mudskipper",
+   "story": "A big wedge of a head, a forked tail flicked out behind, and the bright fin he walks on. He cannot decide whether he is a fish, which is why he is neither in the river nor out of it. Better one bank than both.",
+   "lines": [
+    [
+     93389,
+     83706,
+     80386,
+     82119,
+     93389,
+     93570,
+     107743
+    ],
+    [
+     93570,
+     85999
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-loom-of-the-delta/mudskipper.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.81,
+       0.4194
+      ],
+      "star": 83706
+     },
+     {
+      "uv": [
+       0.6184,
+       0.6306
+      ],
+      "star": 80386
+     },
+     {
+      "uv": [
+       0.2025,
+       0.3694
+      ],
+      "star": 85999
+     }
+    ]
+   }
+  },
+  {
+   "id": "threaded-needle",
+   "name": "The Threaded Needle",
+   "story": "The eye is the small loop at one end and the thread wanders off from it across the dark, with a stray end where it was bitten. It mends what the Eel tears. A long thread saves a walk and costs a tangle.",
+   "lines": [
+    [
+     76192,
+     76045,
+     76631,
+     77101,
+     77215,
+     77427,
+     77897,
+     78245,
+     77215
+    ],
+    [
+     76045,
+     71770,
+     75741,
+     73341,
+     74668
+    ]
    ]
   },
   {
-   "id": "snail",
-   "name": "The Mud Snail",
-   "story": "A coiled shell with the foot stretched out in front, crossing the sky at the pace of the silt. It carries its house so it has never had to rebuild after a flood, and is rather smug about it. Slow in the mud is still ahead of stuck in the mud.",
+   "id": "reed-boat",
+   "name": "The Reed Boat",
+   "story": "A bundle boat with both ends turned up, riding low because it is loaded, and a bright lamp at the stern. It carries the cloth to market in the dry months and comes back higher in the water.",
    "lines": [
-    [78694, 78581, 79135, 80328, 79871, 78166, 74165]
+    [
+     57227,
+     50655,
+     75533,
+     55056
+    ]
    ]
   },
   {
-   "id": "duck",
-   "name": "The Duck",
-   "story": "A round body, a stub of tail and the neck stretched down to dabble for snails among the seedlings. She is paid for the snails with the rice she spoils, and both sides think it a fair bargain. Let the ducks into the field after planting, never before.",
+   "id": "hem-stitch",
+   "name": "The Hem Stitch",
+   "story": "A row of slanting stitches, up and down and up again, with one bright bead sewn in where the thread was joined. It runs along the edge of the northern sky so that the night does not fray.",
    "lines": [
-    [93214, 85999, 93570, 107743, 88362, 101446, 93214],
-    [85999, 94874, 93389],
-    [93214, 90218, 108923]
+    [
+     64640,
+     69657,
+     66528,
+     71880,
+     74369,
+     76191,
+     73518,
+     76309
+    ]
    ]
   },
   {
-   "id": "dyke-snake",
-   "name": "The Dyke Snake",
-   "story": "The long one that sleeps inside the banks and makes the small hole that becomes the breach. In the Year of the Open Bank it was the only thing in the eastern villages that did not drown. Look for bubbles on the dry side; stamp the hole, then thank it for the warning.",
+   "id": "water-strider",
+   "name": "The Water Strider",
+   "story": "Five thin legs out from a small body, standing on the water without wetting a foot. The children are told she weighs exactly as much as a kept promise.",
    "lines": [
-    [81475, 84712, 89065, 80476, 84623, 90316, 93847, 81332, 89654]
+    [
+     44689,
+     39318,
+     37711,
+     68676
+    ],
+    [
+     42416,
+     39318,
+     42709
+    ]
    ]
+  },
+  {
+   "id": "dragonfly",
+   "name": "The Dragonfly",
+   "story": "Four wings held out flat from a little body and a tail that kinks at the end. When the Dragonfly is over the reeds at dusk the water is warm enough to set seedlings; when it is gone, bring the looms indoors.",
+   "lines": [
+    [
+     44383,
+     61430,
+     61740,
+     46568,
+     43659,
+     40921,
+     44952
+    ],
+    [
+     46568,
+     38713,
+     71972
+    ],
+    [
+     38713,
+     61430
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-loom-of-the-delta/dragonfly.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2705,
+       0.1937
+      ],
+      "star": 44383
+     },
+     {
+      "uv": [
+       0.3332,
+       0.81
+      ],
+      "star": 40921
+     },
+     {
+      "uv": [
+       0.7334,
+       0.19
+      ],
+      "star": 71972
+     }
+    ]
+   }
+  },
+  {
+   "id": "heron",
+   "name": "The Heron",
+   "story": "Beak down on a bent neck, a small body, one leg tucked and one stretched far behind her in the shallows. She stands so still that fish take her for a post. When the Heron wades on the east bank at dusk, mend the dykes.",
+   "lines": [
+    [
+     105937,
+     99157,
+     90836,
+     87776,
+     100021
+    ],
+    [
+     87776,
+     86299
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-loom-of-the-delta/heron.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.2006,
+       0.3304
+      ],
+      "star": 105937
+     },
+     {
+      "uv": [
+       0.3641,
+       0.19
+      ],
+      "star": 99157
+     },
+     {
+      "uv": [
+       0.7994,
+       0.81
+      ],
+      "star": 86299
+     }
+    ]
+   }
   },
   {
    "id": "loom-weight",
    "name": "The Loom Weight",
-   "story": "A lump of baked river clay on a long cord, and the brightest thing in the southern water. It hangs from nothing anyone can see and keeps the whole warp taut. A thread with no weight on it wanders, and so does a daughter with no work.",
+   "story": "A three-cornered lump of baked river clay hung on a long cord, with the bright star at its heavy corner. It keeps the whole warp of the southern sky taut. A thread with no weight on it wanders, and so does a daughter with no work.",
    "lines": [
-    [68715, 26569, 32682, 60894, 30365, 45106, 60894]
+    [
+     73487,
+     71635,
+     68484,
+     67787,
+     71126,
+     71635,
+     76236
+    ]
    ],
    "artwork": {
     "src": "cultures/ai-loom-of-the-delta/loom-weight.svg",
     "anchors": [
      {
       "uv": [
-       0.5936,
+       0.3419,
        0.19
       ],
-      "star": 68715
+      "star": 73487
      },
      {
       "uv": [
-       0.4064,
-       0.81
+       0.672,
+       0.6032
       ],
-      "star": 30365
+      "star": 67787
      },
      {
       "uv": [
-       0.5715,
-       0.7063
+       0.328,
+       0.6124
       ],
-      "star": 45106
+      "star": 76236
      }
     ]
    }
   },
   {
-   "id": "frogs-eye",
-   "name": "The Frog's Eye",
-   "story": "The first pattern every girl is taught: a diamond with one thread carried across it and a bright knot in the middle. Grandmothers weave it into the corner of a birth cloth so the child will see the flood coming. If you can find it in the sky you may sit at the big loom.",
+   "id": "spindle",
+   "name": "The Spindle",
+   "story": "A long shaft wound thick with thread where the bright star is, and the thread running off sideways to the tuft of reed fibre it is drawn from. A child's first thread is spun facing it, so that the thread will know which way is up.",
    "lines": [
-    [39318, 61740, 40921, 45809, 44689, 39318],
-    [44689, 39840, 61740]
+    [
+     82953,
+     101768,
+     100129,
+     83359,
+     95649,
+     96971
+    ],
+    [
+     95649,
+     101768,
+     87662,
+     96859
+    ]
+   ],
+   "artwork": {
+    "src": "cultures/ai-loom-of-the-delta/spindle.svg",
+    "anchors": [
+     {
+      "uv": [
+       0.6234,
+       0.19
+      ],
+      "star": 82953
+     },
+     {
+      "uv": [
+       0.702,
+       0.81
+      ],
+      "star": 96971
+     },
+     {
+      "uv": [
+       0.298,
+       0.3349
+      ],
+      "star": 96859
+     }
+    ]
+   }
+  },
+  {
+   "id": "dye-pot",
+   "name": "The Dye Pot",
+   "story": "A deep pot of river indigo with its rim flared out, faint because it is always in its own steam. The dyers judge their darkest blue against the dark inside it and have not matched it yet.",
+   "lines": [
+    [
+     81824,
+     85097,
+     79489,
+     83008,
+     82479,
+     86020,
+     82155,
+     87921,
+     87878
+    ]
    ]
   },
   {
-   "id": "drowned-field",
-   "name": "The Drowned Field",
-   "story": "A ring of dyke with two lights inside it. One family would not come out to mend the bank with the others, and when the water came their field was the one it took, house and all. The lights are their lamp and their neighbour's, who went back for them.",
+   "id": "duck",
+   "name": "The Duck",
+   "story": "Low in the water with her tail cocked and her bright head up, looking for snails among the seedlings. She is paid for the snails with the rice she spoils, and both sides think it a fair bargain.",
    "lines": [
-    [78165, 79760, 85468, 85908, 86992, 85165, 109785, 102065, 78165],
-    [90289, 100426]
+    [
+     11734,
+     5361,
+     22730,
+     75183,
+     74439
+    ]
+   ]
+  },
+  {
+   "id": "frogs-leap",
+   "name": "The Frog's Leap",
+   "story": "The long back legs folded, then straight, and the bright eye already past where the body is. He sings the night before the water rises and has never been wrong, only early.",
+   "lines": [
+    [
+     79939,
+     676,
+     7083,
+     102158,
+     82746
+    ]
+   ]
+  },
+  {
+   "id": "mud-snail",
+   "name": "The Mud Snail",
+   "story": "A shell coiled once round on itself with the foot stretched out behind, crossing the sky at the pace of the silt. Slow in the mud is still ahead of stuck in the mud.",
+   "lines": [
+    [
+     43113,
+     40411,
+     50440,
+     48318,
+     42984,
+     47772,
+     46617,
+     61768,
+     63406
+    ]
+   ]
+  },
+  {
+   "id": "ripples",
+   "name": "The Ripples",
+   "story": "Three small waves in still water, the sign that something under the surface has moved. The eel fishers watch them and say nothing. Still water tells you more than loud water.",
+   "lines": [
+    [
+     71244,
+     37962,
+     38062,
+     56175,
+     37541,
+     35317
+    ]
+   ]
+  },
+  {
+   "id": "paddle",
+   "name": "The Paddle",
+   "story": "A narrow blade and a short shaft, laid down across the sky by someone who trusted the current to take her home. Rest the paddle, the saying goes, but do not let go of it.",
+   "lines": [
+    [
+     9217,
+     15436,
+     119059,
+     119060,
+     9217
+    ],
+    [
+     119059,
+     18497
+    ]
+   ]
+  },
+  {
+   "id": "rafter",
+   "name": "The Rafter",
+   "story": "Two poles leaned together at the top: the first thing raised when a house is built and the last thing standing when one falls.",
+   "lines": [
+    [
+     42452,
+     42904,
+     62700
+    ]
+   ]
+  },
+  {
+   "id": "three-pegs",
+   "name": "The Three Pegs",
+   "story": "Three pegs along a warp beam, the middle one worn bright with use. A cloth is as straight as its pegs and no straighter.",
+   "lines": [
+    [
+     78751,
+     78030,
+     77605
+    ]
+   ]
+  },
+  {
+   "id": "weavers-elbow",
+   "name": "The Weaver's Elbow",
+   "story": "An arm bent at the loom, seen from behind. It aches by evening, and the ache is how a weaver knows the day was not wasted.",
+   "lines": [
+    [
+     73580,
+     73890,
+     76825
+    ]
+   ]
+  },
+  {
+   "id": "grandmother-and-girl",
+   "name": "Grandmother and Girl",
+   "story": "The bright one walks ahead and the small one keeps close behind, never further than a hand's reach. Every house counts its line back this way, one behind another.",
+   "lines": [
+    [
+     87562,
+     2592
+    ]
+   ]
+  },
+  {
+   "id": "mooring-post",
+   "name": "The Mooring Post",
+   "story": "One post standing straight up out of the southern water. Tie up before you talk, they say, or you will finish the story downstream.",
+   "lines": [
+    [
+     89820,
+     85531
+    ]
+   ]
+  },
+  {
+   "id": "net-sinker",
+   "name": "The Net Sinker",
+   "story": "A bright stone hanging on a short cord below its float. The net is only as deep as the stone is honest.",
+   "lines": [
+    [
+     49441,
+     71995
+    ]
+   ]
+  },
+  {
+   "id": "two-seeds",
+   "name": "The Two Seeds",
+   "story": "Two grains left side by side in the bottom of the basket, which is the right number to have over when planting is done.",
+   "lines": [
+    [
+     32672,
+     75151
+    ]
+   ]
+  },
+  {
+   "id": "footbridge",
+   "name": "The Footbridge",
+   "story": "A single plank laid from one bank to the other, sloping a little. Cross one at a time and do not look at the water.",
+   "lines": [
+    [
+     92903,
+     88518
+    ]
+   ]
+  },
+  {
+   "id": "carrying-pole",
+   "name": "The Carrying Pole",
+   "story": "A shoulder pole with a load at each end, tilted because one basket is always heavier. Shift the pole, not the blame.",
+   "lines": [
+    [
+     32161,
+     34000
+    ]
+   ]
+  },
+  {
+   "id": "gourd-and-cup",
+   "name": "The Gourd and Cup",
+   "story": "The big bright water gourd with its little dipping cup set down beside it. The first drink goes to whoever carried the gourd out to the field.",
+   "lines": [
+    [
+     65270,
+     68721
+    ]
+   ]
+  },
+  {
+   "id": "quarrelling-sisters",
+   "name": "The Quarrelling Sisters",
+   "story": "Two sisters poled a boatload of cloth to market and argued so long over the price that the tide lifted them off the water. Settle the price before you load the boat.",
+   "lines": [
+    [
+     74462,
+     73393
+    ]
+   ]
+  },
+  {
+   "id": "flood-marker",
+   "name": "The Flood Marker",
+   "story": "The notched pole at the landing, standing upright with its foot in the mud. If the river reaches the top notch, stop measuring and start carrying.",
+   "lines": [
+    [
+     62891,
+     51475
+    ]
+   ]
+  },
+  {
+   "id": "threshold",
+   "name": "The Threshold",
+   "story": "The raised sill at the bottom of the sky that keeps the dark water out of the house. Step over it, never on it.",
+   "lines": [
+    [
+     79640,
+     86662
+    ]
+   ]
+  },
+  {
+   "id": "loose-thread",
+   "name": "The Loose Thread",
+   "story": "One short end of weft that nobody tucked in. Pull it and you will be sitting at the loom till morning.",
+   "lines": [
+    [
+     93511,
+     83650
+    ]
+   ]
+  },
+  {
+   "id": "mat-sail",
+   "name": "The Mat Sail",
+   "story": "A three-cornered sail of plaited reed with its yard run out past the top. It is raised only when the wind and the current agree, which is why the delta says a sail is a kind of patience.",
+   "lines": [
+    [
+     113522,
+     86840,
+     1065,
+     93453,
+     113522,
+     111805,
+     104395
+    ]
+   ]
+  },
+  {
+   "id": "dyke-snake",
+   "name": "The Dyke Snake",
+   "story": "The long one that sleeps inside the banks and makes the small hole that becomes the breach. Look for bubbles on the dry side; stamp the hole, then thank it for the warning.",
+   "lines": [
+    [
+     106643,
+     113981,
+     112777,
+     90218,
+     93214,
+     101446,
+     112264,
+     5154,
+     6853,
+     2076
+    ]
+   ]
+  },
+  {
+   "id": "punt-pole",
+   "name": "The Punt Pole",
+   "story": "A long pole, bent from years of leaning, with the forked foot that keeps it from sinking in the mud. Push from the bank you know toward the bank you can see.",
+   "lines": [
+    [
+     71900,
+     67886,
+     70381
+    ],
+    [
+     67886,
+     71537,
+     71607,
+     75801,
+     76060
+    ]
+   ]
+  },
+  {
+   "id": "eel-trap",
+   "name": "The Eel Trap",
+   "story": "A reed basket with a narrow mouth and its cord trailing off to one side. It has been set every night since the beginning and has caught nothing. The old women say this is no reason to stop setting it.",
+   "lines": [
+    [
+     44254,
+     57191,
+     32675,
+     31605,
+     28127,
+     44254,
+     37397
+    ]
+   ]
+  },
+  {
+   "id": "bead",
+   "name": "The Bead on the Thread",
+   "story": "One great bright bead with a little thread showing either side of it. It is the bead a grandmother ties into a girl's first belt, so the sky has one too.",
+   "lines": [
+    [
+     69437,
+     74557,
+     72264
+    ]
    ]
   }
  ]
