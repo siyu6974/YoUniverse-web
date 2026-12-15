@@ -1173,7 +1173,7 @@ function drawOverlay(now: number, odpr: number) {
 async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null }) {
   warp = null; hideCard(); closeModal();
   cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60;
-  if (s.look !== undefined) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
+  if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos))));
   await activate(s.culture ?? null, true);
 }
 
@@ -1221,7 +1221,7 @@ async function boot() {
 
   // Development only: `?scene={"pos":[0,0,0],"look":26311,"culture":"western"}` opens a fixed view, for checks on real devices.
   const sceneParam = import.meta.env.DEV ? new URLSearchParams(location.search).get('scene') : null;
-  if (sceneParam) return devScene(JSON.parse(sceneParam));
+  if (sceneParam) { try { await devScene(JSON.parse(sceneParam)); } catch { toast('That scene could not be read.'); } return; }
 
   const shared = await openSharedLink();
   if (!shared) {
