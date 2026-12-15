@@ -6,6 +6,7 @@ import {
 import {
   add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3,
 } from './math';
+import { fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
 import { distortion, fadeFor, shapeSignature } from './shape';
 import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
 
@@ -221,7 +222,16 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number,
   img.onload = () => {
     if (token !== artToken) return;
     try {
-      artworks.push({ stars: idx.map((i) => starPos(cat, i)) as [Vec3, Vec3, Vec3], weights, texture: renderer.createTexture(img), fade: () => fig.fade });
+      // Rig: every star of the figure pins the spot of the picture it sat on when seen from where the figure was drawn.
+      const uvs = spec.anchors.map((a) => a.uv) as [[number, number], [number, number], [number, number]];
+      const home = idx.map((i) => normalize(sub(starPos(cat, i), fig.from))) as [Vec3, Vec3, Vec3];
+      const pos: number[] = [], puv: number[] = [], scale: number[] = [];
+      for (const i of [...new Set([...idx, ...fig.stars])].slice(0, MAX_PINS)) {
+        const sp = starPos(cat, i);
+        const at = idx.includes(i) ? uvs[idx.indexOf(i)] : pinUv(normalize(sub(sp, fig.from)), uvs, home);
+        if (at) { pos.push(...sp); puv.push(...at); scale.push(homeScale(at, uvs, home)); }
+      }
+      artworks.push({ base: null, pinPos: new Float32Array(pos), pinUv: new Float32Array(puv), pinScale: scale, texture: renderer.createTexture(img), fade: () => fig.fade });
     } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
   };
   img.src = spec.src;
@@ -902,7 +912,16 @@ function step(now: number) {
   // Everything per-star happens on the GPU from here.
   renderer.begin();
   if (now - lastFade > 90) { lastFade = now; updateFades(); }
-  if (show.art) for (const a of artworks) { const fd = a.fade?.() ?? 1; if (fd > 0.01) renderer.drawArtwork(cam, a, 0.3 * fd); }
+  if (show.art) for (const a of artworks) {
+    const fd = a.fade?.() ?? 1;
+    if (fd <= 0.01) continue;
+    const pins: Pin[] = a.pinScale.map((scale, i) => ({
+      uv: [a.pinUv[i * 2], a.pinUv[i * 2 + 1]], scale,
+      dir: normalize([a.pinPos[i * 3] - cam.pos[0], a.pinPos[i * 3 + 1] - cam.pos[1], a.pinPos[i * 3 + 2] - cam.pos[2]]),
+    }));
+    a.base = fitBase(pins);
+    renderer.drawArtwork(cam, a, 0.3 * fd);
+  }
   if (show.lines) {
     const ai = active?.origin === 'ai';
     renderer.drawLines(cam, lineSet, ai ? [1.0, 0.62, 0.85, 0.5] : [0.55, 0.7, 1.0, 0.5], 1.6);

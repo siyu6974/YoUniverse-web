@@ -130,3 +130,50 @@ describe('figure fading', () => {
     expect(distortion(r, shapeSignature(two, [90, 5, 0]))).toBeGreaterThan(0.5);
   });
 });
+
+import { affineDir, fitBase, homeScale, pinUv, warpDir } from '../src/rig';
+import { dot as rdot, normalize as rnorm, sub as rsub, type Vec3 as RVec } from '../src/math';
+
+describe('artwork rig', () => {
+  type UV3 = [[number, number], [number, number], [number, number]];
+  const stars: RVec[] = [[10, 40, 5], [-12, 60, 8], [4, 30, -14], [-3, 25, 2], [8, 80, -6], [0, 4, -0.5]];
+  const anchorUv: UV3 = [[0.2, 0.3], [0.8, 0.25], [0.5, 0.85]];
+  const dirsFrom = (p: RVec) => stars.map((s) => rnorm(rsub(s, p)));
+  const home: RVec = [0, 0, 0], away: RVec = [1.5, 2, -1];
+  const homeAnchors = dirsFrom(home).slice(0, 3) as [RVec, RVec, RVec];
+  const pinsAt = (p: RVec, n = stars.length) => {
+    const h = dirsFrom(home), now = dirsFrom(p);
+    return stars.slice(0, n).map((_, i) => {
+      const uv = pinUv(h[i], anchorUv, homeAnchors)!;
+      return { uv, dir: now[i], scale: homeScale(uv, anchorUv, homeAnchors) };
+    });
+  };
+  const angle = (a: RVec, b: RVec) => Math.acos(Math.min(1, rdot(a, b)));
+
+  it('puts each anchor star on its own anchor point', () => {
+    const pins = pinsAt(home);
+    for (let i = 0; i < 3; i++) { expect(pins[i].uv[0]).toBeCloseTo(anchorUv[i][0], 6); expect(pins[i].uv[1]).toBeCloseTo(anchorUv[i][1], 6); }
+  });
+  it('leaves the picture exactly as placed when seen from where it was drawn', () => {
+    const pins = pinsAt(home), B = fitBase(pins)!;
+    for (const uv of [[0.1, 0.1], [0.5, 0.5], [0.9, 0.7]] as [number, number][]) {
+      expect(angle(warpDir(uv, B, pins), affineDir(uv, anchorUv, homeAnchors))).toBeLessThan(1e-6);
+    }
+  });
+  it('keeps the stars of the figure under their spots on the picture after travelling', () => {
+    const pins = pinsAt(away, 5), B = fitBase(pins)!;
+    const nowAnchors = dirsFrom(away).slice(0, 3) as [RVec, RVec, RVec];
+    for (const i of [3, 4]) {
+      const plain = angle(affineDir(pins[i].uv, anchorUv, nowAnchors), pins[i].dir);
+      expect(plain).toBeGreaterThan(0.005);
+      expect(angle(warpDir(pins[i].uv, B, pins), pins[i].dir)).toBeLessThan(plain / 20);
+    }
+  });
+  it('lets go of a near star that has run far from its spot, without dragging the rest', () => {
+    const pins = pinsAt(away), B = fitBase(pins)!; // the sixth star is 4 ly from home and swings wildly
+    expect(angle(dirsFrom(home)[5], pins[5].dir)).toBeGreaterThan(0.4);
+    for (const i of [0, 1, 2, 3, 4]) expect(angle(warpDir(pins[i].uv, B, pins), pins[i].dir)).toBeLessThan(0.01);
+    const calm = fitBase(pinsAt(away, 5))!;
+    expect(angle(warpDir([0.5, 0.5], B, pins), warpDir([0.5, 0.5], calm, pinsAt(away, 5)))).toBeLessThan(0.03);
+  });
+});

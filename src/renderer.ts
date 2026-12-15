@@ -99,19 +99,31 @@ void main() {
   o = vec4(uColor.rgb * a, 1.0);
 }`;
 
-// Artwork is pinned to three stars. Each vertex blends the three star directions with affine weights
-// from its image coordinate, so the picture stretches with the figure as the observer travels.
+// Artwork follows the stars of its figure. uBase places the picture as a whole (a fit over all the figure's
+// stars, computed in rig.ts); then every star (a pin) pulls its neighbourhood of the picture to where that star
+// is now, so the drawing bends with the figure as the observer travels.
 const ART_VS = COMMON + `
 layout(location=0) in vec2 aUv;
-uniform vec3 uS0;
-uniform vec3 uS1;
-uniform vec3 uS2;
-uniform mat3 uW;
+uniform mat3 uBase;
+uniform int uPins;
+uniform vec3 uPinPos[24];
+uniform vec2 uPinUv[24];
 out vec2 vUv;
 void main() {
-  vec3 w = uW * vec3(aUv, 1.0);
-  vec3 d = w.x * normalize(relOf(uS0)) + w.y * normalize(relOf(uS1)) + w.z * normalize(relOf(uS2));
-  vec3 v = uView * normalize(d);
+  vec3 d = normalize(uBase * vec3(aUv, 1.0));
+  vec3 off = vec3(0.0);
+  float sw = 0.0;
+  for (int i = 0; i < 24; i++) {
+    if (i >= uPins) break;
+    vec2 q = aUv - uPinUv[i];
+    float k = 1.0 / (dot(q, q) + 1e-5);
+    vec3 pull = normalize(relOf(uPinPos[i])) - normalize(uBase * vec3(uPinUv[i], 1.0));
+    // A star that has run far from its spot (a near neighbour of the observer) lets go instead of tearing the picture.
+    off += k * pull * (1.0 - smoothstep(0.12, 0.3, length(pull)));
+    sw += k;
+  }
+  if (sw > 0.0) d = normalize(d + off / sw);
+  vec3 v = uView * d;
   vUv = aUv;
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
@@ -149,9 +161,13 @@ export interface LineSet { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; fad
 export interface Artwork {
   /** Set by the app: 0 hides the picture, 1 shows it fully. */
   fade?: () => number;
-  stars: [Vec3, Vec3, Vec3];
-  /** Row-major 3x3 mapping (u, v, 1) to the three anchor weights. */
-  weights: number[];
+  /** Overall placement for the current observer, from fitBase in rig.ts (column-major 3x3). Null hides the picture. */
+  base: number[] | null;
+  /** Every star of the figure with its spot on the picture: flat xyz positions and flat uv pairs, at most MAX_PINS. */
+  pinPos: Float32Array;
+  pinUv: Float32Array;
+  /** Per pin, the length of the placement vector at home (see homeScale in rig.ts). */
+  pinScale: number[];
   texture: WebGLTexture;
 }
 
@@ -193,7 +209,7 @@ export class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
     // Artwork grid: subdivided so the picture follows the sky's curvature.
-    const N = 12, verts: number[] = [];
+    const N = 24, verts: number[] = [];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const u0 = x / N, u1 = (x + 1) / N, v0 = y / N, v1 = (y + 1) / N;
       verts.push(u0, v0, u1, v0, u0, v1, u1, v0, u1, v1, u0, v1);
@@ -312,12 +328,13 @@ export class Renderer {
   }
 
   drawArtwork(cam: Camera, art: Artwork, opacity: number) {
+    if (!art.base) return;
     const gl = this.gl, p = this.artProg;
     this.common(p, cam);
-    gl.uniform3fv(this.u(p, 'uS0'), art.stars[0]);
-    gl.uniform3fv(this.u(p, 'uS1'), art.stars[1]);
-    gl.uniform3fv(this.u(p, 'uS2'), art.stars[2]);
-    gl.uniformMatrix3fv(this.u(p, 'uW'), false, art.weights);
+    gl.uniformMatrix3fv(this.u(p, 'uBase'), false, art.base);
+    gl.uniform1i(this.u(p, 'uPins'), art.pinUv.length / 2);
+    gl.uniform3fv(this.u(p, 'uPinPos'), art.pinPos);
+    gl.uniform2fv(this.u(p, 'uPinUv'), art.pinUv);
     gl.uniform1f(this.u(p, 'uOpacity'), opacity);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, art.texture);
