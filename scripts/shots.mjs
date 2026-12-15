@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
+const fail = (msg) => { console.error(msg); process.exit(1); };
 const launch = () => chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
 
 const VIEWPORTS = {
@@ -41,18 +42,20 @@ const SCENES = {
     await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' });
     const { width, height } = page.viewportSize();
     await page.mouse.click(width / 2, height / 2);
+    await page.waitForSelector('#card:not([hidden])');
   },
   // What a first-time visitor sees.
   'welcome': async (page) => {
     await page.evaluate((p) => localStorage.setItem('yo.profile', JSON.stringify({ ...p, welcomed: false })), HOME);
     await page.reload();
-    await page.waitForFunction(() => window.__yo);
+    await page.waitForSelector('#modal:not([hidden])');
   },
 };
 
 const scene = (page, s) => page.evaluate((s) => window.__yo.scene(s), s);
 
 async function capture(out, only) {
+  if (only && !SCENES[only]) fail(`No scene called "${only}". Scenes: ${Object.keys(SCENES).join(', ')}`);
   const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'silent' });
   await server.listen();
   const url = server.resolvedUrls.local[0];
@@ -67,6 +70,8 @@ async function capture(out, only) {
         await ctx.addInitScript((p) => { if (!localStorage.getItem('yo.profile')) localStorage.setItem('yo.profile', JSON.stringify(p)); }, HOME);
         const page = await ctx.newPage();
         page.on('pageerror', (e) => problems.push(`${name}-${vp}: ${e.message}`));
+        page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(`${name}-${vp}: ${m.text()}`); });
+        page.on('requestfailed', (r) => { if (!new URL(r.url()).pathname.startsWith('/api/')) problems.push(`${name}-${vp}: failed ${r.url()}`); });
         // There is no API server here, so /api calls fail by design; anything else failing is a problem.
         page.on('response', (r) => { if (r.status() >= 400 && !new URL(r.url()).pathname.startsWith('/api/')) problems.push(`${name}-${vp}: ${r.status()} ${r.url()}`); });
         await page.goto(url);
@@ -89,10 +94,14 @@ async function capture(out, only) {
 
 /** Share of pixels that differ visibly between two runs, per image. */
 async function compare(a, b) {
+  for (const dir of [a, b]) if (!dir || !existsSync(dir)) fail('Usage: node scripts/shots.mjs --compare <before folder> <after folder>');
+  const pngs = (dir) => readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
+  for (const f of pngs(a)) if (!existsSync(join(b, f))) console.log(`${f}: missing from ${b}`);
   const browser = await launch();
+  try {
   const page = await browser.newPage();
   let worst = 0;
-  for (const f of readdirSync(b).filter((f) => f.endsWith('.png')).sort()) {
+  for (const f of pngs(b)) {
     if (!existsSync(join(a, f))) { console.log(`${f}: new`); continue; }
     const uri = (dir) => 'data:image/png;base64,' + readFileSync(join(dir, f)).toString('base64');
     const share = await page.evaluate(async ([ua, ub]) => {
@@ -113,8 +122,8 @@ async function compare(a, b) {
     worst = Math.max(worst, share);
     console.log(`${f}: ${(share * 100).toFixed(2)}% of pixels changed`);
   }
-  await browser.close();
   console.log(`\nLargest change: ${(worst * 100).toFixed(2)}%`);
+  } finally { await browser.close(); }
 }
 
 if (args[0] === '--compare') await compare(args[1], args[2]);
