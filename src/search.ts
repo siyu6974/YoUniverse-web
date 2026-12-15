@@ -5,7 +5,7 @@ const GREEK: Record<string, string> = {
   lambda: 'lam', omicron: 'omi', sigma: 'sig', upsilon: 'ups', omega: 'ome',
 };
 
-const words = (s: string) => s.toLowerCase().replace(/(\d)([a-z])/g, '$1 $2').split(/[^a-z0-9]+/).filter(Boolean).map((w) => GREEK[w] ?? w);
+const words = (s: string) => s.toLowerCase().replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2').split(/[^a-z0-9]+/).filter(Boolean).map((w) => GREEK[w] ?? w);
 
 export interface StarHit { index: number; label: string; }
 

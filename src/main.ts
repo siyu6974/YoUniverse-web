@@ -7,6 +7,7 @@ import {
   add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, scale, sub, yawPitchOf, type Vec3, fmtMag,
 } from './math';
 import { figureLayout, fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
+import { searchStars } from './search';
 import { distortion, fadeFor, shapeSignature } from './shape';
 import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
 
@@ -361,6 +362,57 @@ function lookAtFigure(f: Figure) {
   for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
   flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, normalize(c)) });
 }
+
+// ---------- search ----------
+interface Found { label: string; note: string; go: () => void; }
+let found: Found[] = [], foundAt = 0;
+
+function lookAtStar(i: number) {
+  flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i) });
+  selectedStar = i;
+  showStarCard(i);
+}
+
+function runSearch(query: string) {
+  const q = query.trim().toLowerCase();
+  found = [];
+  if (q) {
+    // Figures of the culture on show come first: there are few of them and their names are what is on screen.
+    for (const f of figures) {
+      if (found.length >= 3) break;
+      if (f.fade >= 0.05 && (f.c.name.toLowerCase().includes(q) || f.c.native?.toLowerCase().includes(q))) {
+        found.push({ label: f.c.name, note: `figure · ${active!.name}`, go: () => { highlight(f); showFigureCard(f); lookAtFigure(f); } });
+      }
+    }
+    for (const hit of searchStars(cat, q, 8 - found.length)) {
+      found.push({ label: hit.label, note: fmtLy(len(sub(starPos(cat, hit.index), cam.pos))), go: () => lookAtStar(hit.index) });
+    }
+  }
+  foundAt = 0;
+  renderSearch(q.length > 0);
+}
+
+function renderSearch(typed: boolean) {
+  $('search-results').replaceChildren(...(found.length
+    ? found.map((f, i) => h('li', { role: 'option', 'aria-selected': String(i === foundAt), onclick: () => chooseFound(i) }, f.label, h('span', {}, f.note)))
+    : typed ? [h('li', { class: 'none' }, 'No star or figure by that name.')] : []));
+}
+
+function chooseFound(i: number) {
+  const f = found[i];
+  if (!f) return;
+  closeSearch();
+  f.go();
+}
+
+function openSearch() {
+  $('search').hidden = false;
+  const input = $<HTMLInputElement>('search-input');
+  input.value = '';
+  runSearch('');
+  input.focus();
+}
+function closeSearch() { $('search').hidden = true; $<HTMLInputElement>('search-input').blur(); }
 
 // ---------- drawing figures ----------
 function setDraw(on: boolean) {
@@ -903,6 +955,7 @@ function bindInput() {
     if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
     const k = e.key.toLowerCase();
     keys.add(k);
+    if (k === '/') { e.preventDefault(); keys.delete(k); return openSearch(); }
     if (k === 'l') toggle('lines');
     else if (k === 'n') toggle('labels');
     else if (k === 'h') goHome();
@@ -978,6 +1031,19 @@ function bindInput() {
     closeModal();
     try { beginArt(artTarget, await downscale(file)); } catch { toast('That picture could not be read.'); }
   });
+  $('search-open').addEventListener('click', openSearch);
+  const searchInput = $<HTMLInputElement>('search-input');
+  searchInput.addEventListener('input', () => runSearch(searchInput.value));
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSearch();
+    else if (e.key === 'Enter') chooseFound(foundAt);
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (found.length) { foundAt = (foundAt + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length; renderSearch(true); }
+    }
+  });
+  // Closes when the sky is touched, but not when a result is: results act on click, which comes after this.
+  addEventListener('pointerdown', (e) => { if (!$('search').hidden && !(e.target as HTMLElement).closest('#search, #search-open')) closeSearch(); });
   addEventListener('hashchange', openSharedLink);
 }
 
@@ -1093,20 +1159,46 @@ function drawOverlay(now: number, odpr: number) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  // Names give way in this order: the header, toolbar and card, then culture markers, the selected figure, other figures.
+  type Box = { x: number; y: number; w: number; h: number };
+  const boxes: Box[] = [];
+  const free = (b: Box) => !boxes.some((o) => Math.abs(o.x - b.x) < o.w + b.w && Math.abs(o.y - b.y) < o.h + b.h);
+  for (const el of document.querySelectorAll('#top .brand, #top .top-right, #toolbar, #card:not([hidden])')) {
+    const r = el.getBoundingClientRect();
+    boxes.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2 + 6, h: r.height / 2 + 4 });
+  }
+
+  // Blinking beacons: places where a sky culture was drawn.
+  const blink = 0.5 + 0.5 * Math.sin(now / 320);
+  ctx.font = '12px system-ui, sans-serif';
+  const beacons: { s: { x: number; y: number }; col: string; text: string; tx: number }[] = [];
+  for (const pl of places) {
+    const d = len(sub(pl.pos, cam.pos));
+    if (d <= NEAR) continue;
+    const s = project(dirTo(pl.pos), p);
+    if (!s || s.x < -20 || s.x > cssW + 20 || s.y < -20 || s.y > cssH + 20) continue;
+    const ai = pl.cultures.every((c) => c.origin === 'ai');
+    const names = pl.cultures.length > 2 ? `${pl.label}: ${pl.cultures.length} sky cultures` : pl.cultures.map((c) => c.name + (c.origin === 'ai' ? ' (AI-generated)' : '')).join(', ');
+    const text = `${names} · ${fmtLy(d)}`, w = ctx.measureText(text).width / 2;
+    // The name stays whole on screen even when its marker is near an edge.
+    const tx = w * 2 + 16 > cssW ? cssW / 2 : clamp(s.x, w + 8, cssW - w - 8);
+    beacons.push({ s, col: ai ? '255,155,210' : '255,210,122', text, tx });
+    boxes.push({ x: tx, y: s.y + 24, w: w + 6, h: 9 }, { x: s.x, y: s.y, w: 12, h: 12 });
+  }
+
   if (show.labels && active) {
     ctx.font = '12.5px system-ui, sans-serif';
-    const boxes: { x: number; y: number; w: number }[] = [];
-    for (const f of figures) {
+    const order = selectedFigure ? [selectedFigure, ...figures.filter((f) => f !== selectedFigure)] : figures;
+    for (const f of order) {
       if (!f.stars.length || f.fade < 0.05) continue;
       let c: Vec3 = [0, 0, 0];
       for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
       const s = project(normalize(c), p);
       if (!s || s.x < -60 || s.x > cssW + 60 || s.y < 0 || s.y > cssH) continue;
       const sel = f === selectedFigure;
-      // Skip names that would sit on top of one already drawn.
-      const w = ctx.measureText(f.c.name).width / 2 + 6;
-      if (!sel && boxes.some((b) => Math.abs(b.x - s.x) < b.w + w && Math.abs(b.y - s.y) < 16)) continue;
-      boxes.push({ x: s.x, y: s.y, w });
+      const box = { x: s.x, y: s.y, w: ctx.measureText(f.c.name).width / 2 + 6, h: 8 };
+      if (!sel && !free(box)) continue;
+      boxes.push(box);
       ctx.globalAlpha = f.fade;
       ctx.fillStyle = sel ? 'rgba(255,214,130,0.98)' : active.origin === 'ai' ? 'rgba(255,175,220,0.72)' : 'rgba(170,195,255,0.7)';
       ctx.fillText(f.c.name, s.x, s.y);
@@ -1114,24 +1206,15 @@ function drawOverlay(now: number, odpr: number) {
     }
   }
 
-  // Blinking beacons: places where a sky culture was drawn.
-  const blink = 0.5 + 0.5 * Math.sin(now / 320);
   ctx.font = '12px system-ui, sans-serif';
-  for (const pl of places) {
-    const d = len(sub(pl.pos, cam.pos));
-    if (d <= NEAR) continue;
-    const s = project(dirTo(pl.pos), p);
-    if (!s) continue;
-    const ai = pl.cultures.every((c) => c.origin === 'ai');
-    const col = ai ? '255,155,210' : '255,210,122';
+  for (const { s, col, text, tx } of beacons) {
     ctx.strokeStyle = `rgba(${col},${0.35 + 0.65 * blink})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(s.x, s.y, 7 + 4 * blink, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = `rgba(${col},${0.5 + 0.5 * blink})`;
     ctx.beginPath(); ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = `rgba(${col},0.85)`;
-    const names = pl.cultures.length > 2 ? `${pl.label}: ${pl.cultures.length} sky cultures` : pl.cultures.map((c) => c.name + (c.origin === 'ai' ? ' (AI-generated)' : '')).join(', ');
-    ctx.fillText(`${names} · ${fmtLy(d)}`, s.x, s.y + 24);
+    ctx.fillText(text, tx, s.y + 24);
   }
 
   // Home marker

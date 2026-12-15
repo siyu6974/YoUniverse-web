@@ -203,7 +203,6 @@ describe('catalogue download', () => {
 });
 
 import { searchStars } from '../src/search';
-import { makeCatalog } from '../src/catalog';
 describe('star search', () => {
   const names = { 0: ['Sol', '', ''], 1: ['Sirius', '9Alp CMa', ''], 2: ['Betelgeuse', '58Alp Ori', ''], 3: ['', '34Del Ori', ''], 4: ['Rigel', '19Bet Ori', ''] } as Record<number, [string, string, string]>;
   const meta = new Uint32Array([0, 0, 1, 32349, 2, 27989, 3, 25930, 4, 24436, 5, 999]);

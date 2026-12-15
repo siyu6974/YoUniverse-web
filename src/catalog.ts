@@ -72,7 +72,7 @@ export function starAbsMag(cat: Catalog, i: number): number {
 export function starName(cat: Catalog, i: number): string {
   const n = cat.names[i];
   if (n?.[0]) return n[0];
-  if (n?.[1]) return n[1];
+  if (n?.[1]) return n[1].replace(/^(\d+)(?=[A-Za-z])/, '$1 '); // "44Chi Dra" reads better as "44 Chi Dra"
   if (cat.hips[i]) return `HIP ${cat.hips[i]}`;
   return `HYG ${cat.ids[i]}`;
 }

@@ -42,6 +42,18 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 .brand { display: flex; flex-direction: column; text-shadow: 0 1px 6px #000; pointer-events: none !important; }
 .brand strong { font-size: 17px; letter-spacing: 0.04em; }
 .brand span { color: var(--muted); font-size: 12.5px; }
+.top-right { display: flex; gap: 8px; align-items: flex-start; }
+#search-open { background: var(--bg); display: flex; align-items: center; justify-content: center; width: 38px; padding: 0; }
+#search { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); padding: 8px; z-index: 6; }
+#search-input { width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 16px; outline: none; }
+#search-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+#search-input:focus { border-color: rgba(255, 210, 122, 0.6); }
+#search-results { list-style: none; margin: 0; padding: 0; }
+#search-results li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 8px; cursor: pointer; }
+#search-results li:first-child { margin-top: 6px; }
+#search-results li[aria-selected='true'], #search-results li:hover { background: rgba(255, 255, 255, 0.09); }
+#search-results li span { color: var(--muted); white-space: nowrap; }
+#search-results li.none { color: var(--muted); cursor: default; background: none; }
 .chip { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; max-width: 60vw; background: var(--bg); text-align: right; }
 .chip .away { flex-basis: 100%; font-size: 11.5px; color: var(--muted); }
 
@@ -127,7 +139,7 @@ body.busy #joystick, body.busy #updown { display: none; }
 #loading p { margin: 10px 0 14px; }
 /* Until the first frame the canvases would show as flat black over the page's navy. */
 body.loading canvas { visibility: hidden; }
-body.loading #toolbar, body.loading #joystick, body.loading #updown, body.loading #culture-chip { display: none !important; }
+body.loading #search-open, body.loading #toolbar, body.loading #joystick, body.loading #updown, body.loading #culture-chip { display: none !important; }
 /* A phone held sideways: wider and tighter, so a dialog fits without scrolling. */
 @media (max-height: 460px) {
   #modal-box { width: min(660px, 100%); padding: 12px 18px; }
