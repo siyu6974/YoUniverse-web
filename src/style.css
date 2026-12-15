@@ -7,6 +7,9 @@
   --ai: #ff9bd2;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --bar: 64px;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #02030a; color: var(--text);
@@ -32,7 +35,7 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 .badge.ai { color: #24071a; background: var(--ai); border-color: transparent; font-weight: 700; }
 .badge.mine { color: var(--accent); border-color: rgba(255, 210, 122, 0.5); }
 
-#top { position: fixed; top: calc(10px + var(--safe-t)); left: 12px; right: 12px; display: flex; justify-content: space-between;
+#top { position: fixed; top: calc(10px + var(--safe-t)); left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); display: flex; justify-content: space-between;
   align-items: flex-start; gap: 10px; pointer-events: none; }
 #top > * { pointer-events: auto; }
 .brand { display: flex; flex-direction: column; text-shadow: 0 1px 6px #000; pointer-events: none !important; }
@@ -46,7 +49,7 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 #toolbar::-webkit-scrollbar { display: none; }
 #toolbar button { white-space: nowrap; }
 
-#card { position: fixed; left: 12px; bottom: calc(76px + var(--safe-b)); width: min(340px, calc(100vw - 24px)); padding: 14px; max-height: 46vh; overflow: auto; }
+#card { position: fixed; left: calc(12px + var(--safe-l)); bottom: calc(12px + var(--bar) + var(--safe-b)); width: min(340px, calc(100vw - 24px)); padding: 14px; max-height: 46vh; overflow: auto; }
 #card h3 { margin: 0 0 2px; font-size: 16px; }
 #card p { margin: 6px 0; }
 #card .story { color: #cfd6f5; white-space: pre-wrap; }
@@ -61,7 +64,7 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
   -webkit-user-drag: none; outline: 1px dashed rgba(255, 210, 122, 0.7); }
 
 #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); border-radius: 14px 0 0 14px; display: flex; flex-direction: column;
-  padding-top: var(--safe-t); z-index: 5; }
+  padding-top: var(--safe-t); padding-right: var(--safe-r); z-index: 5; }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 6px; }
 .drawer-head h2 { margin: 0; font-size: 17px; }
 #drawer-body { overflow: auto; padding: 6px 14px calc(20px + var(--safe-b)); flex: 1; }
@@ -86,19 +89,21 @@ kbd { border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font:
 #toast { position: fixed; left: 50%; top: calc(64px + var(--safe-t)); transform: translateX(-50%); background: rgba(20, 24, 44, 0.95); border: 1px solid var(--line);
   padding: 9px 14px; border-radius: 999px; z-index: 20; max-width: calc(100vw - 24px); text-align: center; }
 
-#joystick, #updown { display: none; position: fixed; bottom: calc(78px + var(--safe-b)); touch-action: none; }
-#joystick { left: 18px; width: 112px; height: 112px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); }
+#joystick, #updown { display: none; position: fixed; bottom: calc(14px + var(--bar) + var(--safe-b)); touch-action: none; }
+#joystick { left: calc(18px + var(--safe-l)); width: 112px; height: 112px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); }
 #stick { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
-#updown { right: 18px; flex-direction: column; gap: 8px; }
+#updown { right: calc(18px + var(--safe-r)); flex-direction: column; gap: 8px; }
 #updown button { width: 48px; height: 48px; border-radius: 50%; padding: 0; }
 body.touch #joystick { display: block; }
 body.touch #updown { display: flex; }
-body.touch #card { bottom: calc(204px + var(--safe-b)); }
+body.touch #card { bottom: calc(140px + var(--bar) + var(--safe-b)); }
 body.busy #joystick, body.busy #updown { display: none; }
 
 @media (max-width: 560px) {
-  #toolbar { gap: 4px; padding: 5px; left: 8px; right: 8px; transform: none; justify-content: flex-start; }
-  #toolbar button { padding: 8px 9px; font-size: 13px; }
+  /* Every button stays on screen: two rows of four, never a strip that scrolls sideways. */
+  :root { --bar: 100px; }
+  #toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; left: 8px; right: 8px; transform: none; overflow: visible; }
+  #toolbar button { padding: 8px 4px; font-size: 13px; min-height: 40px; }
   .brand span { max-width: 44vw; }
   #drawer { border-radius: 0; }
 }

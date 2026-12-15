@@ -46,3 +46,9 @@ export function splitHiLo(p: Vec3): { hi: Vec3; lo: Vec3 } {
 
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** One decimal, without the "-0.0" that toFixed gives for small negative values. */
+export function fmtMag(m: number): string {
+  const s = m.toFixed(1);
+  return s === '-0.0' ? '0.0' : s;
+}
