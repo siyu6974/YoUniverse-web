@@ -120,7 +120,7 @@ let lineSegs: [number, number][] = [];
 /** What a picture was pinned with in today's sky, kept so the pins can follow their stars when the clock moves. */
 const rigs = new WeakMap<object, { stars: number[]; uv: number[]; scale: number[]; from: Vec3; show: number }>();
 const draw = { on: false, start: -1, segs: [] as [number, number][], editing: null as Constellation | null };
-let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; done?: () => void } | null = null;
+let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; turnAt: number; done?: () => void } | null = null;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0, v: 0 };
 const pointer = { x: 0, y: 0, inside: false, type: 'mouse' };
@@ -234,6 +234,7 @@ async function activate(id: string | null, quiet = false) {
     lineSegs = [];
     renderer.updateLineSet(lineSet, new Float32Array(0));
     localStorage.removeItem('yo.active');
+    setUp(NORTH);
   }
   renderer.updateLineSet(hiSet, new Float32Array(0));
   updateChip();
@@ -316,11 +317,10 @@ function highlight(f: Figure | null) {
 function setUp(up: Vec3) {
   if (dot(up, cam.up) > 0.99999) return;
   const b = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll);
-  const along = (yaw: number, pitch: number) => yawPitchOf(cameraBasis(yaw, pitch, cam.up).forward, up);
   if (warp) {
-    // A flight under way keeps turning towards the same star.
-    const from = along(warp.yaw0, warp.pitch0), to = along(warp.yaw1, warp.pitch1), dy = to.yaw - from.yaw;
-    Object.assign(warp, { yaw0: from.yaw, pitch0: from.pitch, yaw1: from.yaw + Math.atan2(Math.sin(dy), Math.cos(dy)), pitch1: to.pitch });
+    // A flight under way turns towards the same star as before, starting again from what is on screen.
+    const now = yawPitchOf(b.forward, up), to = yawPitchOf(cameraBasis(warp.yaw1, warp.pitch1, cam.up).forward, up), dy = to.yaw - now.yaw;
+    Object.assign(warp, { yaw0: now.yaw, pitch0: now.pitch, yaw1: now.yaw + Math.atan2(Math.sin(dy), Math.cos(dy)), pitch1: to.pitch, turnAt: clamp((performance.now() - warp.t0) / warp.dur, 0, 0.6) });
   }
   const roll = rollTo(b.forward, b.up, up);
   Object.assign(cam, yawPitchOf(b.forward, up), { up, roll });
@@ -335,7 +335,7 @@ function flyTo(target: Vec3, opts: { lookAt?: Vec3; lower?: number; done?: () =>
   let dy = look.yaw - cam.yaw;
   dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   warp = {
-    from: [...cam.pos] as Vec3, to: target, t0: performance.now(), dur: clamp(1400 + Math.log10(dist + 1) * 900, 1400, 5200),
+    from: [...cam.pos] as Vec3, to: target, turnAt: 0, t0: performance.now(), dur: clamp(1400 + Math.log10(dist + 1) * 900, 1400, 5200),
     yaw0: cam.yaw, pitch0: cam.pitch, yaw1: cam.yaw + dy, pitch1: clamp(look.pitch - (opts.lower ?? 0), -1.5, 1.5), done: opts.done,
   };
 }
@@ -351,7 +351,7 @@ function flyToStar(i: number) {
 function visit(place: Place, cultureId?: string) {
   hideCard();
   const id = cultureId ?? place.cultures[0]?.id;
-  flyTo([...place.pos] as Vec3, { done: () => { if (id) activate(id, true); } });
+  flyTo([...place.pos] as Vec3);
   if (id) activate(id, true);
 }
 
@@ -1210,8 +1210,9 @@ function bindInput() {
     moved += Math.abs(dx) + Math.abs(dy);
     if (moved > 6) {
       const k = pxToRad(1);
-      cam.yaw += dx * k;
-      cam.pitch = clamp(cam.pitch + dy * k, -1.55, 1.55);
+      const c = Math.cos(cam.roll), s = Math.sin(cam.roll); // follow the hand even while the sky is turning over
+      cam.yaw += (dx * c + dy * s) * k;
+      cam.pitch = clamp(cam.pitch + (dy * c - dx * s) * k, -1.55, 1.55);
       if (warp) { warp.yaw1 = cam.yaw; warp.pitch1 = cam.pitch; warp.yaw0 = cam.yaw; warp.pitch0 = cam.pitch; }
     }
   });
@@ -1420,7 +1421,7 @@ function step(now: number) {
     cam.pos = add(cam.pos, add(add(scale(b.forward, fwd * v), scale(b.right, side * v)), scale(b.up, vert * v)));
   }
   if (warp) {
-    const t = clamp((now - warp.t0) / warp.dur, 0, 1), e = easeInOut(t), turnT = easeInOut(clamp(t * 2.5, 0, 1));
+    const t = clamp((now - warp.t0) / warp.dur, 0, 1), e = easeInOut(t), turnT = easeInOut(clamp((t - warp.turnAt) * 2.5, 0, 1));
     cam.pos = lerp(warp.from, warp.to, e);
     cam.yaw = warp.yaw0 + (warp.yaw1 - warp.yaw0) * turnT;
     cam.pitch = warp.pitch0 + (warp.pitch1 - warp.pitch0) * turnT;

@@ -119,7 +119,7 @@ export function warpDir(uv: UV, B: number[], pins: Pin[]): Vec3 {
 export interface FigureLayout { points: UV[]; anchors: [number, number, number]; }
 
 /**
- * Lays a figure's stars out on the unit square as seen from one place, north up, the same way round as on screen.
+ * Lays a figure's stars out on the unit square as seen from one place, with `skyUp` up, the same way round as on screen.
  * The figure fills the middle `fit` of the square so a drawing has room around it. Also picks the three stars that
  * span the largest triangle as anchors. Null when the stars are too few or all in one line.
  */
