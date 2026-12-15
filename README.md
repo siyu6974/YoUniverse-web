@@ -6,7 +6,7 @@ This is the web remake of the Unity project of the same name. It runs in any bro
 
 ## What it does
 
-- **120,000 real stars** from the HYG catalogue, drawn in one GPU draw call.
+- **120,000 real stars** from the HYG catalogue, drawn in one GPU draw call, and about 13 million more from Gaia, of which only those in view of where you are get loaded.
 - **Fly anywhere.** `W A S D` to fly, `Q`/`E` to sink and rise, `Shift` to go faster, drag to look, scroll or pinch to zoom. On touch screens there is a flight pad.
 - **A home of your own.** Every visitor gets a random home beside a star somewhere within 1,500 light-years of the Sun.
 - **Sky cultures.** Constellations are tied to the place they were drawn from. Fly away and the figures bend. Western, Chinese, Bugis and Mandar cultures are drawn at Earth.
@@ -88,9 +88,21 @@ For development, run `npm run server` (API on port 8787) next to `npm run dev`.
 
 Positions are light-years from the Sun in the equatorial frame. `vantage.up` is optional: the direction that was up for the people who drew the figures, celestial north `[0, 0, 1]` when left out, so `[0, 0, -1]` for a culture of the Southern Hemisphere or any other axis for a tilted home planet. Stars are referenced by HYG catalogue id. `origin` is `traditional`, `ai`, `mine` or `shared`. Cultures written by an AI carry `origin: "ai"` and are labelled "AI-generated" everywhere they appear; a share link cannot remove that mark or claim to be traditional.
 
+
+## Deep sky files
+
+The Gaia stars (about 140 MB) are kept out of this branch. They live on the branch `deep-sky-data`, and the site build puts them in `public/data/deep`. To have them in a local or Docker build:
+
+```bash
+git fetch --depth 1 origin deep-sky-data && mkdir -p public/data/deep && git archive FETCH_HEAD | tar -x -C public/data/deep
+```
+
+Whatever serves them must answer range requests; GitHub Pages and the server in this repository do. `scripts/fetch-gaia.mjs` and `scripts/build-deep-sky.mjs` made them. Saved sky cultures refer to their stars by position in these files, so a new set needs new ids.
+
 ## Credits and licences
 
 - Code: GNU General Public License, version 2 or any later version (see `LICENSE`). The data files keep their own licences, listed below and in each culture file.
+- Deep sky: [Gaia](https://www.cosmos.esa.int/gaia) data release 3, ESA/Gaia/DPAC.
 - Star data: [HYG database](https://github.com/astronexus/HYG-Database) by David Nash, CC BY-SA 4.0. Positions, brightness, colours and names from `hygxyz.csv`; star motions from version 4.1 (see `scripts/extract-motion.mjs`). Repacked, no values changed.
 - The app shows the same credits under ? then "Credits and licences".
 - Traditional sky cultures: [Stellarium sky cultures](https://github.com/Stellarium/stellarium-skycultures), converted by `scripts/build-cultures.mjs`, which lists the author and licence of each. Egyptian, Korean, Navajo, Aztec and Inuit are GNU GPL v2.0; the others are CC BY-SA.
