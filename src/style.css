@@ -96,6 +96,8 @@ input[type='range'] { accent-color: var(--accent); }
 #modal { position: fixed; inset: 0; background: rgba(0, 0, 8, 0.8); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
 #modal-box { width: min(460px, 100%); padding: 18px; max-height: calc(100dvh - 24px); overflow: auto; }
 #modal-box h2 { margin: 0 0 8px; font-size: 19px; }
+#modal-box h3 { margin: 14px 0 4px; font-size: 14px; color: var(--muted); font-weight: 600; }
+#modal-box a { color: var(--accent); }
 #modal-box label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12.5px; }
 #modal-box input[type='text'], #modal-box input[type='url'], #modal-box textarea { width: 100%; background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 16px; }

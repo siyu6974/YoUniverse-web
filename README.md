@@ -90,7 +90,8 @@ Positions are light-years from the Sun in the equatorial frame. Stars are refere
 
 ## Credits and licences
 
-- Star data: [HYG database](https://github.com/astronexus/HYG-Database) by David Nash, CC BY-SA.
+- Star data: [HYG database](https://github.com/astronexus/HYG-Database) by David Nash, CC BY-SA 4.0. Positions, brightness, colours and names from `hygxyz.csv`; star motions from version 4.1 (see `scripts/extract-motion.mjs`). Repacked, no values changed.
+- The app shows the same credits under ? then "Credits and licences".
 - Western, Chinese, Bugis and Mandar sky cultures: [Stellarium sky cultures](https://github.com/Stellarium/stellarium-skycultures), lines and names CC BY-SA. Chinese culture by Karrie Berglund, Sun Shuwei and contributors. Bugis and Mandar by Doina Bucur.
 - Western constellation illustrations by Johan Meuris, Free Art License.
 - The cultures in `data/cultures/ai-*.json` are AI-generated examples, not human traditions.
