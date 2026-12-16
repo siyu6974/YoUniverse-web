@@ -39,7 +39,8 @@ for (const k of c.constellations ?? []) {
       if (ang > 30) errors.push(`${k.name}: line ${poly[j - 1]} to ${poly[j]} spans ${ang.toFixed(0)} degrees (max 30)`);
     }
   }
-  need(segs >= 1, `${k.name}: needs at least one line`);
+  const unseen = !hasDeepSky && (k.lines ?? []).flat().some((id) => id >= 1_000_000 && !view(id));
+  need(segs >= 1 || unseen, `${k.name}: needs at least one line`);
 }
 if (c.origin === 'ai') need((c.stars?.length ?? 0) >= 12, 'AI cultures name at least 12 of their stars (see STYLE.md)');
 const named = new Set(), titles = new Set();
@@ -55,10 +56,8 @@ if (c.origin === 'ai') {
   const bright = sky.slice(0, 10).map((s) => [s.id, s.mag]);
   for (const [id, mag] of bright) need(named.has(id), `star ${id} (magnitude ${mag.toFixed(1)}) is one of the ten brightest from here and has no name`);
 }
-// The rules for the shapes of generated skies (STYLE.md, "Rules for a generated sky"). The cultures listed here were made before them.
-const TO_REDO = ['ai-under-ice-choir'];
 if (c.origin === 'ai') {
-  const rule = (cond, msg) => { if (!cond) (TO_REDO.includes(c.id) ? warn : errors).push(msg); };
+  const rule = (cond, msg) => { if (!cond) errors.push(msg); };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const parts = [];
   for (const [n, k] of (c.constellations ?? []).entries()) {
