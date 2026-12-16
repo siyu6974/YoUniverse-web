@@ -4,6 +4,7 @@ import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { DeepSky } from './deep';
 import { MilkyWay } from './milkyway';
 import { Nebulae } from './nebulae';
+import { OBJECTS, searchObjects, type SkyObject } from './objects';
 import { BASE, DEEP, shareAt, THIN } from './edge';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
@@ -474,6 +475,37 @@ function showStarCard(i: number) {
   );
 }
 
+/** Half the height an object takes up on screen, in CSS pixels, or null when it is behind or the visitor is inside it. */
+function sizeOnScreen(o: SkyObject) {
+  const d = len(sub(o.pos, cam.pos));
+  // The outskirts of most are too faint to see; a burst star is brightest near its edge.
+  return d > o.r * 1.1 ? (o.r / d) * (o.kind === 'threads' ? 0.9 : 0.7) * cssH / 2 / Math.tan((cam.fov * Math.PI) / 360) : null;
+}
+
+function showObjectCard(o: SkyObject) {
+  selectedStar = -1; highlight(null);
+  const d = len(sub(o.pos, cam.pos)), galaxy = o.kind === 'galaxy';
+  card(
+    h('h3', {}, o.name),
+    h('p', { class: 'muted' }, `${fmtLy(d)} from you · about ${fmtLy(Number((o.r * 1.4).toPrecision(1)))} across · ${o.also.split(' ')[0]}`),
+    h('p', { class: 'story' }, o.what),
+    h('p', { class: 'muted' }, 'Its place and size are real. The detail of its shape is imagined.'),
+    !galaxy && h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToObject(o) }, 'Fly there')),
+  );
+}
+
+/** Stops where the whole of it is in view. */
+function flyToObject(o: SkyObject) {
+  const away = sub(cam.pos, o.pos), d = len(away);
+  if (d < o.r * 2.6) return toast('You are already here. Keep flying to go inside.');
+  flyTo(add(o.pos, scale(away, (o.r * 2.5) / d)), { lookAt: o.pos, lower: lowerForCard() });
+}
+
+function lookAtObject(o: SkyObject) {
+  flyTo([...cam.pos] as Vec3, { lookAt: o.pos, lower: lowerForCard() });
+  showObjectCard(o);
+}
+
 function showPlaceCard(place: Place) {
   const d = len(sub(place.pos, cam.pos));
   card(
@@ -535,6 +567,7 @@ function runSearch(query: string) {
         found.push({ label: f.c.name, note: `figure · ${active!.name}`, go: () => { highlight(f); showFigureCard(f); lookAtFigure(f); } });
       }
     }
+    for (const o of searchObjects(q).slice(0, 3)) found.push({ label: o.name, note: fmtLy(len(sub(o.pos, cam.pos))), go: () => lookAtObject(o) });
     for (const hit of searchStars(cat, q, 8 - found.length)) {
       found.push({ label: hit.label, note: fmtLy(len(sub(starPos(cat, hit.index), cam.pos))), go: () => lookAtStar(hit.index) });
     }
@@ -546,7 +579,7 @@ function runSearch(query: string) {
 function renderSearch(typed: boolean) {
   $('search-results').replaceChildren(...(found.length
     ? found.map((f, i) => h('li', { role: 'option', id: `found-${i}`, 'aria-selected': String(i === foundAt), onclick: () => chooseFound(i) }, f.label, h('span', {}, f.note)))
-    : typed ? [h('li', { class: 'none', role: 'status' }, 'No star or figure by that name.')] : []));
+    : typed ? [h('li', { class: 'none', role: 'status' }, 'No star, figure or nebula by that name.')] : []));
   const input = $('search-input');
   input.setAttribute('aria-expanded', String(found.length > 0));
   if (found.length) input.setAttribute('aria-activedescendant', `found-${foundAt}`); else input.removeAttribute('aria-activedescendant');
@@ -1243,6 +1276,7 @@ function credits() {
     h('h3', {}, 'Stars'),
     deep && h('p', {}, `Another ${(deep.total / 1e6).toFixed(1)} million stars come from `, link('https://www.cosmos.esa.int/gaia', 'Gaia'), ', a mission of the European Space Agency (ESA/Gaia/DPAC), data release 3.'),
     h('p', {}, 'The glow of the Milky Way near Earth is the light of the stars measured by ', link('https://www.cosmos.esa.int/gaia', 'Gaia'), ' (ESA/Gaia/DPAC). Further out it is a model of the galaxy, with invented dust clouds.'),
+    h('p', {}, 'Nebulae and galaxies stand at their published places, distances and sizes. The detail of their shapes is invented.'),
     h('p', {}, 'Positions, brightness, colours and names of the others come from the ', link('https://github.com/astronexus/HYG-Database', 'HYG database'),
       ' by David Nash, and the motions used by Time from its version 4.1. Licence: ', link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
       '. The data was repacked for this app; no values were changed.'),
@@ -1451,7 +1485,11 @@ function tap(x: number, y: number, type: string) {
   }
   const hit = starAt(x, y, radius);
   if (draw.on) { if (hit) drawTap(hit.index); return; }
-  if (hit) { selectedStar = hit.index; showStarCard(hit.index); }
+  if (hit) { selectedStar = hit.index; showStarCard(hit.index); return; }
+  // Stars come first; a tap on the glow between them is for the object. The smallest one under the finger wins.
+  const p = proj(), under = OBJECTS.map((o) => ({ o, s: project(dirTo(o.pos), p), size: sizeOnScreen(o) }))
+    .filter(({ s, size }) => s && size !== null && size > NAMED / 2 && Math.hypot(s.x - x, s.y - y) < Math.max(size, radius)).sort((a, b) => a.size! - b.size!)[0];
+  if (under) showObjectCard(under.o);
   else { selectedStar = -1; highlight(null); hideCard(); }
 }
 
@@ -1557,6 +1595,9 @@ function step(now: number) {
 /** Parts of the page that names on the sky must not sit on. */
 let solid: Element[] | undefined;
 
+/** Nebulae and galaxies get their names once this large on screen, in CSS pixels from middle to edge. */
+const NAMED = 30;
+
 function drawOverlay(now: number, odpr: number) {
   ctx.setTransform(odpr, 0, 0, odpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
@@ -1620,6 +1661,19 @@ function drawOverlay(now: number, odpr: number) {
       ctx.fillStyle = sel ? 'rgba(255,214,130,0.98)' : active.origin === 'ai' ? 'rgba(255,175,220,0.72)' : 'rgba(170,195,255,0.7)';
       ctx.fillText(f.c.name, box.x, s.y);
       ctx.globalAlpha = 1;
+    }
+  }
+
+  if (show.labels && nebulae) {
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,190,180,0.75)';
+    for (const o of OBJECTS) {
+      const size = sizeOnScreen(o), s = size !== null && size >= NAMED && project(dirTo(o.pos), p);
+      if (!s || s.x < 0 || s.x > cssW) continue;
+      const half = ctx.measureText(o.name).width / 2, box = { x: clamp(s.x, half + 6, Math.max(half + 6, cssW - half - 6)), y: s.y + size + 12, w: half + 6, h: 8 };
+      if (box.y > cssH || !free(box)) continue;
+      boxes.push(box);
+      ctx.fillText(o.name, box.x, box.y);
     }
   }
 
@@ -1714,7 +1768,7 @@ async function boot() {
   openDeepSky();
   // The sky works without its glow.
   try { milkyWay = new MilkyWay(renderer.gl, 'data/milky-way.jpg'); } catch (err) { console.error(err); }
-  if (import.meta.env.DEV) { nebulae = new Nebulae(renderer.gl); nebulae.look = +(new URLSearchParams(location.search).get('neb') ?? 0); }
+  try { nebulae = new Nebulae(renderer.gl, document.body.classList.contains('touch') ? 420 : 720); } catch (err) { console.error(err); }
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
   for (const r of registry) bundled.add(r.id);

@@ -108,6 +108,10 @@ node scripts/fetch-gaia-light.mjs data/source/gaia-light   # 28 MB from the Gaia
 node scripts/build-milky-way.mjs data/source/gaia-light milky-way.ppm
 ```
 
+## Nebulae and galaxies
+
+`src/objects.ts` lists 24 nebulae and two galaxies. Their positions, distances and sizes are rounded published values, mostly as collected on their Wikipedia pages. The Pleiades haze is the exception: it sits at the distance this app's star catalogue gives the cluster, so that it surrounds the stars it belongs to. The detailed shapes and the exact colours are invented. `src/nebulae.ts` draws them as clouds with depth in a small picture that is enlarged to the screen (420 pixels on the long side for touch screens, 720 otherwise).
+
 ## Credits and licences
 
 - Code: GNU General Public License, version 2 or any later version (see `LICENSE`). The data files keep their own licences, listed below and in each culture file.
