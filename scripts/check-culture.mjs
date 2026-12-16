@@ -56,7 +56,7 @@ if (c.origin === 'ai') {
   for (const [id, mag] of bright) need(named.has(id), `star ${id} (magnitude ${mag.toFixed(1)}) is one of the ten brightest from here and has no name`);
 }
 // The rules for the shapes of generated skies (STYLE.md, "Rules for a generated sky"). The cultures listed here were made before them.
-const TO_REDO = ['ai-high-pasture', 'ai-under-ice-choir'];
+const TO_REDO = ['ai-under-ice-choir'];
 if (c.origin === 'ai') {
   const rule = (cond, msg) => { if (!cond) (TO_REDO.includes(c.id) ? warn : errors).push(msg); };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
