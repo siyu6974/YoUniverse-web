@@ -500,7 +500,7 @@ function liveLine(cls: string, text: () => string) {
   const el = h('p', { class: cls }, text());
   return { el, refresh: () => { const now = text(); if (el.textContent !== now) el.textContent = now; } };
 }
-function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; }
+function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; }
 function card(...kids: Child[]) {
   shownObject = null; refreshCard = null;
   const c = $('card');
@@ -593,7 +593,7 @@ function showPlaceCard(place: Place) {
 }
 
 function showFigureCard(f: Figure) {
-  highlight(f);
+  selectedStar = -1; highlight(f);
   card(
     h('h3', {}, f.c.name),
     f.c.native && h('p', { class: 'muted' }, f.c.native),
@@ -1591,7 +1591,8 @@ function tap(x: number, y: number, type: string) {
       return showStarCard(hit.index);
     }
   }
-  if (under && under !== shownObject) showObjectCard(under);
+  // Inside an object every empty spot is a tap on it, so there a star's card is put away first.
+  if (under && under !== shownObject && !(selectedStar >= 0 && sizeOnScreen(under) === null)) showObjectCard(under);
   else { selectedStar = -1; highlight(null); hideCard(); }
 }
 

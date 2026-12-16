@@ -118,8 +118,9 @@ export function objectAt(under: { o: SkyObject; px: number; size: number | null 
 }
 
 /**
- * Whether a tap `px` away from a star is for the star, when it may also be for an object whose middle is `objectPx` away (null for none).
+ * Whether a tap `px` away from a star is for the star, when it may also be for an object whose middle is `objectPx` away (null for none, endless when
+ * the visitor is inside it).
  * `limit` is the magnitude of the faintest stars on show: faint ones are everywhere, and must be hit better than the object.
  */
 export const starWins = (px: number, magnitude: number, limit: number, objectPx: number | null) =>
-  objectPx === null || (px < 3 && px < objectPx) || (px < 8 && magnitude < limit - 1.5) || (px < 16 && magnitude < 3);
+  objectPx === null || (objectPx === Infinity && (px < 8 || magnitude < limit - 1.5)) || (px < 3 && px < objectPx) || (px < 8 && magnitude < limit - 1.5) || (px < 16 && magnitude < 3);
