@@ -14,6 +14,28 @@
     ],
     "label": "near HIP 78024"
   },
+  "stars": [
+    {"star":77789,"name":"The Grain-Ripener","note":"The sun of the Silt-Weavers. It does one thing slowly and does it well."},
+    {"star":79641,"name":"Someone's-Still-Out","note":"The lamp at the landing. It is brightest because it is needed most."},
+    {"star":30365,"name":"The Thrower's Hand","note":"Open, because the net has already gone."},
+    {"star":24378,"name":"The Far Weight","note":"The last one to touch the water. Wait for it."},
+    {"star":74557,"name":"Grandmother's Bead","note":"Tied in with a knot that only she can undo."},
+    {"star":79353,"name":"The Bait","note":"Orange as a ripe palm nut. The river has looked at it and swum on."},
+    {"star":80638,"name":"Slack Line","note":"A line pulled tight catches only the one who holds it."},
+    {"star":65270,"name":"The Field Gourd","note":"Whoever carried it out drinks first."},
+    {"star":77281,"name":"The Full Jar","note":"A jar is full when the next person has had enough."},
+    {"star":68484,"name":"The Heavy Corner","note":"It pulls the whole southern sky straight."},
+    {"star":80520,"name":"The Diggers' Lantern","note":"Red, because it burned all night while the grandmothers built the bank."},
+    {"star":60531,"name":"Sideways","note":"The way the crab set off."},
+    {"star":62240,"name":"Still-Sideways","note":"The way the crab is going now."},
+    {"star":80386,"name":"The Walking Fin","note":"Better a poor foot than no foot."},
+    {"star":75533,"name":"The Stern Lamp","note":"Hung at the back, so that whoever follows can see where you have been."},
+    {"star":27919,"name":"The Nursling","note":"The first shoot out of the bed. It is praised every year and planted like the rest."},
+    {"star":80572,"name":"The Scarecrow's Cuff","note":"Two ducklings were raised in it."},
+    {"star":89907,"name":"The Kept Seed","note":"Not for eating, not even this year."},
+    {"star":71995,"name":"The Honest Stone","note":"It weighs the same for everybody."},
+    {"star":76101,"name":"The Bowed Neck","note":"The fuller the ear, the lower it hangs."}
+  ],
   "constellations": [
     {"id":"first-grandmother","name":"The First Grandmother","story":"She sits where she has always sat, knees up, one arm out, drawing the thread that every family on the islands is counted along. Children are told she is not looking at them. She is looking at their hems.","lines":[[74949,77618,81059,81021,80649],[77618,77869]],"approach":"idea","artwork":{"src":"cultures/ai-loom-of-the-delta/first-grandmother.svg","anchors":[{"uv":[0.4244,0.237],"star":74949},{"uv":[0.3804,0.6639],"star":81059},{"uv":[0.6759,0.8094],"star":80649}]}},
     {"id":"great-loom","name":"The Great Loom","story":"The upright loom that the first grandmother set up before there was any land, with the warp hung from the sky beam and the finished cloth rolling down to become the delta. The cloth is not done. The weavers say the day it is cut from the frame is the day the river stops.","lines":[[75151,68676,35806,38062,43286,33065,75151],[33065,35806]],"approach":"idea","artwork":{"src":"cultures/ai-loom-of-the-delta/great-loom.svg","anchors":[{"uv":[0.3015,0.19],"star":75151},{"uv":[0.7048,0.1984],"star":68676},{"uv":[0.703,0.8372],"star":38062}]}},

@@ -332,3 +332,16 @@ describe('which way is up', () => {
     for (const bad of [undefined, [0, 0, 0], [0, 1], ['a', 0, 1], [NaN, 0, 1]]) expect(c(bad)).toBeUndefined();
   });
 });
+
+import { sanitizeCulture as cleanNames } from '../src/culture';
+describe('names for single stars', () => {
+  const base = { format: 'youniverse-culture', v: 1, id: 'x', name: 'X', vantage: { pos: [0, 0, 0] }, constellations: [] };
+  it('are kept when sound, once per star, and dropped when not', () => {
+    const stars = [{ star: 5, name: 'The Hock', note: 'Bright.' }, { star: 5, name: 'Again' }, { star: 6, name: '' }, { star: 99, name: 'Unknown' }, { star: 1.5, name: 'Half' }, null, { star: 7, name: 'A'.repeat(500) }];
+    const c = cleanNames({ ...base, stars }, { knownStar: (id) => id < 50 });
+    expect(c.stars!.map((s) => s.star)).toEqual([5, 7]);
+    expect(c.stars![0]).toEqual({ star: 5, name: 'The Hock', note: 'Bright.' });
+    expect(c.stars![1].name.length).toBe(60);
+  });
+  it('are left out when there are none', () => { expect('stars' in cleanNames({ ...base, stars: 'no' })).toBe(false); });
+});

@@ -47,6 +47,21 @@ for (const k of c.constellations ?? []) {
   }
   need(segs >= 1, `${k.name}: needs at least one line`);
 }
+if (c.origin === 'ai') need((c.stars?.length ?? 0) >= 12, 'AI cultures name at least 12 of their stars (see STYLE.md)');
+const named = new Set(), titles = new Set();
+for (const s of c.stars ?? []) {
+  const a = view(s.star);
+  need(a, `${s.name}: unknown star id ${s.star}`);
+  need(typeof s.name === 'string' && s.name.length > 0 && s.name.length <= 60, `star ${s.star}: needs a name of at most 60 letters`);
+  need(typeof s.note === 'string' && s.note.length > 0 && s.note.length <= 300, `${s.name}: needs a note of at most 300 letters`);
+  need(!named.has(s.star), `${s.name}: star ${s.star} is named twice`);
+  need(!titles.has(s.name), `${s.name}: the name is used twice`);
+  named.add(s.star); titles.add(s.name);
+}
+if (c.origin === 'ai') {
+  const bright = [...index.keys()].map((id) => [id, view(id).mag]).sort((a, b) => a[1] - b[1]).slice(0, 10);
+  for (const [id, mag] of bright) need(named.has(id), `star ${id} (magnitude ${mag.toFixed(1)}) is one of the ten brightest from here and has no name`);
+}
 for (const w of warn) console.log('warning: ' + w);
 for (const e of errors) console.log('ERROR: ' + e);
 console.log(errors.length ? `${file}: ${errors.length} error(s)` : `${file}: OK, ${c.constellations.length} figures`);

@@ -14,6 +14,27 @@
     ],
     "label": "near HIP 28880"
   },
+  "stars": [
+    {"star":28808,"name":"The Far Vent","note":"The sun of the Choir. The elders say it is a vent like ours, and that it is a pity nobody has heard it."},
+    {"star":30365,"name":"The Held String","note":"Verse: is it still sounding? Response: be quiet and find out."},
+    {"star":40921,"name":"First Drop","note":"One beat of rest."},
+    {"star":45425,"name":"Second Drop","note":"One more. Do not come in early."},
+    {"star":45809,"name":"The Cold Ledge","note":"Nothing sings under it, and nobody waits there long."},
+    {"star":44689,"name":"The Icicle's Root","note":"Red, where the ice is oldest."},
+    {"star":68484,"name":"The Skate's Hum","note":"You do not see it so much as feel it in the floor."},
+    {"star":60531,"name":"Wingbeat","note":"Once in each thaw."},
+    {"star":62240,"name":"Wingbeat Answered","note":"Once more, from the other side."},
+    {"star":24378,"name":"The Saved Breath","note":"The pilgrim keeps it for the way down."},
+    {"star":39840,"name":"The Tear","note":"Where the first ice gave. Trace it with one finger and do not press."},
+    {"star":35132,"name":"The Fifth Bend","note":"Children who lose the tune start again from here."},
+    {"star":39681,"name":"The Crack's End","note":"Verse: does it stop? Response: so far."},
+    {"star":24199,"name":"The Falling Stone","note":"It was dropped to find the bottom. We are still listening."},
+    {"star":23412,"name":"The Unanswered","note":"It belongs to no phrase. Every choir has sung to it once."},
+    {"star":24130,"name":"The Dropped Lamp","note":"Verse: whose is it? Response: look at your own hands."},
+    {"star":82023,"name":"The Opening Note","note":"Lower than you think. Everybody starts too high."},
+    {"star":21558,"name":"Lamp-Before-Me","note":"It shows you everything except where you have been."},
+    {"star":80520,"name":"The Red Float","note":"It holds up the whole frond and is thanked by nobody."}
+  ],
   "constellations": [
     {"id":"cantor","name":"The Cantor","story":"Verse: who gives the note? Response: the one with both arms up. She has held the opening note since the first crack was found and has not yet brought her arms down. All of us are still inside the first breath of the song.","lines":[[115472,85437,82023],[86404,85437,82827,82264]],"approach":"idea","artwork":{"src":"cultures/ai-under-ice-choir/cantor.svg","anchors":[{"uv":[0.2278,0.1935],"star":115472},{"uv":[0.7069,0.2001],"star":82023},{"uv":[0.5045,0.8604],"star":82264}]}},
     {"id":"mother-vent","name":"The Mother Vent","story":"Verse: where is it warm? Response: where she breathes out. The first chimney, with her plume leaning on the current. Every hall was built within hearing of her, and when a pilgrim comes home, it is her they sing to before anyone living.","lines":[[57409,59827,66448,57409],[59827,65270,49958]],"approach":"idea","artwork":{"src":"cultures/ai-under-ice-choir/mother-vent.svg","anchors":[{"uv":[0.2935,0.8296],"star":57409},{"uv":[0.6357,0.8327],"star":66448},{"uv":[0.3757,0.1324],"star":49958}]}},
