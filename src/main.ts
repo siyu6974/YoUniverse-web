@@ -7,6 +7,7 @@ import { Nebulae } from './nebulae';
 import { existsAt, lookingFov, objectAt, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius, type SkyObject } from './objects';
 import { BASE, DEEP, shareAt, THIN } from './edge';
 import { Chart } from './chart';
+import { forHolding } from './hold';
 import { placeNote, type Anchor } from './note';
 import { drawMap, edgeAlong, fitting, headingOf, rimOf, tint, type MapThing } from './map';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
@@ -1447,6 +1448,7 @@ function helpList() {
 }
 
 function welcome() {
+  measure(); // it opens before the first frame, and its words depend on the controls there are
   const hs = starIdx(profile.homeStar);
   modal(
     h('h2', {}, 'Welcome to YoUniverse'),
@@ -1581,6 +1583,7 @@ function bindInput() {
 
   // On-screen flight pad for touch devices.
   const joy = $('joystick'), knob = $('stick');
+  forHolding(joy); forHolding($('updown'));
   let joyId = -1;
   const joyMove = (e: PointerEvent) => {
     const r = joy.getBoundingClientRect();
@@ -1762,13 +1765,17 @@ async function openSharedLink() {
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let last = performance.now(), lastReadout = 0, lastCard = 0, hoverAt = 0, lastFade = 0;
 
+/** Takes the size of the window, and whether that makes it a phone. */
+function measure() {
+  cssW = overlay.clientWidth; cssH = overlay.clientHeight;
+  const small = document.body.classList.contains('touch') && Math.min(cssW, cssH) <= 560;
+  if (small !== phone) { phone = small; map.seen = ''; document.body.classList.toggle('phone', phone); openMenu(false); flyByHand(false); }
+}
 function step(now: number) {
   const passed = (now - last) / 1000, dt = Math.min(0.1, passed);
   last = now;
   renderer.resize();
-  cssW = overlay.clientWidth; cssH = overlay.clientHeight;
-  const small = document.body.classList.contains('touch') && Math.min(cssW, cssH) <= 560;
-  if (small !== phone) { phone = small; map.seen = ''; document.body.classList.toggle('phone', phone); openMenu(false); flyByHand(false); }
+  measure();
   const odpr = Math.min(devicePixelRatio || 1, 2);
   if (overlay.width !== Math.round(cssW * odpr) || overlay.height !== Math.round(cssH * odpr)) { overlay.width = Math.round(cssW * odpr); overlay.height = Math.round(cssH * odpr); }
 
