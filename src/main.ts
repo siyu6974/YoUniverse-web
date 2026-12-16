@@ -769,7 +769,7 @@ function closeTime() {
 
 // ---------- drawing figures ----------
 function setDraw(on: boolean, editing: Constellation | null = null) {
-  if (on) closeTime(); // figures are drawn in today's sky
+  if (on) { vel = [0, 0, 0]; closeTime(); } // figures are drawn standing still, in today's sky
   draw.on = on;
   draw.start = -1;
   draw.editing = on ? editing : null;
@@ -791,6 +791,7 @@ function setDraw(on: boolean, editing: Constellation | null = null) {
 
 function startDraw() {
   if (draw.on) return setDraw(false);
+  vel = [0, 0, 0]; // a culture belongs to the spot where Draw was pressed
   closeTime(); // a new culture's place is named from today's sky
   if (active?.origin === 'mine') return setDraw(true);
   const mine = local.filter((c) => c.origin === 'mine');
@@ -1619,7 +1620,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let last = performance.now(), lastReadout = 0, lastCard = 0, hoverAt = 0, lastFade = 0;
 
 function step(now: number) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const passed = (now - last) / 1000, dt = Math.min(0.1, passed);
   last = now;
   renderer.resize();
   cssW = overlay.clientWidth; cssH = overlay.clientHeight;
@@ -1641,13 +1642,13 @@ function step(now: number) {
   if (turn || tilt) { cam.yaw += turn * dt * 0.9 * (cam.fov / 60); cam.pitch = clamp(cam.pitch + tilt * dt * 0.9 * (cam.fov / 60), -1.55, 1.55); }
   const wish = add(add(scale(b.forward, fwd), scale(b.right, side)), scale(b.up, vert)), pushing = len(wish) > 0;
   const top = SPEEDS[speedIdx] * (keys.has('shift') ? 5 : 1), before = cam.pos;
-  if (pushing) warp = null;
-  if (warp) vel = [0, 0, 0];
-  else {
+  if (pushing) warp = null; // and go on from the speed it had
+  if (!warp) {
     const target = scale(wish, top);
     vel = calm.matches ? target : stepVelocity(vel, target, SPEEDS[speedIdx], dt);
     if (len(vel) > 0) cam.pos = add(cam.pos, scale(vel, dt));
   }
+  const flown = !!warp;
   if (warp) {
     const t = clamp((now - warp.t0) / warp.dur, 0, 1), e = easeInOut(t), turnT = easeInOut(clamp((t - warp.turnAt) * 2.5, 0, 1));
     cam.pos = lerp(warp.from, warp.to, e);
@@ -1656,9 +1657,13 @@ function step(now: number) {
     if (warp.fov) cam.fov = warp.fov[0] + (warp.fov[1] - warp.fov[0]) * e;
     if (t >= 1) { const done = warp.done; warp = null; done?.(); }
   }
-  // The stars take the colour of the speed, on guided flights too.
-  const moved = sub(cam.pos, before), speed = dt > 0 ? len(moved) / dt : 0, amount = shiftAt(speed);
-  cam.shift = amount > 0 ? { dir: normalize(moved), amount } : undefined;
+  // The stars take the colour of the speed, on guided flights too, and change it softly.
+  if (passed > 0 && !calm.matches) {
+    const moved = sub(cam.pos, before), speed = len(moved) / (flown ? passed : dt), had = cam.shift?.amount ?? 0;
+    const amount = had + (shiftAt(speed) - had) * (1 - Math.exp(-dt / 0.15));
+    cam.shift = amount > 0.004 ? { dir: len(moved) > 0 ? normalize(moved) : cam.shift?.dir ?? b.forward, amount } : undefined;
+    if (flown) { const top = SPEEDS[speedIdx]; vel = warp ? scale(moved, Math.min(1, top / Math.max(speed, 1e-9)) / passed) : [0, 0, 0]; }
+  }
 
   lookDeep(now);
 
