@@ -8,25 +8,19 @@
 //     Renders public/cultures/<cultureId>/<figureId>.svg under the figure's lines and stars, to check the fit.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { skyFrom } from './sky.mjs';
 
 const root = new URL('../', import.meta.url);
 const [file, figId, flag, outPng] = process.argv.slice(2);
 const c = JSON.parse(readFileSync(file, 'utf8'));
 const k = c.constellations.find((x) => x.id === figId);
 if (!k) { console.error(`no figure "${figId}". Figures: ${c.constellations.map((x) => x.id).join(', ')}`); process.exit(1); }
-const buf = readFileSync(new URL('public/data/stars.bin', root));
-const meta = new Uint32Array(readFileSync(new URL('public/data/meta.bin', root)).buffer.slice(0));
-const index = new Map();
-for (let i = 0; i < meta.length / 2; i++) index.set(meta[i * 2], i);
-const [ox, oy, oz] = c.vantage.pos;
 const norm = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const ids = [...new Set(k.lines.flat())];
-const dirs = ids.map((id) => {
-  const i = index.get(id);
-  return norm([buf.readFloatLE(i * 20) - ox, buf.readFloatLE(i * 20 + 4) - oy, buf.readFloatLE(i * 20 + 8) - oz]);
-});
+const seen = new Map(skyFrom(c.vantage.pos, -99, ids).map((s) => [s.id, s.dir]));
+const dirs = ids.map((id) => seen.get(id) ?? (console.error(`unknown star ${id}`), process.exit(1)));
 const centre = norm(dirs.reduce((s, d) => [s[0] + d[0], s[1] + d[1], s[2] + d[2]], [0, 0, 0]));
 let up = [0, 0, 1];
 if (Math.abs(dot(up, centre)) > 0.98) up = [1, 0, 0];

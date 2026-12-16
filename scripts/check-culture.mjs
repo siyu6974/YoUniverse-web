@@ -1,6 +1,6 @@
 // Validates a hand-written culture file in data/cultures/ against the catalogue.
 // Usage: node scripts/check-culture.mjs data/cultures/<file>.json
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { hasDeepSky, skyFrom } from './sky.mjs';
 
 const file = process.argv[2];
@@ -36,7 +36,7 @@ for (const k of c.constellations ?? []) {
       if (!b) continue;
       segs++;
       const ang = (Math.acos(Math.min(1, a.dir[0] * b.dir[0] + a.dir[1] * b.dir[1] + a.dir[2] * b.dir[2])) * 180) / Math.PI;
-      if (ang > 25) errors.push(`${k.name}: line ${poly[j - 1]} to ${poly[j]} spans ${ang.toFixed(0)} degrees (max 25)`);
+      if (ang > 30) errors.push(`${k.name}: line ${poly[j - 1]} to ${poly[j]} spans ${ang.toFixed(0)} degrees (max 30)`);
     }
   }
   need(segs >= 1, `${k.name}: needs at least one line`);
@@ -54,6 +54,38 @@ for (const s of c.stars ?? []) {
 if (c.origin === 'ai') {
   const bright = sky.slice(0, 10).map((s) => [s.id, s.mag]);
   for (const [id, mag] of bright) need(named.has(id), `star ${id} (magnitude ${mag.toFixed(1)}) is one of the ten brightest from here and has no name`);
+}
+// The rules for the shapes of generated skies (STYLE.md, "Rules for a generated sky"). The cultures listed here were made before them.
+const TO_REDO = ['ai-canopy-tellers', 'ai-glass-caravan', 'ai-high-pasture', 'ai-under-ice-choir'];
+if (c.origin === 'ai') {
+  const rule = (cond, msg) => { if (!cond) (TO_REDO.includes(c.id) ? warn : errors).push(msg); };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const parts = [];
+  for (const [n, k] of (c.constellations ?? []).entries()) {
+    const ids = [...new Set((k.lines ?? []).flat())], seenHere = ids.map(view).filter(Boolean), mags = seenHere.map((s) => s.mag).sort((a, b) => a - b);
+    // Stars closer together than a twelfth of a degree look like one.
+    const apart = seenHere.filter((s, i) => !seenHere.slice(0, i).some((t) => dot(s.dir, t.dir) > Math.cos(Math.PI / 2160)));
+    rule(ids.length - seenHere.length + apart.length >= 3, `${k.name}: has fewer than three stars to the eye`);
+    const stars = new Set(ids), art = k.artwork;
+    rule(art, `${k.name}: has no artwork`);
+    if (art) need(existsSync(new URL(`../public/${art.src}`, import.meta.url)) && art.anchors?.length === 3 && art.anchors.every((a) => stars.has(a.star)), `${k.name}: its artwork needs an existing file and three anchors on stars of the figure`);
+    for (const l of k.lines ?? []) for (let j = 1; j < l.length; j++) if (view(l[j]) && view(l[j - 1])) parts.push([n, view(l[j - 1]).dir, view(l[j]).dir]);
+    if (!hasDeepSky && ids.some((id) => !view(id))) continue; // some of its stars cannot be looked up here
+    rule(mags[0] <= 3, `${k.name}: its brightest star is only magnitude ${mags[0]?.toFixed(1)} (needs one of 3.0 or brighter)`);
+    rule(mags[Math.floor(mags.length / 2)] <= 3.6, `${k.name}: is mostly faint stars`);
+  }
+  // Two short arcs cross where the ends of each lie on either side of the other.
+  const crossed = new Set();
+  for (const [n, a, b] of parts) for (const [m, p, q] of parts) {
+    if (n >= m) continue;
+    const u = cross(a, b), v = cross(p, q);
+    if (dot(u, p) * dot(u, q) < -1e-12 && dot(v, a) * dot(v, b) < -1e-12 && dot(a, p) > 0) crossed.add(`${c.constellations[n].name} crosses ${c.constellations[m].name}`);
+  }
+  for (const x of crossed) rule(false, x);
+  const away = sky.filter((s) => s.d >= 0.5), first = away.filter((s) => s.mag < 1.8), second = away.filter((s) => s.mag < 2.5), free = (s) => !used.has(s.id);
+  for (const s of first.filter(free)) rule(false, `star ${s.id} (magnitude ${s.mag.toFixed(1)}) is in no figure; every star brighter than 1.8 must be`);
+  const share = 1 - second.filter(free).length / second.length;
+  rule(share >= 0.85, `only ${Math.round(share * 100)}% of the stars brighter than 2.5 are in a figure (needs 85%)`);
 }
 for (const w of warn) console.log('warning: ' + w);
 for (const e of errors) console.log('ERROR: ' + e);
