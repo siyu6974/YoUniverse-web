@@ -62,7 +62,7 @@ function strands(points, { n = 4, spread = 0.04, w = 0.008, s = 1, broken = 0.35
     const q = p(x, y), off = q.d * q.side; if (q.d > spread * 3.5 + w * 4) return 0;
     let sum = 0.4 * bell(q.d / (spread * 1.3 + w)) * step(0.35, 0.75, fbm(x, y, 9, s + 40));
     for (let i = 0; i < n; i++) {
-      const at = (fbm(q.s * 5, i * 3.1, 1, s + i, 4) - 0.5) * 5 * spread, on = step(broken - 0.12, broken + 0.2, fbm(q.s * 9, i * 7.7, 1, s + 20 + i, 3));
+      const at = (fbm(q.s * 3, i * 3.1, 1, s + i, 3) - 0.5) * 5 * spread, on = step(broken - 0.12, broken + 0.2, fbm(q.s * 9, i * 7.7, 1, s + 20 + i, 3));
       sum += on * bell((off - at) / (w * (0.7 + 0.8 * hash(i, 3, s)))) * (0.3 + 0.8 * hash(i, 9, s));
     }
     return sum * step(0, taper, q.s) * step(0, taper, 1 - q.s);
@@ -86,6 +86,9 @@ const light = (...parts) => { const o = [0, 0, 0]; for (const [c, k] of parts) f
 const out = (rgb, dust = 0, z = 0, deep = 0.25) => ({ rgb, dust, z, deep });
 const lumpy = (x, y, s, k = 3) => fbm(x, y, k, s) - 0.5;
 
+/** The same shape in a ball `k` times wider, so that its outlying parts fit. */
+const inWider = (k, shape) => (x, y) => { const o = shape(x * k, y * k); return { ...o, z: o.z / k, deep: o.deep / k }; };
+
 const orion = (() => {
   const loop = path([[0.05, 0.12], [0.24, 0.19], [0.41, 0.08], [0.48, -0.14], [0.4, -0.34], [0.2, -0.47], [-0.04, -0.46], [-0.2, -0.36], [-0.28, -0.2], [-0.2, -0.07], [-0.09, -0.02]], true);
   const inside = area([[0.05, 0.12], [0.24, 0.19], [0.41, 0.08], [0.48, -0.14], [0.4, -0.34], [0.2, -0.47], [-0.04, -0.46], [-0.2, -0.36], [-0.28, -0.2], [-0.2, -0.07], [-0.09, -0.02]]);
@@ -93,11 +96,11 @@ const orion = (() => {
   const man = line([[-0.1, 0.6], [0, 0.67], [0.05, 0.75], [0.12, 0.8]]), man2 = line([[0, 0.67], [0.08, 0.61]]);
   return (x, y) => {
     const [u, v] = warp(x, y, 5, 0.05, 1), d = inside(u, v), q = loop(u, v), r = hypot(x, y), f = fbm(u, v, 6, 2), wisps = threads(u, v, 4, 3, 3);
-    const body = step(-0.05, 0.1, d), rim = bell((d - 0.015) / 0.035) * (0.5 + f) + 0.5 * bell((d - 0.07) / 0.02) * f, core = spot(u, v, 0.0, 0.0, 0.13, 0.11) + 0.5 * spot(u, v, 0.05, -0.04, 0.2, 0.17);
+    const body = step(-0.05, 0.1, d), rim = (bell((d - 0.015) / 0.035) * (0.5 + f) + 0.5 * bell((d - 0.07) / 0.02) * f) * (0.25 + 1.3 * step(0.35, 0.65, fbm(u, v, 3, 9))) * (1.25 - 0.9 * step(0.1, 0.5, r)), core = spot(u, v, 0.0, 0.0, 0.13, 0.11) + 0.5 * spot(u, v, 0.05, -0.04, 0.2, 0.17);
     const folds = step(0.4, 0.75, fbm(u, v, 9, 5)), patch = step(0.35, 0.8, fbm(u, v, 5, 6)) * spot(x, y, 0.22, -0.24, 0.2, 0.15);
     const m43 = spot(u, v, -0.07, 0.155, 0.055), halo = bell(max(0, -d) / 0.13) * (d < 0 ? 1 : 0.4);
     const run = spot(u, v, 0, 0.7, 0.16, 0.1), runner = bell(man(u, v).d / 0.018) + bell(man2(u, v).d / 0.014);
-    const lane = bell(bay(u, v).d / (0.03 + 0.06 * bay(u, v).s * 0 + 0.02)) * step(1.02, 0.8, bay(u, v).s) + 0.7 * bell(gap(u, v).d / 0.016);
+    const lane = bell(bay(u, v).d / 0.05) * step(1.02, 0.8, bay(u, v).s) + 0.7 * bell(gap(u, v).d / 0.016);
     const k = clamp(1 - 0.85 * lane);
     const rgb = light([WHITE, 1.5 * spot(u, v, 0.005, 0, 0.05)], [ROSE, 1.3 * core * (0.7 + 0.6 * f)], [TEAL, 0.35 * spot(u, v, 0.02, -0.02, 0.1)], [WHITE, 0.9 * bell(bar(x, y).d / 0.012)], [PINK, 0.62 * rim * (1 - 0.35 * step(0, 0.5, r))],
       [MAUVE, 0.3 * body * (0.45 + 0.8 * wisps) * (1 - 0.7 * patch)], [RED, 0.35 * body * f * (1 - 0.6 * patch)], [PINK, 0.3 * body * folds * (1 - step(0.1, 0.45, r))], [RED, 0.16 * halo * (0.4 + f + wisps)], [BLUE, 0.08 * halo]).map((c) => c * k);
@@ -121,28 +124,28 @@ const flame = (() => {
 })();
 
 const northAmerica = (() => {
-  const land = area([[-0.17, 0.72], [-0.34, 0.5], [-0.62, 0.3], [-0.82, 0.12], [-0.62, 0.0], [-0.46, -0.16], [-0.45, -0.32], [-0.36, -0.47], [-0.2, -0.56], [-0.15, -0.47], [-0.25, -0.36], [-0.29, -0.2], [-0.18, -0.13], [-0.08, -0.2], [-0.02, -0.1], [0.04, 0.06], [0.16, 0.22], [0.2, 0.4], [0.06, 0.55], [-0.04, 0.56]]);
+  const land = area([[-0.17, 0.72], [-0.34, 0.5], [-0.62, 0.3], [-0.82, 0.12], [-0.62, 0.0], [-0.5, -0.16], [-0.49, -0.32], [-0.38, -0.49], [-0.2, -0.57], [-0.14, -0.46], [-0.24, -0.34], [-0.27, -0.18], [-0.18, -0.13], [-0.08, -0.2], [-0.02, -0.1], [0.04, 0.06], [0.16, 0.22], [0.2, 0.4], [0.06, 0.55], [-0.04, 0.56]]);
   const bird = area([[0.22, -0.14], [0.34, 0.02], [0.46, 0.15], [0.53, 0.06], [0.54, -0.06], [0.72, -0.12], [0.74, -0.3], [0.62, -0.46], [0.44, -0.48], [0.34, -0.4], [0.26, -0.28]]);
   const wall = strands([[-0.43, -0.2], [-0.44, -0.3], [-0.38, -0.42], [-0.28, -0.46], [-0.21, -0.55]], { n: 6, spread: 0.026, w: 0.009, s: 21, broken: 0.3, taper: 0.1 }), beak = strands([[0.33, 0.04], [0.45, 0.14], [0.49, 0.02], [0.5, -0.12]], { n: 3, spread: 0.014, w: 0.01, s: 22, broken: 0.2 });
-  const tail = path([[0.45, -0.95], [0.65, -0.85], [0.9, -0.66]]);
+  const channel = lane([[-0.22, -0.2], [0.0, -0.32], [0.17, -0.33], [0.2, -0.1], [0.23, 0.12], [0.36, 0.28], [0.6, 0.42]], 0.13, 0.1, 29);
   return (x, y) => {
     const [u, v] = warp(x, y, 4, 0.06, 23), d = land(u, v), e = bird(u, v), f = fbm(u, v, 4, 24), g = fbm(u, v, 9, 25), hole = step(0.5, 0.72, fbm(u, v, 6, 26));
-    const a = step(-0.03, 0.09, d) * (0.35 + 0.9 * f) * (1 - 0.5 * hole), b = step(-0.03, 0.06, e) * (0.35 + 0.9 * f) * (1 - 0.55 * hole), far = 0.5 * bell(tail(u, v).d / 0.09) * f;
-    const faint = 0.22 * step(0.4, 0.7, fbm(u, v, 3, 27)) * spot(x, y, 0, 0, 0.95) * (1 - step(0, 0.1, max(d, e)));
-    const gulf = clamp(spot(u, v, -0.06, -0.33, 0.17, 0.15) + spot(u, v, 0.12, -0.42, 0.16, 0.13) + 0.8 * spot(u, v, 0.13, -0.08, 0.1, 0.16));
-    return out(light([RED, 0.62 * a + 0.5 * b + far + faint], [ROSE, 0.28 * a * g * 1.4 + 0.2 * b * g], [PINK, 0.5 * wall(u, v) + 0.45 * beak(u, v)], [TEAL, 0.1 * a * spot(x, y, -0.15, 0.1, 0.35)]).map((c) => c * (1 - 0.8 * gulf)), 0.6 * gulf * (0.5 + f), 0.45 * lumpy(x, y, 28, 2) - 0.12 * gulf + 0.15 * x, 0.14 + 0.16 * f);
+    const a = step(-0.03, 0.09, d) * (0.35 + 0.9 * f) * (1 - 0.5 * hole), b = step(-0.03, 0.06, e) * (0.35 + 0.9 * f) * (1 - 0.55 * hole);
+    const faint = 0.22 * step(0.4, 0.7, fbm(u, v, 3, 27)) * spot(x, y, 0, 0, 0.62) * (1 - step(0, 0.1, max(d, e)));
+    const gulf = clamp(channel(x, y) + spot(u, v, -0.06, -0.33, 0.13, 0.12) + spot(u, v, 0.12, -0.42, 0.16, 0.13) + 0.8 * spot(u, v, 0.13, -0.08, 0.1, 0.16));
+    return out(light([RED, 0.62 * a + 0.5 * b + faint * (1 - gulf)], [ROSE, 0.28 * a * g * 1.4 + 0.2 * b * g], [PINK, 0.5 * wall(u, v) + 0.45 * beak(u, v)], [TEAL, 0.1 * a * spot(x, y, -0.15, 0.1, 0.35)]).map((c) => c * (1 - 0.8 * gulf)), 0.6 * gulf * (0.5 + f), 0.45 * lumpy(x, y, 28, 2) - 0.12 * gulf + 0.15 * x, 0.14 + 0.16 * f);
   };
 })();
 
-const california = (() => {
-  const mid = path([[-1, -0.82], [-0.55, -0.42], [-0.15, -0.08], [0.2, 0.14], [0.55, 0.28], [1, 0.3]]);
-  const top = strands([[-0.5, -0.32], [-0.05, 0.08], [0.25, 0.31], [0.55, 0.42], [0.95, 0.42]], { n: 6, spread: 0.05, w: 0.018, s: 31, broken: 0.3 }), low = strands([[-0.35, -0.3], [0.05, -0.04], [0.3, -0.06], [0.55, 0.07], [0.95, 0.16]], { n: 5, spread: 0.05, w: 0.016, s: 33, broken: 0.32 });
+const california = inWider(1.4, (() => {
+  const mid = path([[-1.25, -1.2], [-0.95, -0.8], [-0.55, -0.42], [-0.15, -0.08], [0.2, 0.14], [0.55, 0.28], [1, 0.32], [1.3, 0.34]]);
+  const top = strands([[-0.5, -0.32], [-0.05, 0.08], [0.25, 0.31], [0.55, 0.42], [0.95, 0.43], [1.2, 0.4]], { n: 6, spread: 0.05, w: 0.018, s: 31, broken: 0.3 }), low = strands([[-0.35, -0.3], [0.05, -0.04], [0.3, -0.06], [0.55, 0.07], [0.95, 0.18], [1.2, 0.28]], { n: 5, spread: 0.05, w: 0.016, s: 33, broken: 0.32 });
   const across = strands([[0, 0], [0.22, 0.12], [0.4, 0.2], [0.75, 0.3]], { n: 6, spread: 0.09, w: 0.016, s: 35, broken: 0.42 });
   return (x, y) => {
-    const [u, v] = warp(x, y, 4, 0.05, 36), q = mid(u, v), f = fbm(u, v, 5, 37), g = threads(u, v, 4, 38, 3), wide = mix(0.16, 0.25, step(0.3, 0.8, q.s)), k = bell((q.d / wide) ** 1.5) * mix(0.25, 1, step(0.15, 0.6, q.s));
-    return out(light([RED, 0.55 * k * (0.3 + f + 0.5 * g) + 0.45 * top(u, v) + 0.4 * low(u, v)], [PINK, 0.35 * top(u, v) + 0.3 * low(u, v) + 0.35 * across(u, v)], [RED, 0.1 * spot(x, y, 0.1, 0.05, 0.8, 0.4, 35) * f]), 0, 0.3 * lumpy(x, y, 39, 2) + 0.15 * (q.side * q.d) / wide, 0.12 + 0.1 * f);
+    const [u, v] = warp(x, y, 4, 0.05, 36), q = mid(u, v), f = fbm(u, v, 5, 37), g = threads(u, v, 4, 38, 3), wide = mix(0.18, 0.25, step(0.4, 0.75, q.s)), k = bell((q.d / wide) ** 1.5) * mix(0.15, 1, step(0.15, 0.65, q.s)) * step(1, 0.8, q.s);
+    return out(light([RED, 0.55 * k * (0.3 + f + 0.5 * g) + 0.45 * top(u, v) + 0.4 * low(u, v)], [PINK, 0.35 * top(u, v) + 0.3 * low(u, v) + 0.35 * across(u, v)], [RED, 0.1 * spot(x, y, 0.1, 0.05, 0.8, 0.4, 35) * f]), 0, 0.3 * lumpy(x, y, 39, 2) + 0.15 * (q.side * q.d) / wide, 0.14 + 0.1 * f);
   };
-})();
+})());
 
 const rosette = (() => {
   const trunks = [[[0.02, 0.5], [0.03, 0.36], [0.1, 0.24]], [[0.1, 0.42], [0.06, 0.34], [0.12, 0.29]], [[0.5, 0.16], [0.38, 0.07], [0.3, 0.05]], [[0.42, 0.28], [0.33, 0.18], [0.3, 0.1]], [[-0.36, 0.0], [-0.3, -0.13], [-0.26, -0.2]], [[-0.52, -0.06], [-0.4, -0.04], [-0.36, -0.12]]].map((p) => path(p));
@@ -151,7 +154,7 @@ const rosette = (() => {
     const ring = step(0.14, 0.3, r) * step(edge + 0.16, edge - 0.14, r), bright = bell((r - 0.36) / 0.13) * (0.75 + 0.5 * step(-0.4, 0.5, (y + x * 0.3) / (r + 0.01))), crest = bell((r - edge + 0.06) / 0.05) * step(0.35, 0.65, fbm(u, v, 4, 44));
     let dark = 0; for (const t of trunks) dark += bell(t(u, v).d / 0.017) * (0.6 + 0.6 * f);
     const gaps = step(0.52, 0.72, fbm(u, v, 5, 45)), k = (1 - 0.85 * clamp(dark)) * (1 - 0.45 * gaps);
-    return out(light([RED, ring * (0.35 + 0.5 * f) * k + 0.4 * crest * k], [PINK, 0.8 * bright * ring * (0.3 + f) * k], [TEAL, 0.2 * bell((r - 0.24) / 0.12) * k + 0.1 * bell(r / 0.35)], [RED, 0.14 * bell(r / 0.8) * f]), 0.5 * clamp(dark) * step(0.12, 0.25, r), 0.5 * lumpy(x, y, 46, 2), mix(0.5, 0.2, step(0.2, 0.75, r)));
+    return out(light([RED, ring * (0.35 + 0.5 * f) * k + 0.4 * crest * k], [PINK, 0.8 * bright * ring * (0.3 + f) * k], [TEAL, 0.24 * bell((r - 0.28) / 0.16) * k + 0.1 * bell(r / 0.35)], [RED, 0.14 * bell(r / 0.6) * f]), 0.5 * clamp(dark) * step(0.12, 0.25, r), 0.5 * lumpy(x, y, 46, 2), mix(0.5, 0.2, step(0.2, 0.75, r)));
   };
 })();
 
@@ -167,12 +170,12 @@ const lagoon = (() => {
 })();
 
 const trifid = (() => {
-  const c = [0.0, -0.2], lanes = [[c, [0.1, -0.13], [0.19, -0.16], [0.33, -0.1]], [c, [-0.09, -0.16], [-0.18, -0.08], [-0.3, -0.05]], [c, [-0.04, -0.3], [-0.1, -0.4], [-0.14, -0.52]], [[0.1, -0.13], [0.11, -0.24], [0.19, -0.36]]].map((p, i) => lane(p, i === 3 ? 0.018 : 0.028, i === 3 ? 0.014 : 0.04, 60 + i));
+  const c = [0.07, -0.22], lanes = [[c, [0.14, -0.11], [0.22, -0.18], [0.36, -0.15]], [c, [-0.04, -0.14], [-0.2, -0.18], [-0.34, -0.13]], [c, [0.05, -0.31], [0.0, -0.41], [-0.03, -0.54]], [[0.14, -0.11], [0.16, -0.24], [0.21, -0.36]]].map((p, i) => lane(p, i === 3 ? 0.018 : 0.028, i === 3 ? 0.014 : 0.04, 60 + i));
   return (x, y) => {
     const [u, v] = warp(x, y, 6, 0.05, 61), f = fbm(u, v, 5, 62), r = hypot(u - 0.02, v + 0.21), ball = step(0.34, 0.17, r), s = hypot(u + 0.02, v - 0.2), g = fbm(u, v, 3.5, 63);
     let dark = 0; for (const l of lanes) dark += l(x, y); dark = clamp(dark);
     const k = 1 - 0.82 * dark * step(0.42, 0.26, r), blue = step(0.5, 0.12, s) * step(0.3, 0.62, g + 0.18 * (1 - s)), halo = bell(r / 0.55) * step(0.35, 0.65, g) * (1 - ball);
-    return out(light([RED, 0.75 * ball * (0.5 + f) * k], [PINK, 0.7 * spot(u, v, 0.02, -0.21, 0.17) * (0.6 + f) * k], [WHITE, 0.6 * spot(u, v, 0.015, -0.2, 0.05) * k], [BLUE, 0.6 * blue * (0.4 + f) + 0.36 * halo], [ICE, 0.45 * spot(u, v, 0.0, 0.1, 0.1, 0.08) * (0.5 + f)]), 0.7 * dark * step(0.5, 0.3, r) + 0.12 * blue, 0.15 * (1 - ball) + mix(0.3, 0.1, ball) * lumpy(x, y, 64), 0.14 + 0.16 * ball);
+    return out(light([RED, 0.75 * ball * (0.5 + f) * k], [PINK, 0.7 * spot(u, v, 0.05, -0.22, 0.17) * (0.6 + f) * k], [WHITE, 0.6 * spot(u, v, 0.07, -0.24, 0.05) * k], [BLUE, 0.6 * blue * (0.4 + f) + 0.36 * halo], [ICE, 0.45 * spot(u, v, 0.0, 0.1, 0.1, 0.08) * (0.5 + f)]), 0.7 * dark * step(0.5, 0.3, r) + 0.12 * blue, 0.15 * (1 - ball) + mix(0.3, 0.1, ball) * lumpy(x, y, 64), 0.14 + 0.16 * ball);
   };
 })();
 
@@ -191,23 +194,23 @@ const eagle = (() => {
 
 const omega = (() => {
   // The bright bar is the swan's body, the hook at its western end the neck.
-  const bar = path([[-0.72, -0.22], [-0.4, -0.1], [-0.1, 0.02], [0.14, 0.15]]), neck = path([[0.1, 0.14], [0.24, 0.16], [0.3, 0.04], [0.25, -0.1], [0.16, -0.17]]), hole = path([[0.06, -0.03], [0.12, -0.06], [0.2, -0.02]]);
+  const bar = path([[-0.72, -0.22], [-0.4, -0.1], [-0.1, 0.02], [0.14, 0.15]]), neck = path([[0.1, 0.14], [0.24, 0.16], [0.3, 0.04], [0.25, -0.1], [0.16, -0.17]]);
   return (x, y) => {
     const [u, v] = warp(x, y, 5, 0.07, 81), f = fbm(u, v, 5, 82), g = threads(u, v, 4, 83, 3), b = bar(u, v), n = neck(u, v), dark = clamp(spot(u, v, 0.11, -0.05, 0.075, 0.06) + 0.8 * step(0.55, 0.7, fbm(u, v, 7, 84)) * step(0.02, 0.3, u)), west = step(0.5, 0.25, u + 0.12 * lumpy(x, y, 85, 6));
     const cloud = spot(u, v, -0.38, 0.05, 0.6, 0.5) * west, k = 1 - 0.85 * dark;
-    return out(light([RED, 0.55 * cloud * (0.1 + 1.2 * f) * k + 0.25 * spot(u, v, 0.8, 0.82, 0.16) * f], [PINK, 0.9 * bell(b.d / 0.13) * (0.4 + f) * k + 0.75 * bell(n.d / 0.045) * (0.5 + f)], [WHITE, 0.8 * bell(b.d / 0.06) * step(0.25, 0.75, b.s) * (0.5 + 0.8 * f)], [ORANGE, 0.35 * cloud * g * k]), 0.7 * dark * west, 0.25 * lumpy(x, y, 86, 2) + 0.1 * u, 0.13 + 0.15 * cloud);
+    return out(light([RED, 0.55 * cloud * (0.1 + 1.2 * f) * k + 0.5 * spot(u, v, -0.22, -0.24, 0.22, 0.14) * step(0.35, 0.6, f) * k], [PINK, 0.9 * bell(b.d / 0.13) * (0.4 + f) * k + 0.75 * bell(n.d / 0.045) * (0.5 + f)], [WHITE, 0.8 * bell(b.d / 0.06) * step(0.25, 0.75, b.s) * (0.5 + 0.8 * f)], [ORANGE, 0.35 * cloud * g * k]), 0.7 * dark * west, 0.25 * lumpy(x, y, 86, 2) + 0.1 * u, 0.13 + 0.15 * cloud);
   };
 })();
 
-const carina = (() => {
+const carina = inWider(1.3, (() => {
   const laneE = lane([[-0.12, -0.08], [-0.24, 0.01], [-0.42, 0.06], [-0.7, 0.24]], 0.06, 0.1, 90), laneS = lane([[-0.12, -0.08], [-0.13, -0.25], [-0.16, -0.5]], 0.05, 0.03, 91), laneW = lane([[-0.12, -0.08], [0.02, 0.04], [0.16, 0.17], [0.3, 0.3], [0.56, 0.52]], 0.035, 0.1, 92);
   const plume = path([[0.0, 0.42], [0.02, 0.66], [0.14, 0.88], [0.3, 0.92], [0.38, 0.76], [0.3, 0.58], [0.14, 0.5]], true), cave = path([[0.1, -0.06], [0.24, -0.02], [0.36, -0.16], [0.36, -0.36], [0.22, -0.46], [0.1, -0.36], [0.06, -0.2]], true), leg = path([[-0.06, -0.24], [-0.05, -0.45], [0.06, -0.64], [0.24, -0.78]]), streak = strands([[0.52, -0.97], [0.7, -0.82], [0.95, -0.68]], { n: 5, spread: 0.05, w: 0.025, s: 91, broken: 0.25 });
   return (x, y) => {
     const [u, v] = warp(x, y, 4, 0.07, 92), f = fbm(u, v, 5, 93), g = threads(u, v, 4, 94, 3), dark = clamp(laneE(x, y) + laneS(x, y) + laneW(x, y) + 0.9 * spot(u, v, 0.06, -0.4, 0.028, 0.05) + 0.5 * step(0.58, 0.72, fbm(u, v, 6, 95)));
     const heart = spot(u, v, -0.12, 0.2, 0.22, 0.2) + 0.9 * spot(u, v, -0.36, -0.22, 0.2, 0.18) + 0.9 * spot(u, v, 0.34, 0.06, 0.2, 0.15) + 0.8 * bell(leg(u, v).d / 0.1), c = cave(u, v), p = plume(u, v), far = spot(x, y, 0, 0.05, 0.75, 0.75), k = 1 - 0.78 * dark, hollow = 1 - 0.65 * spot(u, v, 0.21, -0.22, 0.14, 0.17);
-    return out(light([RED, (0.55 * heart * (0.3 + f) + 0.28 * far * (f + 0.6 * g)) * k * hollow + 0.4 * bell(p.d / 0.06) * (0.3 + f) + 0.3 * streak(u, v)], [PINK, 0.5 * heart * (0.4 + f) * k * hollow + 0.45 * bell(c.d / 0.04) * (0.4 + f) * k], [GOLD, 0.55 * spot(u, v, -0.09, 0.1, 0.14, 0.15) * k + 0.16 * heart * g * k], [TEAL, 0.16 * spot(x, y, 0, 0.05, 0.4) * k], [ROSE, 0.7 * spot(u, v, 0.66, 0.87, 0.08) * (0.4 + f)]), 0.65 * dark * step(0.95, 0.5, hypot(x, y)), 0.45 * lumpy(x, y, 96, 2) - 0.1 * dark, 0.14 + 0.2 * clamp(heart) * f);
+    return out(light([RED, (0.55 * heart * (0.3 + f) + 0.28 * far * (f + 0.6 * g)) * k * hollow + 0.4 * bell(p.d / 0.06) * (0.3 + f) + 0.3 * streak(u, v)], [PINK, 0.5 * heart * (0.4 + f) * k * hollow + 0.45 * bell(c.d / 0.04) * (0.4 + f) * k], [GOLD, 0.55 * spot(u, v, -0.09, 0.1, 0.14, 0.15) * k + 0.16 * heart * g * k], [TEAL, 0.16 * spot(x, y, 0, 0.05, 0.4) * k], [ROSE, 0.7 * spot(u, v, 0.66, 0.87, 0.08) * (0.4 + f)]), 0.65 * dark * step(1.1, 0.6, hypot(x, y)), 0.45 * lumpy(x, y, 96, 2) - 0.1 * dark, 0.16 + 0.24 * clamp(heart) * f);
   };
-})();
+})());
 
 const heart = (() => {
   const rim = path([[-0.33, -0.06], [-0.43, 0.12], [-0.37, 0.27], [-0.2, 0.26], [-0.06, 0.34], [0.12, 0.36], [0.32, 0.31], [0.4, 0.12], [0.36, -0.14], [0.33, -0.4], [0.16, -0.62], [-0.1, -0.74], [-0.28, -0.62], [-0.35, -0.36]], true);
@@ -216,24 +219,24 @@ const heart = (() => {
   return (x, y) => {
     const [u, v] = warp(x, y, 4, 0.06, 104), d = inside(u, v), q = rim(u, v), f = fbm(u, v, 5, 105), g = threads(u, v, 4, 106, 3), uneven = 0.35 + 1.3 * step(0.3, 0.7, fbm(u, v, 3, 110)), shell = (d < 0.02 ? bell((d - 0.02) / 0.03) : bell((d - 0.02) / 0.13)) * (0.05 + 1.1 * f + 0.6 * g) * uneven;
     const head = spot(u, v, 0.58, 0.42, 0.075, 0.065), up = bell((hypot(u - 0.6, v - 0.6) - 0.07) / 0.03);
-    return out(light([RED, 0.75 * shell + 0.22 * tail(u, v) + 0.28 * arm(u, v) + 0.35 * neck(u, v) + 0.2 * up + 0.16 * step(-0.15, 0.1, d) * (f + g)], [PINK, 0.4 * bell((d - 0.03) / 0.025) * step(0.4, 0.7, fbm(u, v, 4, 107)) + 0.2 * arm(u, v)], [GOLD, 1.0 * head * (0.4 + f)], [ROSE, 0.5 * head], [TEAL, 0.26 * step(0.02, 0.2, d) * (0.4 + 0.8 * f)], [ICE, 0.18 * spot(x, y, 0.0, 0.02, 0.07)]), 0.15 * step(0.55, 0.7, fbm(u, v, 5, 108)) * step(-0.1, 0.1, d), 0.45 * lumpy(x, y, 109, 2), d > 0 ? mix(0.14, 0.45, step(0.03, 0.25, d)) : 0.12);
+    return out(light([RED, 0.75 * shell + 0.22 * tail(u, v) + 0.28 * arm(u, v) + 0.35 * neck(u, v) + 0.2 * up + 0.16 * step(-0.15, 0.1, d) * (f + g)], [PINK, 0.4 * bell((d - 0.03) / 0.025) * step(0.4, 0.7, fbm(u, v, 4, 107)) + 0.2 * arm(u, v)], [PINK, 1.0 * head * (0.4 + f)], [ROSE, 0.5 * head], [TEAL, 0.26 * step(0.02, 0.2, d) * (0.4 + 0.8 * f)], [ICE, 0.18 * spot(x, y, 0.0, 0.02, 0.07)]), 0.15 * step(0.55, 0.7, fbm(u, v, 5, 108)) * step(-0.1, 0.1, d), 0.45 * lumpy(x, y, 109, 2), d > 0 ? mix(0.14, 0.45, step(0.03, 0.25, d)) : 0.12);
   };
 })();
 
 const soul = (() => {
-  const body = [[-0.2, 0.18], [-0.04, 0.24], [0.2, 0.2], [0.42, 0.08], [0.5, -0.06], [0.42, -0.24], [0.22, -0.36], [-0.04, -0.38], [-0.22, -0.26], [-0.28, -0.04]], headp = [[-0.28, 0.2], [-0.42, 0.34], [-0.62, 0.32], [-0.76, 0.14], [-0.72, -0.06], [-0.54, -0.2], [-0.36, -0.14], [-0.27, 0.02]], a = area(body), b = area(headp);
-  const ridge = strands([[-0.3, 0.24], [-0.2, 0.12], [-0.26, -0.06], [-0.22, -0.24]], { n: 4, spread: 0.03, w: 0.016, s: 111, broken: 0.25 }), rim = strands([[0.1, -0.28], [0.26, -0.31], [0.4, -0.22], [0.48, -0.06]], { n: 4, spread: 0.02, w: 0.014, s: 112, broken: 0.2 }), pillars = [[[0.34, -0.6], [0.33, -0.52], [0.3, -0.45]], [[-0.24, 0.34], [-0.23, 0.24], [-0.2, 0.17]]].map((p) => path(p));
+  const body = [[-0.25, 0.3], [-0.16, 0.4], [0.04, 0.32], [0.28, 0.22], [0.48, 0.1], [0.52, -0.05], [0.42, -0.24], [0.22, -0.36], [-0.04, -0.38], [-0.22, -0.26], [-0.28, -0.04]], headp = [[-0.28, 0.2], [-0.42, 0.34], [-0.62, 0.32], [-0.76, 0.14], [-0.72, -0.06], [-0.54, -0.2], [-0.36, -0.14], [-0.27, 0.02]], a = area(body), b = area(headp);
+  const ridge = strands([[-0.3, 0.24], [-0.2, 0.12], [-0.26, -0.06], [-0.22, -0.24]], { n: 4, spread: 0.03, w: 0.016, s: 111, broken: 0.25 }), rim = strands([[0.1, -0.28], [0.26, -0.31], [0.4, -0.22], [0.48, -0.06]], { n: 4, spread: 0.02, w: 0.014, s: 112, broken: 0.2 }), notch = path([[-0.27, 0.36], [-0.25, 0.26], [-0.21, 0.18]]);
   return (x, y) => {
     const [u, v] = warp(x, y, 4, 0.07, 113), d = a(u, v), e = b(u, v), f = fbm(u, v, 5, 114), g = threads(u, v, 4, 115, 3);
-    const shell = (d < 0.03 ? bell((d - 0.03) / 0.035) : bell((d - 0.03) / 0.12)) * (0.05 + f + 0.6 * g) * (0.5 + step(0.3, 0.7, fbm(u, v, 3, 119))), face = step(-0.04, 0.1, e) * (0.35 + f) * (1 - 0.45 * step(0.5, 0.7, fbm(u, v, 6, 116))), dark = clamp(bell(pillars[1](u, v).d / 0.035));
-    return out(light([RED, (0.7 * shell + 0.6 * face + 0.14 * step(-0.1, 0.1, max(d, e)) * (f + g)) * (1 - 0.7 * dark)], [PINK, 0.6 * ridge(u, v) + 0.6 * rim(u, v) + 0.3 * bell(pillars[0](u, v).d / 0.02)], [TEAL, 0.3 * step(0.04, 0.22, d) * (0.4 + f) + 0.1 * step(0.05, 0.2, e)]), 0.4 * dark, 0.4 * lumpy(x, y, 117, 2), d > 0 ? mix(0.15, 0.35, step(0.03, 0.2, d)) : 0.2);
+    const shell = (d < 0.03 ? bell((d - 0.03) / 0.035) : bell((d - 0.03) / 0.12)) * (0.05 + f + 0.6 * g) * (0.5 + step(0.3, 0.7, fbm(u, v, 3, 119))), face = step(-0.04, 0.1, e) * (0.35 + f) * (1 - 0.45 * step(0.5, 0.7, fbm(u, v, 6, 116))), dark = clamp(bell(notch(u, v).d / 0.035));
+    return out(light([RED, (0.7 * shell + 0.6 * face + 0.14 * step(-0.1, 0.1, max(d, e)) * (f + g)) * (1 - 0.7 * dark)], [PINK, 0.6 * ridge(u, v) + 0.6 * rim(u, v) + 0.45 * spot(u, v, 0.33, -0.53, 0.04)], [TEAL, 0.3 * step(0.04, 0.22, d) * (0.4 + f) + 0.1 * step(0.05, 0.2, e)]), 0.4 * dark, 0.4 * lumpy(x, y, 117, 2), d > 0 ? mix(0.15, 0.35, step(0.03, 0.2, d)) : 0.2);
   };
 })();
 
 const cone = (() => {
-  const axis = path([[-0.12, -0.33], [-0.17, -0.5], [-0.24, -0.78]]);
+  const axis = path([[-0.12, -0.33], [-0.155, -0.46], [-0.2, -0.64]]);
   return (x, y) => {
-    const [u, v] = warp(x, y, 5, 0.06, 121), [cu, cv] = warp(x, y, 12, 0.012, 122), q = axis(cu, cv), f = fbm(u, v, 5, 123), g = threads(u, v, 4, 124, 3), w = mix(0.02, 0.13, q.s), dark = step(w, w * 0.55, q.d) * step(1.0, 0.85, q.s), lit = bell((q.d - w) / 0.016) * step(0.75, 0.1, q.s);
+    const [u, v] = warp(x, y, 5, 0.06, 121), [cu, cv] = warp(x, y, 12, 0.012, 122), q = axis(cu, cv), f = fbm(u, v, 5, 123), g = threads(u, v, 4, 124, 3), w = mix(0.018, 0.1, q.s), dark = 0.85 * step(w, w * 0.5, q.d) * step(1, 0.4, q.s), lit = bell((q.d - w) / 0.016) * step(0.75, 0.1, q.s);
     const red = spot(u, v, -0.02, -0.08, 0.48, 0.62), fur = spot(u, v, 0.2, 0.42, 0.16, 0.14), lanes = step(0.52, 0.68, fbm(u, v, 5, 125));
     return out(light([RED, 0.5 * red * (0.1 + f + 0.4 * g) * (1 - dark) * (1 - 0.5 * lanes) + 0.25 * spot(x, y, -0.14, -0.4, 0.25) * (1 - dark)], [PINK, 0.8 * lit + 0.4 * spot(x, y, -0.11, -0.28, 0.07)], [BLUE, 0.75 * fur * (0.2 + f + 0.6 * g) + 0.3 * spot(x, y, 0.02, 0.68, 0.2)], [ICE, 0.3 * spot(u, v, 0.17, 0.46, 0.07) * (0.5 + f)]), 0.85 * dark + 0.2 * lanes * red, dark > 0.3 ? -0.05 : 0.2 + 0.3 * lumpy(x, y, 126, 2), dark > 0.3 ? 0.1 : 0.16 + 0.1 * f);
   };
@@ -256,15 +259,15 @@ const veil = (() => {
 })();
 
 const crab = (x, y) => {
-  const [u, v] = warp(x, y, 5, 0.08, 161), o = oval(u, v, -0.05, 0.02, 0.8, 0.54, 38), f = fbm(u, v, 5, 162), net = threads(x, y, 4.5, 163, 5) + 0.8 * threads(x, y, 7, 164, 5), shell = step(1.08, 0.82, o), cage = net * shell * (0.35 + 0.9 * step(0.15, 0.85, o));
+  const [u, v] = warp(x, y, 5, 0.08, 161), o = oval(u, v, -0.05, 0.02, 0.8, 0.54, 38), f = fbm(u, v, 5, 162), net = threads(x, y, 4.5, 163, 5) + 0.8 * threads(x, y, 7, 164, 5), shell = step(1.08, 0.82, o), bays = 1 - clamp(0.95 * spot(u, v, -0.5, -0.08, 0.17, 0.09, 10) + 0.55 * spot(u, v, 0.46, 0.06, 0.14, 0.09)), cage = net * shell * (0.35 + 0.9 * step(0.15, 0.85, o)) * bays;
   // The blue inside glows from electrons flung out by the spinning star; the cage is the star's own gas.
   const s = spot(u, v, 0.02, 0.05, 0.36, 0.26, 50) + 0.6 * spot(u, v, -0.12, -0.14, 0.22, 0.14, 30) + 0.5 * spot(u, v, 0.18, 0.24, 0.2, 0.16);
-  return out(light([ICE, 0.7 * s * (0.6 + 0.7 * f)], [BLUE, 0.4 * shell * (1 - 0.6 * o) * (0.5 + f)], [ORANGE, 1.1 * cage], [RED, 0.55 * cage * step(0.4, 0.9, o)], [TEAL, 0.35 * net * shell * step(0.4, 0.65, fbm(x, y, 3, 165))]), 0, (fbm(x, y, 5, 166) - 0.5) * 1.7 * sqrt(max(0, 1 - o * o)) * 0.5, 0.16 + 0.3 * (1 - step(0.3, 1, o)));
+  return out(light([ICE, 0.7 * s * (0.6 + 0.7 * f) * bays], [BLUE, 0.4 * bays * shell * (1 - 0.6 * o) * (0.5 + f)], [ORANGE, 1.1 * cage], [RED, 0.55 * cage * step(0.4, 0.9, o)], [TEAL, 0.35 * bays * net * shell * step(0.4, 0.65, fbm(x, y, 3, 165))]), 0, (fbm(x, y, 5, 166) - 0.5) * 1.7 * sqrt(max(0, 1 - o * o)) * 0.5, 0.16 + 0.3 * (1 - step(0.3, 1, o)));
 };
 
 const vela = (() => {
   const S = (p, n, sp, s) => strands(p, { n, spread: sp, w: 0.007, s, broken: 0.36 });
-  const arcs = [S([[-0.24, 0.66], [-0.06, 0.74], [0.12, 0.68], [0.24, 0.56]], 4, 0.03, 171), S([[0.02, 0.6], [0.04, 0.4], [0.12, 0.22], [0.2, 0.08]], 4, 0.04, 172), S([[0.02, 0.34], [0.18, 0.44], [0.32, 0.36], [0.38, 0.18], [0.3, 0.0]], 5, 0.03, 173), S([[0.06, 0.1], [0.2, 0.02], [0.26, -0.12], [0.16, -0.22]], 4, 0.03, 174), S([[-0.24, 0.62], [-0.22, 0.4], [-0.26, 0.16], [-0.24, -0.02]], 4, 0.03, 175), S([[0.42, 0.1], [0.4, -0.12], [0.3, -0.32]], 4, 0.04, 176), S([[0.56, -0.3], [0.7, -0.44], [0.88, -0.5]], 3, 0.03, 177), S([[-0.75, -0.18], [-0.6, -0.04], [-0.42, 0.02]], 4, 0.04, 178), S([[-0.5, -0.5], [-0.28, -0.42], [-0.06, -0.48], [0.14, -0.6]], 5, 0.05, 179), S([[-0.82, 0.26], [-0.72, 0.42], [-0.56, 0.56]], 3, 0.03, 180), S([[-0.9, -0.2], [-0.9, -0.1], [-0.88, 0.0]], 3, 0.008, 181), S([[-0.1, 0.0], [-0.02, -0.16], [0.0, -0.32]], 4, 0.05, 182)];
+  const arcs = [S([[-0.24, 0.66], [-0.06, 0.74], [0.12, 0.68], [0.24, 0.56]], 4, 0.03, 171), S([[0.02, 0.6], [0.04, 0.4], [0.12, 0.22], [0.2, 0.08]], 4, 0.04, 172), S([[0.02, 0.34], [0.18, 0.44], [0.32, 0.36], [0.38, 0.18], [0.3, 0.0]], 5, 0.03, 173), S([[0.06, 0.1], [0.2, 0.02], [0.26, -0.12], [0.16, -0.22]], 4, 0.03, 174), S([[-0.24, 0.62], [-0.22, 0.4], [-0.26, 0.16], [-0.24, -0.02]], 4, 0.03, 175), S([[0.42, 0.1], [0.4, -0.12], [0.3, -0.32]], 4, 0.04, 176), S([[0.6, -0.6], [0.75, -0.5], [0.9, -0.4]], 3, 0.03, 177), S([[-0.75, -0.18], [-0.6, -0.04], [-0.42, 0.02]], 4, 0.04, 178), S([[-0.5, -0.5], [-0.28, -0.42], [-0.06, -0.48], [0.14, -0.6]], 5, 0.05, 179), S([[-0.82, 0.26], [-0.72, 0.42], [-0.56, 0.56]], 3, 0.03, 180), S([[-0.9, -0.2], [-0.9, -0.1], [-0.88, 0.0]], 3, 0.008, 181), S([[-0.1, 0.0], [-0.02, -0.16], [0.0, -0.32]], 4, 0.05, 182)];
   return (x, y) => {
     const [u, v] = warp(x, y, 7, 0.035, 183); let a = 0, b = 0; arcs.forEach((s, i) => { a += s(u, v) * (i < 6 ? 1 : 0.7); b += s(u + 0.012, v - 0.008) * (i < 6 ? 1 : 0.7); });
     const f = fbm(u, v, 4, 184), r = hypot(x, y), z = sqrt(max(0, 0.85 * 0.85 - r * r));
@@ -284,20 +287,24 @@ const ring = (x, y) => {
 };
 const dumbbell = (x, y) => {
   // A barrel seen from the side: its bright ends make the dumbbell, its faint sides the ears.
-  const [u, v] = warp(x, y, 5, 0.035, 211), c = cos(0.26), s = sin(0.26), X = u * c + v * s, Y = -u * s + v * c, whole = oval(X, Y, 0, 0, 0.62, 0.5, 12), waist = abs(X) / (0.17 + 0.62 * Y * Y + 0.22 * abs(Y)), f = fbm(u, v, 5, 212), t = threads(u, v, 4, 213, 3), disc = step(1.06, 0.92, whole), lobes = step(1.25, 0.6, waist) * disc;
+  const [u, v] = warp(x, y, 5, 0.035, 211), c = cos(0.46), s = sin(0.46), X = u * c + v * s, Y = -u * s + v * c, whole = oval(X, Y, 0, 0, 0.62, 0.5), waist = abs(X) / (0.17 + 0.62 * Y * Y + 0.22 * abs(Y)), f = fbm(u, v, 5, 212), t = threads(u, v, 4, 213, 3), disc = step(1.06, 0.92, whole), lobes = step(1.25, 0.6, waist) * disc;
   return out(light([TEAL, 0.55 * lobes * (0.55 + 0.6 * f) + 0.28 * disc * (0.5 + 0.6 * t)], [ICE, 0.2 * lobes * (0.5 + f)], [RED, 0.75 * lobes * step(0.25, 0.5, abs(Y)) * (0.25 + f + 0.5 * t) + 0.45 * bell((whole - 0.98) / 0.06) * step(0.2, 0.48, abs(Y)) + 0.16 * bell((whole - 0.97) / 0.06)], [PINK, 0.35 * bell((waist - 0.95) / 0.16) * disc * f], [BLUE, 0.18 * disc * (1 - lobes)]), 0, 0.1 * lumpy(x, y, 214), 0.16 + 0.34 * sqrt(max(0, 1 - whole * whole)));
 };
+const north = path([[-0.24, 0.35], [-0.06, 0.4], [0.14, 0.35]]), south = path([[0.0, -0.45], [0.2, -0.43], [0.38, -0.28]]);
 const catsEye = (x, y) => {
-  const [u, v] = warp(x, y, 6, 0.015, 221), a = 20, cell = oval(u, v, 0, 0, 0.2, 0.3, a), e1 = oval(u, v, 0.1, 0.27, 0.26, 0.33, a - 25), e2 = oval(u, v, -0.1, -0.27, 0.26, 0.33, a - 25), belt = oval(u, v, 0, 0, 0.42, 0.24, a + 8), f = fbm(u, v, 7, 222), r = hypot(x, y);
-  const tip = spot(u, v, 0.19, 0.6, 0.035, 0.06, a - 40) + spot(u, v, -0.19, -0.6, 0.035, 0.06, a - 40) + 0.8 * spot(u, v, 0.27, 0.5, 0.03) + 0.8 * spot(u, v, -0.27, -0.5, 0.03); let rings = 0; for (let i = 0; i < 5; i++) rings += bell((r - 0.62 - i * 0.075) / 0.014) * (1 - i * 0.17);
-  return out(light([TEAL, 0.4 * bell(cell / 0.9) + 0.9 * bell((cell - 1) / 0.12) + 0.3 * step(1.02, 0.9, min(e1, e2)) + 0.35 * step(1, 0.85, belt)], [ORANGE, 0.75 * (bell((e1 - 1) / 0.08) + bell((e2 - 1) / 0.08)) * (0.5 + f) + 0.5 * bell((belt - 1) / 0.1)], [RED, 0.95 * tip + 0.3 * bell((belt - 1.08) / 0.1)], [BLUE, 0.3 * bell(cell / 0.7)], [TEAL, 0.1 * rings]), 0, clamp(0.35 * (y * 0.9 + x * 0.3), -0.3, 0.3), mix(0.3, 0.12, step(0.2, 0.7, r)));
+  const [u, v] = warp(x, y, 6, 0.015, 221), cell = oval(u, v, 0, 0, 0.14, 0.21, 20), e1 = oval(u, v, -0.055, 0.14, 0.36, 0.26, 12), e2 = oval(u, v, 0.08, -0.14, 0.38, 0.31, 12), f = fbm(u, v, 7, 222), r = hypot(x, y);
+  // The long way of the inner bubble points to the two tips, upper left and lower right.
+  const tip = spot(u, v, -0.19, 0.52, 0.025, 0.06, 20) + spot(u, v, 0.24, -0.55, 0.025, 0.06, 22), caps = bell((north(u, v).d) / 0.022) + bell(south(u, v).d / 0.022); let rings = 0; for (let i = 0; i < 4; i++) rings += bell((r - 0.66 - i * 0.07) / 0.014) * (1 - i * 0.2);
+  return out(light([TEAL, 0.4 * bell(cell / 0.9) + 0.9 * bell((cell - 1) / 0.12) + 0.3 * step(1.02, 0.9, min(e1, e2))], [ORANGE, 0.6 * (bell((e1 - 1) / 0.08) + bell((e2 - 1) / 0.08)) * (0.5 + f) + 0.6 * caps], [RED, 0.95 * tip + 0.3 * caps], [BLUE, 0.3 * bell(cell / 0.7)], [TEAL, 0.1 * rings]), 0, clamp(0.35 * (y * 0.9 - x * 0.3), -0.3, 0.3), mix(0.3, 0.12, step(0.15, 0.6, r)));
 };
 
 const pleiades = (() => {
   // Where the dust drifts past the brightest stars, combed into fine parallel streaks.
   const stars = [[-0.07, 0, 0.13, 0.8], [0.11, -0.13, 0.15, 1.15], [0.2, 0.18, 0.12, 1], [0.35, 0.0, 0.11, 0.75], [0.29, 0.25, 0.08, 0.5], [-0.35, -0.04, 0.09, 0.4]];
   return (x, y) => {
-    const [u, v] = warp(x, y, 4, 0.04, 231), c = cos(1.95), s = sin(1.95), along = u * c + v * s, over = -u * s + v * c, comb = fbm(along * 0.35, over * 3 + 0.4 * fbm(u, v, 3, 232), 6, 233), comb2 = fbm(along * 2.6, over * 0.4, 6, 234), f = fbm(u, v, 3.5, 235);
+    const [u, v] = warp(x, y, 4, 0.04, 231), f = fbm(u, v, 3.5, 235), by = clamp(1.3 * spot(x, y, 0.13, -0.2, 0.18, 0.2));
+    // Combed one way around Merope, another around the rest.
+    const combed = (a, seed) => fbm((u * cos(a) + v * sin(a)) * 0.35, (v * cos(a) - u * sin(a)) * 3 + 0.4 * fbm(u, v, 3, 232), 6, seed), comb = mix(combed(1.85, 233), combed(1.08, 237), by), comb2 = fbm(u * 2.2, v * 0.8, 5, 234);
     let k = 0, near = 0; for (const [cx, cy, r, p] of stars) { k += p * spot(u, v, cx, cy, r); near += p * spot(x, y, cx, cy, 0.035); }
     k += 0.7 * spot(u, v, 0.15, -0.25, 0.12, 0.16, -20) + 0.3 * spot(u, v, 0.1, 0.02, 0.4, 0.3);
     const streak = 0.35 + 0.9 * step(0.35, 0.7, comb) + 0.35 * step(0.45, 0.75, comb2);

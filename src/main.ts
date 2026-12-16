@@ -532,7 +532,7 @@ function showStarCard(i: number) {
 /** The object whose card is open. */
 let shownObject: SkyObject | null = null;
 /** Those that can be seen at the time shown. */
-const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years)) : []);
+const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years) && (nebulae!.ready || o.kind === 'galaxy')) : []);
 
 /** Half the height an object takes up on screen, in CSS pixels, or null when it is behind or the visitor is inside it. */
 function sizeOnScreen(o: SkyObject) {
@@ -547,7 +547,7 @@ function showObjectCard(o: SkyObject) {
     h('h3', {}, o.name),
     h('p', { class: 'muted' }, `${fmtLy(d)} from you · about ${o.across.toLocaleString()} ly across · ${o.also.split(' ')[0]}`),
     h('p', { class: 'story' }, o.what),
-    h('p', { class: 'muted' }, 'Its place and size are real. The detail of its shape is imagined.'),
+    h('p', { class: 'muted' }, galaxy ? 'Its place and size are real. The detail of its shape is imagined.' : 'Its place, its size and its outline from Earth are real. Its depth and finest detail are guesses.'),
     !galaxy && h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToObject(o) }, 'Fly there')),
   );
   shownObject = o;

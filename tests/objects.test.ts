@@ -35,6 +35,10 @@ describe('nebulae and galaxies', () => {
     for (const [x, y] of [[-0.7, 0.44], [0.3, 0.45], [0.645, 0.0]]) for (const [gx, gy] of [[-0.35, 0.2], [0.5, 0.2], [0.0, -0.1], [-0.6, -0.4]]) expect(glow('Veil Nebula', x, y)).toBeGreaterThan(3 * glow('Veil Nebula', gx, gy));
     // Orion's light comes from the Trapezium; the dark bay cuts in from the north-east.
     expect(glow('Orion Nebula', 0, 0, 0.02)).toBeGreaterThan(3 * glow('Orion Nebula', -0.16, 0.08, 0.02));
+    // Not mirrored: the Cat's Eye points to the upper left, the Dumbbell's ears to the right and up, the Crab's notch is in the east.
+    expect(glow("Cat's Eye Nebula", -0.19, 0.5, 0.03)).toBeGreaterThan(2 * glow("Cat's Eye Nebula", 0.19, 0.5, 0.03));
+    expect(glow('Dumbbell Nebula', 0.5, 0.25)).toBeGreaterThan(3 * glow('Dumbbell Nebula', 0.5, -0.32));
+    expect(glow('Crab Nebula', -0.3, -0.35)).toBeGreaterThan(2 * glow('Crab Nebula', -0.5, -0.08));
     // The Rosette is hollow, and the gulf parts North America from the Pelican.
     expect(glow('Rosette Nebula', 0.36, 0)).toBeGreaterThan(2 * glow('Rosette Nebula', 0, 0));
     expect(glow('North America Nebula', -0.3, 0.2)).toBeGreaterThan(4 * glow('North America Nebula', 0, -0.35));

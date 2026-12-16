@@ -39,6 +39,7 @@ in vec3 vRay;
 precision highp sampler2DArray;
 uniform vec3 uC, uInner, uOuter, uAxis, uAway, uNorth, uWest;
 uniform float uSeed, uPower, uLod, uThreads;
+uniform int uSteps;
 uniform int uTile; // Which nebula, or -1 for a galaxy.
 uniform sampler3D uNoise;
 uniform sampler2DArray uShapes;
@@ -63,7 +64,7 @@ void matter(vec3 q, out vec3 glow, out float dust) {
     vec3 c = textureLod(uShapes, vec3(p + shift * (0.004 + mix(0.08, 0.3, smoothstep(0.1, 0.25, deep)) * abs(off)), float(uTile * 2)), uLod).rgb;
     glow = c * c * here * mix(0.35, 1.65, smoothstep(0.3, 0.7, 0.5 * (n + fine))) * 1.6;
     if (uThreads > 0.0) { // The gas of a burst star lies in crumpled sheets, which show as threads where seen edge on, as many are from Earth.
-      vec3 t = (q - uAway * dot(q, uAway) * 0.85) * 6.0 + uSeed + 1.3 * n;
+      vec3 t = (q - uAway * dot(q, uAway) * 0.7) * 6.0 + uSeed + 1.3 * n;
       float a = 1.0 - abs(2.0 * fbm(t) - 1.0), b = 1.0 - abs(2.0 * fbm(t * 1.7 + 7.0) - 1.0);
       glow *= mix(1.0, 0.25 + 2.6 * pow(a, 12.0) + 2.0 * pow(b, 14.0), uThreads);
     }
@@ -92,7 +93,7 @@ void main() {
   }
   if (to <= from) discard;
   // Thin sheets need more steps, and starting each ray a little differently keeps the steps from showing as stripes.
-  int steps = uThreads > 0.0 ? 72 : 40;
+  int steps = uThreads > 0.0 ? uSteps : 40;
   float dt = (to - from) / float(steps), through = 1.0, first = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));
   vec3 sum = vec3(0.0);
   for (int i = 0; i < steps; i++) {
@@ -156,15 +157,31 @@ export class Nebulae {
     this.load(url).catch((err) => console.error('The shapes of the nebulae did not load', err));
   }
 
+  /** Whether the nebulae can be drawn; galaxies always can. */
+  get ready() { return this.shapes !== null; }
+
   /** Nebulae appear once the picture of their shapes is here. */
   private async load(url: string) {
-    const blob = await (await fetch(url)).blob(), gl = this.gl;
-    const tiles = await Promise.all(SHAPED.flatMap((_, n) => [0, 1].map((k) => createImageBitmap(blob, (n % COLUMNS) * TILE, (Math.floor(n / COLUMNS) * 2 + k) * TILE, TILE, TILE, { colorSpaceConversion: 'none' }))));
+    const answer = await fetch(url), gl = this.gl;
+    if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
+    // Unpacked once, then cut up one tile at a time, to spare the memory of phones.
+    const whole = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none' });
     const tex = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 9, gl.RGBA8, TILE, TILE, tiles.length);
-    tiles.forEach((tile, i) => { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, tile); tile.close(); });
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 9, gl.RGBA8, TILE, TILE, SHAPED.length * 2);
+    gl.activeTexture(gl.TEXTURE0);
+    for (let i = 0; i < SHAPED.length * 2; i++) {
+      const n = i >> 1, tile = await createImageBitmap(whole, (n % COLUMNS) * TILE, (Math.floor(n / COLUMNS) * 2 + (i & 1)) * TILE, TILE, TILE, { colorSpaceConversion: 'none' });
+      gl.activeTexture(gl.TEXTURE1); // Frames are drawn between tiles, and bind their own.
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, tile);
+      gl.activeTexture(gl.TEXTURE0);
+      tile.close();
+    }
+    whole.close();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -235,6 +252,7 @@ export class Nebulae {
       gl.uniform3f(this.u('uNorth'), ...o.north);
       gl.uniform3f(this.u('uWest'), ...cross(o.away, o.north));
       gl.uniform1f(this.u('uLod'), Math.max(0, Math.log2(TILE / 2 / size)));
+      gl.uniform1i(this.u('uSteps'), this.side > 500 ? 72 : 48);
       gl.uniform1f(this.u('uThreads'), o.kind === 'threads' ? 1 : 0);
       gl.uniform1i(this.u('uTile'), SHAPED.indexOf(o));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
