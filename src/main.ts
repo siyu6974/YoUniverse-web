@@ -532,7 +532,7 @@ function showStarCard(i: number) {
 /** The object whose card is open. */
 let shownObject: SkyObject | null = null;
 /** Those that can be seen at the time shown. */
-const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years)) : []);
+const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years) && (nebulae!.ready || o.kind === 'galaxy')) : []);
 
 /** Half the height an object takes up on screen, in CSS pixels, or null when it is behind or the visitor is inside it. */
 function sizeOnScreen(o: SkyObject) {
@@ -547,7 +547,7 @@ function showObjectCard(o: SkyObject) {
     h('h3', {}, o.name),
     h('p', { class: 'muted' }, `${fmtLy(d)} from you · about ${o.across.toLocaleString()} ly across · ${o.also.split(' ')[0]}`),
     h('p', { class: 'story' }, o.what),
-    h('p', { class: 'muted' }, 'Its place and size are real. The detail of its shape is imagined.'),
+    h('p', { class: 'muted' }, galaxy ? 'Its place and size are real. The detail of its shape is imagined.' : 'Its place, its size and its outline from Earth are real. Its depth and finest detail are guesses.'),
     !galaxy && h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToObject(o) }, 'Fly there')),
   );
   shownObject = o;
@@ -1348,7 +1348,7 @@ function credits() {
     h('h3', {}, 'Stars'),
     deep && h('p', {}, `Another ${(deep.total / 1e6).toFixed(1)} million stars come from `, link('https://www.cosmos.esa.int/gaia', 'Gaia'), ', a mission of the European Space Agency (ESA/Gaia/DPAC), data release 3.'),
     h('p', {}, 'The glow of the Milky Way near Earth is the light of the stars measured by ', link('https://www.cosmos.esa.int/gaia', 'Gaia'), ' (ESA/Gaia/DPAC). Further out it is a model of the galaxy, with invented dust clouds.'),
-    h('p', {}, 'Nebulae and galaxies stand at their published places, distances and sizes. The detail of their shapes is invented.'),
+    h('p', {}, 'Nebulae and galaxies stand at their published places, distances and sizes. The nebulae are drawn by hand after survey photographs, so from Earth they have their real outlines, colours and dark lanes. Their depth and finest detail are guesses.'),
     h('p', {}, 'Positions, brightness, colours and names of the others come from the ', link('https://github.com/astronexus/HYG-Database', 'HYG database'),
       ' by David Nash, and the motions used by Time from its version 4.1. Licence: ', link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
       '. The data was repacked for this app; no values were changed.'),
@@ -1858,7 +1858,7 @@ async function boot() {
   openDeepSky();
   // The sky works without its glow.
   try { milkyWay = new MilkyWay(renderer.gl, 'data/milky-way.jpg'); } catch (err) { console.error(err); }
-  try { nebulae = new Nebulae(renderer.gl, document.body.classList.contains('touch') ? 420 : 720); } catch (err) { console.error(err); }
+  try { nebulae = new Nebulae(renderer.gl, document.body.classList.contains('touch') ? 420 : 720, 'data/nebulae.jpg'); } catch (err) { console.error(err); }
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
   for (const r of registry) bundled.add(r.id);
