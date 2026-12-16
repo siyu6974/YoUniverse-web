@@ -83,6 +83,8 @@ interface Figure {
   c: Constellation; stars: number[];
   /** Shape as drawn, position of its segments in the line buffer, and current opacity. */
   ref: ReturnType<typeof shapeSignature>; from: Vec3; segStart: number; segCount: number; fade: number;
+  /** Its picture, once loaded. */
+  art?: Artwork;
 }
 interface Place { pos: Vec3; label: string; cultures: { id: string; name: string; origin: SkyCulture['origin']; count: number }[]; }
 interface Profile { home: Vec3; homeStar: number; welcomed?: boolean; }
@@ -320,17 +322,22 @@ const distanceToVantage = (c: SkyCulture) => len(sub(c.vantage.pos, cam.pos));
  * Figures fade as their shape drifts from how they were drawn, and vanish once they tell nothing.
  * This is a few hundred figures at most and runs a few times a second, not per star.
  */
+const mix = { lines: 1, art: 0.3 };
+let lastMix = '';
+
 function updateFades(snap = false) {
   if (!active || !figures.length) return;
-  const fade = new Float32Array(lineSet.count);
-  let changed = snap;
+  const fade = new Float32Array(lineSet.count), now = `${show.art} ${mix.lines} ${artworks.length}`;
+  let changed = snap || now !== lastMix;
+  lastMix = now;
   for (const f of figures) {
     const target = f.c === draw.editing ? 0 : f.stars.length < 2 ? 1 : fadeFor(distortion(f.ref, shapeSignature(f.stars.map((i) => starPos(cat, i)), cam.pos)), len(sub(cam.pos, f.from)));
     const next = snap ? target : f.fade + (target - f.fade) * 0.35;
     const v = Math.abs(next - target) < 0.01 ? target : next;
     if (v !== f.fade) changed = true;
     f.fade = v;
-    fade.fill(v, f.segStart, f.segStart + f.segCount);
+    const pictured = show.art && f.art ? f.art.fade?.() ?? 1 : 0;
+    fade.fill(v * (1 - (1 - mix.lines) * Math.min(1, pictured / Math.max(v, 0.01))), f.segStart, f.segStart + f.segCount);
   }
   if (changed) renderer.updateLineFade(lineSet, fade);
 }
@@ -357,6 +364,7 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number,
       rigs.set(art, rig);
       if (clock.years) repin(art);
       artworks.push(art);
+      fig.art = art;
     } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
   };
   img.src = spec.src;
@@ -1596,7 +1604,7 @@ function step(now: number) {
       dir: normalize([a.pinPos[i * 3] - cam.pos[0], a.pinPos[i * 3 + 1] - cam.pos[1], a.pinPos[i * 3 + 2] - cam.pos[2]]),
     }));
     a.base = fitBase(pins);
-    renderer.drawArtwork(cam, a, 0.3 * fd);
+    renderer.drawArtwork(cam, a, mix.art * fd);
   }
   if (show.lines) {
     const ai = active?.origin === 'ai';
@@ -1824,7 +1832,7 @@ async function boot() {
   $('loading').hidden = true;
   document.body.classList.remove('loading');
   requestAnimationFrame(step);
-  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, glow: () => milkyWay, nebulae: () => nebulae, deep: () => deep, cat: () => cat, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
+  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, mix, glow: () => milkyWay, nebulae: () => nebulae, deep: () => deep, cat: () => cat, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
     // Puts the observer where a flight to a star ends.
     arrive: (id: number) => { const p = starPos(cat, starIdx(id)); cam.pos = add(p, scale(normalize(sub(cam.pos, p)), 0.05)); },
     // Used by scripts/shots.mjs: adds a culture as if this visitor had drawn it.
