@@ -103,5 +103,23 @@ export function viewingDistance(o: SkyObject, fov: number, aspect: number): numb
 /** The view, in degrees of height, in which it takes up about a quarter of the screen: never wider than the present one, nor closer than the app can zoom. */
 export const lookingFov = (o: SkyObject, distance: number, fov: number) => Math.min(fov, Math.max(4, (2 * Math.atan(visibleRadius(o) / distance / 0.25)) / D));
 
-/** Whether a tap `px` away from a star is for the star, when it may also be for the glow of an object. */
-export const starWins = (px: number, magnitude: number, onObject: boolean) => !onObject || px < 8 || magnitude < 3;
+/** Smaller than this on screen, in pixels from middle to edge, an object cannot be made out. */
+const SEEN = 2;
+
+/**
+ * The object a tap is for. Each comes with how far from its middle the tap was and its size on screen, in pixels, or null for a
+ * size when the visitor is inside it. Small ones can be hit within `reach`; of large ones only the middle `most` counts.
+ * The one hit nearest to its middle for its size wins, and the one all around the visitor takes what is left.
+ */
+export function objectAt(under: { o: SkyObject; px: number; size: number | null }[], reach: number, most: number): SkyObject | undefined {
+  const aim = ({ px, size }: { px: number; size: number | null }) => px / Math.min(most, Math.max(reach, size!));
+  return under.filter((u) => u.size !== null && u.size >= SEEN && aim(u) < 1).sort((a, b) => aim(a) - aim(b))[0]?.o
+    ?? under.filter((u) => u.size === null).sort((a, b) => a.o.r - b.o.r)[0]?.o;
+}
+
+/**
+ * Whether a tap `px` away from a star is for the star, when it may also be for an object whose middle is `objectPx` away (null for none).
+ * `limit` is the magnitude of the faintest stars on show: faint ones are everywhere, and must be hit better than the object.
+ */
+export const starWins = (px: number, magnitude: number, limit: number, objectPx: number | null) =>
+  objectPx === null || (px < 3 && px < objectPx) || (px < 8 && magnitude < limit - 1.5) || (px < 16 && magnitude < 3);

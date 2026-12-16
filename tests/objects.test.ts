@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain script
 import { SHAPES } from '../scripts/nebula-shapes.mjs';
 import { dot, len, normalize } from '../src/math';
-import { existsAt, lookingFov, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius } from '../src/objects';
+import { existsAt, lookingFov, objectAt, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius } from '../src/objects';
 
 const names = (q: string) => searchObjects(q).map((o) => o.name);
 
@@ -84,11 +84,27 @@ describe('nebulae and galaxies', () => {
     expect(lookingFov(ring, 2, 60)).toBe(60);
   });
 
-  it('take a tap on their glow unless the finger is on a star or near a bright one', () => {
-    expect(starWins(20, 9, false)).toBe(true);
-    expect(starWins(20, 9, true)).toBe(false);
-    expect(starWins(5, 9, true)).toBe(true);
-    expect(starWins(20, 1, true)).toBe(true);
+  it('take a tap on their glow unless the finger is on a star that stands out', () => {
+    expect(starWins(20, 9, 6.5, null)).toBe(true);
+    expect(starWins(20, 4, 6.5, 40)).toBe(false);
+    expect(starWins(5, 4, 6.5, 40)).toBe(true);
+    expect(starWins(12, 1, 6.5, 40)).toBe(true);
+    // One of the countless faint stars that happens to be there does not take it, unless it is hit exactly.
+    expect(starWins(5, 6.4, 6.5, 40)).toBe(false);
+    expect(starWins(2, 6.4, 6.5, 40)).toBe(true);
+    expect(starWins(2, 6.4, 6.5, 0)).toBe(false); // the middle of the object was hit even better
+  });
+
+  it('are found under the finger however small, and from inside', () => {
+    const [orion, flame, lagoon, trifid] = ['Orion Nebula', 'Flame Nebula', 'Lagoon Nebula', 'Trifid Nebula'].map((n) => OBJECTS.find((o) => o.name === n)!);
+    const at = (...under: Parameters<typeof objectAt>[0]) => objectAt(under, 14, 300)?.name;
+    expect(at({ o: orion, px: 5, size: 7 })).toBe('Orion Nebula'); // from Earth
+    expect(at({ o: orion, px: 30, size: 7 })).toBeUndefined();
+    expect(at({ o: orion, px: 5, size: 0.5 })).toBeUndefined(); // too small to be seen
+    expect(at({ o: lagoon, px: 1, size: 7 }, { o: trifid, px: 13, size: 3 })).toBe('Lagoon Nebula'); // the one aimed at
+    expect(at({ o: orion, px: 100, size: 290 }, { o: flame, px: 5, size: 20 })).toBe('Flame Nebula'); // the small one in front of the large
+    expect(at({ o: orion, px: 400, size: null })).toBe('Orion Nebula'); // all around the visitor
+    expect(at({ o: orion, px: 400, size: null }, { o: flame, px: 5, size: 20 })).toBe('Flame Nebula');
   });
 
   it('are absent before the star that made them died', () => {
