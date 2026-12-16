@@ -33,6 +33,13 @@ const SCENES = {
   'earth-chinese': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'chinese' }),
   // Where the catalogue runs out (needs the deep sky files to show its percentage rather than the base catalogue's).
   'edge': (page) => scene(page, { pos: [0, 2500, 2200], look: 26311, fov: 70, culture: null }),
+  // The middle of the Milky Way from Earth, with figures over its brightest part, and the whole galaxy from 2,500 light-years above it.
+  'milky-way': (page) => scene(page, { pos: [0, 0, 0], look: 88635, fov: 90, culture: 'western' }),
+  'galaxy': async (page) => {
+    await scene(page, { pos: [-2169, -490, 1140], look: 88635, fov: 90, culture: null });
+    await page.evaluate(async () => { const { cam } = window.__yo, { GALACTIC: [centre, , pole] } = await import('/src/milkyway.ts'), { yawPitchOf } = await import('/src/math.ts'); cam.up = pole; Object.assign(cam, yawPitchOf(centre, pole)); cam.pitch = -0.2; });
+    await page.waitForTimeout(1500);
+  },
   // Two of the Earth cultures that bring their own illustrations. The Boorong sky is the same view as earth-orion with south up.
   'earth-boorong': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 90, culture: 'boorong' }),
   'earth-romanian': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 90, culture: 'romanian' }),

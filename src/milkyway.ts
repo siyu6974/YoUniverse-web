@@ -76,11 +76,13 @@ vec3 model(vec3 p, vec3 d) {
   for (int i = 1; i <= 44; i++) {
     float dt = from + span * (exp(k * float(i) / 44.0) - 1.0) / (exp(k) - 1.0) - t;
     vec3 q = p + d * (t + dt * 0.5);
-    through *= exp(-dust(q) * dt * vec3(0.55, 0.75, 1.0));
+    through *= exp(-dust(q) * dt * vec3(0.6, 0.75, 0.92));
     sum += through * light(q) * dt;
     t += dt;
   }
-  return max(sum * 0.085 - 0.03, 0.0);
+  sum = max(sum * 0.17 - 0.05, 0.0);
+  // Held back where it is brightest, as a whole, so that no colour is cut off before the others.
+  return sum / (1.0 + 0.85 * max(sum.r, max(sum.g, sum.b)));
 }
 // The picture has the galaxy's centre in the middle and its north pole at the top.
 vec3 picture(vec3 d) {

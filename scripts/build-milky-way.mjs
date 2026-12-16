@@ -30,8 +30,8 @@ export function patchOf([x, y, z]) {
 
 function main([src, out]) {
   const w = 2048, h = 1024, N = 12 * SIDE * SIDE;
-  /** Glow outside the band of the Milky Way, taken off so the rest of the sky stays black; how much colour is kept; blur in degrees. */
-  const FLOOR = 0.05, COLOUR = 0.75, BLUR = 0.16;
+  /** Light level below which glow sinks into black, as it does for the eye; how much colour is kept; blur in degrees. */
+  const FLOOR = 0.07, COLOUR = 0.75, BLUR = 0.16;
   const light = [0, 1, 2].map(() => new Float64Array(N));
   let rows = 0;
   for (const f of readdirSync(src).filter((f) => f.endsWith('.csv'))) for (const line of readFileSync(`${src}/${f}`, 'utf8').trim().split('\n').slice(1)) {
@@ -51,8 +51,10 @@ function main([src, out]) {
   const soft = sky.map((c) => blur(c, w, h, BLUR));
   const bright = [...soft[1]].sort((a, b) => a - b)[Math.floor(w * h * .998)], px = Buffer.alloc(w * h * 3);
   for (let i = 0; i < w * h; i++) {
-    const rgb = soft.map((c) => c[i] / bright), grey = rgb[1], keep = grey ? Math.max(0, grey - FLOOR) / grey : 0;
-    rgb.forEach((v, c) => { px[i * 3 + c] = Math.min(255, Math.round(255 * Math.sqrt(Math.max(0, (grey + (v - grey) * COLOUR) * keep)))); });
+    const rgb = soft.map((c) => c[i] / bright), grey = rgb[1], keep = grey ** 2 / (grey ** 2 + FLOOR ** 2);
+    const tint = rgb.map((v) => Math.max(0, grey + (v - grey) * COLOUR)), top = Math.max(...tint);
+    // The bright middle is held back by its strongest colour, so no colour reaches the limit before the others and tints it.
+    tint.forEach((v, c) => { px[i * 3 + c] = Math.min(255, Math.round(255 * Math.sqrt(v * keep / (1 + .85 * top)))); });
   }
   writeFileSync(out, Buffer.concat([Buffer.from(`P6 ${w} ${h} 255\n`), px]));
 }
