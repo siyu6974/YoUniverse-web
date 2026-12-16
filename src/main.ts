@@ -4,7 +4,7 @@ import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { DeepSky } from './deep';
 import { MilkyWay } from './milkyway';
 import { Nebulae } from './nebulae';
-import { OBJECTS, searchObjects, type SkyObject } from './objects';
+import { existsAt, lookingFov, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius, type SkyObject } from './objects';
 import { BASE, DEEP, shareAt, THIN } from './edge';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
@@ -125,7 +125,7 @@ let lineSegs: [number, number][] = [];
 /** What a picture was pinned with in today's sky, kept so the pins can follow their stars when the clock moves. */
 const rigs = new WeakMap<object, { stars: number[]; uv: number[]; scale: number[]; from: Vec3; show: number }>();
 const draw = { on: false, start: -1, segs: [] as [number, number][], editing: null as Constellation | null };
-let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; turnAt: number; done?: () => void } | null = null;
+let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; turnAt: number; fov?: [number, number]; done?: () => void } | null = null;
 const keys = new Set<string>();
 const stick = { x: 0, y: 0, v: 0 };
 const pointer = { x: 0, y: 0, inside: false, type: 'mouse' };
@@ -402,14 +402,14 @@ function setUp(up: Vec3) {
 }
 
 // ---------- travel ----------
-function flyTo(target: Vec3, opts: { lookAt?: Vec3; lower?: number; done?: () => void } = {}) {
+function flyTo(target: Vec3, opts: { lookAt?: Vec3; lower?: number; fov?: number; done?: () => void } = {}) {
   const dist = len(sub(target, cam.pos));
   const look = yawPitchOf(opts.lookAt ? sub(opts.lookAt, cam.pos) : dist > 1e-6 ? sub(target, cam.pos) : cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll).forward, cam.up);
   let dy = look.yaw - cam.yaw;
   dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   warp = {
     from: [...cam.pos] as Vec3, to: target, turnAt: 0, t0: performance.now(), dur: clamp(1400 + Math.log10(dist + 1) * 900, 1400, 5200),
-    yaw0: cam.yaw, pitch0: cam.pitch, yaw1: cam.yaw + dy, pitch1: clamp(look.pitch - (opts.lower ?? 0), -1.5, 1.5), done: opts.done,
+    yaw0: cam.yaw, pitch0: cam.pitch, yaw1: cam.yaw + dy, pitch1: clamp(look.pitch - (opts.lower ?? 0), -1.5, 1.5), fov: opts.fov ? [cam.fov, opts.fov] : undefined, done: opts.done,
   };
 }
 
@@ -445,8 +445,9 @@ function pickHome(): Profile {
 }
 
 // ---------- info card ----------
-function hideCard() { $('card').hidden = true; }
+function hideCard() { $('card').hidden = true; shownObject = null; }
 function card(...kids: Child[]) {
+  shownObject = null;
   const c = $('card');
   c.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: () => { hideCard(); selectedStar = -1; highlight(null); } }, '✕'), ...(kids.filter(Boolean) as Node[]));
   c.hidden = false;
@@ -475,11 +476,15 @@ function showStarCard(i: number) {
   );
 }
 
+/** The object whose card is open. */
+let shownObject: SkyObject | null = null;
+/** Those that can be seen at the time shown. */
+const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years)) : []);
+
 /** Half the height an object takes up on screen, in CSS pixels, or null when it is behind or the visitor is inside it. */
 function sizeOnScreen(o: SkyObject) {
   const d = len(sub(o.pos, cam.pos));
-  // The outskirts of most are too faint to see; a burst star is brightest near its edge.
-  return d > o.r * 1.1 ? (o.r / d) * (o.kind === 'threads' ? 0.9 : 0.7) * cssH / 2 / Math.tan((cam.fov * Math.PI) / 360) : null;
+  return d > o.r * 1.1 ? (visibleRadius(o) / d) * cssH / 2 / Math.tan((cam.fov * Math.PI) / 360) : null;
 }
 
 function showObjectCard(o: SkyObject) {
@@ -487,22 +492,26 @@ function showObjectCard(o: SkyObject) {
   const d = len(sub(o.pos, cam.pos)), galaxy = o.kind === 'galaxy';
   card(
     h('h3', {}, o.name),
-    h('p', { class: 'muted' }, `${fmtLy(d)} from you · about ${fmtLy(Number((o.r * 1.4).toPrecision(1)))} across · ${o.also.split(' ')[0]}`),
+    h('p', { class: 'muted' }, `${fmtLy(d)} from you · about ${o.across.toLocaleString()} ly across · ${o.also.split(' ')[0]}`),
     h('p', { class: 'story' }, o.what),
     h('p', { class: 'muted' }, 'Its place and size are real. The detail of its shape is imagined.'),
     !galaxy && h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToObject(o) }, 'Fly there')),
   );
+  shownObject = o;
 }
 
-/** Stops where the whole of it is in view. */
+/** Stops where the whole of it is in view, zoomed out again if need be. */
 function flyToObject(o: SkyObject) {
-  const away = sub(cam.pos, o.pos), d = len(away);
-  if (d < o.r * 2.6) return toast('You are already here. Keep flying to go inside.');
-  flyTo(add(o.pos, scale(away, (o.r * 2.5) / d)), { lookAt: o.pos, lower: lowerForCard() });
+  const away = sub(cam.pos, o.pos), d = len(away), fov = Math.max(cam.fov, 50), stop = viewingDistance(o, fov, cssW / cssH);
+  if (d < stop * 1.05) return toast('You are already here. Keep flying to go inside.');
+  hideCard();
+  flyTo(add(o.pos, scale(away, stop / d)), { lookAt: o.pos, fov });
 }
 
+/** Turns towards it, and zooms in when it would be too small to make out. */
 function lookAtObject(o: SkyObject) {
-  flyTo([...cam.pos] as Vec3, { lookAt: o.pos, lower: lowerForCard() });
+  const fov = lookingFov(o, len(sub(o.pos, cam.pos)), cam.fov);
+  flyTo([...cam.pos] as Vec3, { lookAt: o.pos, lower: lowerForCard(fov), fov });
   showObjectCard(o);
 }
 
@@ -547,7 +556,7 @@ function lowerForBar() {
   const top = $('editor-bar').getBoundingClientRect().bottom, bottom = $('toolbar').getBoundingClientRect().top;
   return -(((top + bottom) / 2 - cssH / 2) / cssH) * ((cam.fov * Math.PI) / 180);
 }
-const lowerForCard = () => (cssH > cssW ? ((cam.fov * Math.PI) / 180) * 0.22 : 0);
+const lowerForCard = (fov = cam.fov) => (cssH > cssW ? ((fov * Math.PI) / 180) * 0.22 : 0);
 
 function lookAtStar(i: number) {
   // On an upright phone the card covers the middle of the screen, so the star is brought to rest above it.
@@ -567,10 +576,12 @@ function runSearch(query: string) {
         found.push({ label: f.c.name, note: `figure · ${active!.name}`, go: () => { highlight(f); showFigureCard(f); lookAtFigure(f); } });
       }
     }
-    for (const o of searchObjects(q).slice(0, 3)) found.push({ label: o.name, note: fmtLy(len(sub(o.pos, cam.pos))), go: () => lookAtObject(o) });
-    for (const hit of searchStars(cat, q, 8 - found.length)) {
+    const objects = searchObjects(q).filter((o) => objectsNow().includes(o)).map((o) => ({ label: o.name, note: fmtLy(len(sub(o.pos, cam.pos))), go: () => lookAtObject(o) }));
+    if (rightThere(q)) found.push(...objects.slice(0, 8 - found.length));
+    for (const hit of searchStars(cat, q, 8 - found.length - (rightThere(q) ? 0 : Math.min(2, objects.length)))) {
       found.push({ label: hit.label, note: fmtLy(len(sub(starPos(cat, hit.index), cam.pos))), go: () => lookAtStar(hit.index) });
     }
+    if (!rightThere(q)) found.push(...objects.slice(0, 8 - found.length));
   }
   foundAt = 0;
   renderSearch(q.length > 0);
@@ -1485,11 +1496,19 @@ function tap(x: number, y: number, type: string) {
   }
   const hit = starAt(x, y, radius);
   if (draw.on) { if (hit) drawTap(hit.index); return; }
-  if (hit) { selectedStar = hit.index; showStarCard(hit.index); return; }
-  // Stars come first; a tap on the glow between them is for the object. The smallest one under the finger wins.
-  const p = proj(), under = OBJECTS.map((o) => ({ o, s: project(dirTo(o.pos), p), size: sizeOnScreen(o) }))
-    .filter(({ s, size }) => s && size !== null && size > NAMED / 2 && Math.hypot(s.x - x, s.y - y) < Math.max(size, radius)).sort((a, b) => a.size! - b.size!)[0];
-  if (under) showObjectCard(under.o);
+  // The smallest object under the finger, or the one whose name is there. From close by its glow is everywhere, so only its middle counts.
+  const p = proj(), under = objectNames.find((n) => Math.abs(n.x - x) < n.w + 6 && Math.abs(n.y - y) < 20)?.o
+    ?? objectsNow().map((o) => ({ o, s: project(dirTo(o.pos), p), size: sizeOnScreen(o) }))
+      .filter(({ s, size }) => s && size !== null && size > NAMED / 2 && Math.hypot(s.x - x, s.y - y) < clamp(size, radius, Math.min(cssW, cssH) * 0.3))
+      .sort((a, b) => a.size! - b.size!)[0]?.o;
+  if (hit) {
+    const at = starPos(cat, hit.index), s = project(dirTo(at), p);
+    if (starWins(s ? Math.hypot(s.x - x, s.y - y) : 0, apparentMagnitude(starAbsMag(cat, hit.index), len(sub(at, cam.pos))), !!under)) {
+      selectedStar = hit.index;
+      return showStarCard(hit.index);
+    }
+  }
+  if (under && under !== shownObject) showObjectCard(under);
   else { selectedStar = -1; highlight(null); hideCard(); }
 }
 
@@ -1544,6 +1563,7 @@ function step(now: number) {
     cam.pos = lerp(warp.from, warp.to, e);
     cam.yaw = warp.yaw0 + (warp.yaw1 - warp.yaw0) * turnT;
     cam.pitch = warp.pitch0 + (warp.pitch1 - warp.pitch0) * turnT;
+    if (warp.fov) cam.fov = warp.fov[0] + (warp.fov[1] - warp.fov[0]) * e;
     if (t >= 1) { const done = warp.done; warp = null; done?.(); }
   }
 
@@ -1551,7 +1571,7 @@ function step(now: number) {
 
   // Everything per-star happens on the GPU from here.
   milkyWay?.update(cam.pos, now);
-  nebulae?.update(cam.pos, cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), cam.fov, renderer.width / renderer.height);
+  nebulae?.update(cam.pos, cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), cam.fov, renderer.width / renderer.height, clock.years);
   renderer.begin();
   milkyWay?.draw(cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), cam.fov, renderer.width / renderer.height, now);
   nebulae?.draw();
@@ -1597,6 +1617,8 @@ let solid: Element[] | undefined;
 
 /** Nebulae and galaxies get their names once this large on screen, in CSS pixels from middle to edge. */
 const NAMED = 30;
+/** Where those names were last drawn: a tap on one is for its object. */
+let objectNames: { o: SkyObject; x: number; y: number; w: number }[] = [];
 
 function drawOverlay(now: number, odpr: number) {
   ctx.setTransform(odpr, 0, 0, odpr, 0, 0);
@@ -1664,16 +1686,18 @@ function drawOverlay(now: number, odpr: number) {
     }
   }
 
-  if (show.labels && nebulae) {
+  objectNames = [];
+  if (show.labels && !draw.on && !place.on) {
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillStyle = 'rgba(255,190,180,0.75)';
-    for (const o of OBJECTS) {
+    for (const o of objectsNow()) {
       const size = sizeOnScreen(o), s = size !== null && size >= NAMED && project(dirTo(o.pos), p);
       if (!s || s.x < 0 || s.x > cssW) continue;
       const half = ctx.measureText(o.name).width / 2, box = { x: clamp(s.x, half + 6, Math.max(half + 6, cssW - half - 6)), y: s.y + size + 12, w: half + 6, h: 8 };
       if (box.y > cssH || !free(box)) continue;
       boxes.push(box);
       ctx.fillText(o.name, box.x, box.y);
+      objectNames.push({ o, ...box });
     }
   }
 

@@ -6,7 +6,7 @@
  * that is enlarged to the screen, and only when the view has changed.
  */
 import type { Vec3 } from './math';
-import { OBJECTS, type Kind } from './objects';
+import { existsAt, OBJECTS, type Kind } from './objects';
 import { program } from './renderer';
 
 const KINDS: Kind[] = ['cloud', 'shell', 'threads', 'haze', 'galaxy'];
@@ -86,6 +86,11 @@ void main() {
   h = sqrt(h);
   // Measured from the point of the ray nearest the middle, which keeps its precision for objects very far away.
   float from = max(-h, -along), to = h;
+  // All of a galaxy lies near its disc, so the steps are spent there.
+  if (uKind == 4) {
+    float dz = dot(d, uAxis), nz = dot(near, uAxis), t1 = (nz - 0.2) / dz, t2 = (nz + 0.2) / dz;
+    if (abs(dz) > 0.001) { from = max(from, min(t1, t2)); to = min(to, max(t1, t2)); }
+  }
   if (to <= from) discard;
   const int STEPS = 40;
   float dt = (to - from) / float(STEPS), through = 1.0;
@@ -168,12 +173,12 @@ export class Nebulae {
   }
 
   /** Draws the small picture if the view has changed. Call before the frame is cleared: it changes the target and the blending. */
-  update(pos: Vec3, view: { right: Vec3; up: Vec3; forward: Vec3 }, fov: number, aspect: number) {
-    const now = [...pos, ...view.right, ...view.up, fov, aspect];
+  update(pos: Vec3, view: { right: Vec3; up: Vec3; forward: Vec3 }, fov: number, aspect: number, years = 0) {
+    const now = [...pos, ...view.right, ...view.up, fov, aspect, years];
     if (now.length === this.drawn.length && now.every((v, i) => v === this.drawn[i])) return;
     this.drawn = now;
     const gl = this.gl, f = 1 / Math.tan((fov * Math.PI) / 360), w = Math.round(aspect > 1 ? this.side : this.side * aspect), h = Math.round(aspect > 1 ? this.side / aspect : this.side);
-    const list = OBJECTS.map((o) => { const c = o.pos.map((x, k) => (x - pos[k]) / o.r) as Vec3; return { o, c, d: Math.hypot(...c) }; })
+    const list = OBJECTS.filter((o) => existsAt(o, years)).map((o) => { const c = o.pos.map((x, k) => (x - pos[k]) / o.r) as Vec3; return { o, c, d: Math.hypot(...c) }; })
       .filter(({ c, d }) => d < 1.4 || ((f * h) / 2 / d > SMALLEST && c[0] * view.forward[0] + c[1] * view.forward[1] + c[2] * view.forward[2] > -1.4))
       .sort((a, b) => b.d * b.o.r - a.d * a.o.r);
     this.any = list.length > 0;
@@ -193,13 +198,15 @@ export class Nebulae {
     gl.uniform1i(this.u('uNoise'), 0);
     gl.uniform2f(this.u('uProj'), f / aspect, f);
     gl.uniformMatrix3fv(this.u('uView'), false, [0, 1, 2].flatMap((k) => [view.right[k], view.up[k], -view.forward[k]]));
-    for (const { o, c } of list) {
+    for (const { o, c, d } of list) {
+      // Tiny ones fade in instead of popping up, and the glow is held back inside, where it fills the view and would drown the stars.
+      const size = (f * h) / 2 / d, shown = Math.min(1, (size - SMALLEST) / 1.5) * (0.5 + 0.5 * Math.min(1, Math.max(0, (d - 0.4) / 1.4)));
       gl.uniform3f(this.u('uC'), ...c);
       gl.uniform3f(this.u('uInner'), ...o.inner);
       gl.uniform3f(this.u('uOuter'), ...o.outer);
       gl.uniform3f(this.u('uAxis'), ...o.axis);
       gl.uniform1f(this.u('uSeed'), o.seed);
-      gl.uniform1f(this.u('uPower'), o.power);
+      gl.uniform1f(this.u('uPower'), o.power * shown);
       gl.uniform1f(this.u('uLong'), o.long);
       gl.uniform1f(this.u('uTrait'), o.trait);
       gl.uniform1i(this.u('uKind'), KINDS.indexOf(o.kind));
