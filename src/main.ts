@@ -573,6 +573,9 @@ function lookAtStar(i: number) {
   showStarCard(i);
 }
 
+/** Lower case with single spaces for punctuation and one in front, so that a match starts at the start of a word. */
+const plainWords = (s: string) => ' ' + s.toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 function runSearch(query: string) {
   const q = query.trim().toLowerCase();
   found = [];
@@ -587,7 +590,7 @@ function runSearch(query: string) {
     for (const s of active?.stars ?? []) {
       if (found.length >= 5) break;
       const i = starIdx(s.star);
-      if (i >= 0 && ` ${s.name.toLowerCase()}`.includes(` ${q}`)) found.push({ label: s.name, note: `star · ${active!.name}`, go: () => lookAtStar(i) });
+      if (i >= 0 && plainWords(s.name).includes(plainWords(q))) found.push({ label: s.name, note: `star · ${active!.name}`, go: () => lookAtStar(i) });
     }
     const objects = searchObjects(q).filter((o) => objectsNow().includes(o)).map((o) => ({ label: o.name, note: fmtLy(len(sub(o.pos, cam.pos))), go: () => lookAtObject(o) }));
     if (rightThere(q)) found.push(...objects.slice(0, 8 - found.length));

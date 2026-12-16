@@ -16,6 +16,8 @@ if (c.origin === 'ai') need(/AI-generated/.test(c.description ?? ''), 'AI cultur
 const mentioned = [...(c.constellations ?? []).flatMap((k) => (k.lines ?? []).flat()), ...(c.stars ?? []).map((s) => s.star)];
 const sky = skyFrom(c.vantage?.pos ?? [0, 0, 0], 3, mentioned), seen = new Map(sky.map((s) => [s.id, s]));
 const view = (id) => seen.get(id) ?? null;
+/** A Gaia star cannot be looked up without the files: that is a warning, not an error. */
+const unknown = (id, who) => (!hasDeepSky && id >= 1_000_000 ? warn : errors).push(`${who}: unknown star id ${id}`);
 if (!hasDeepSky) warn.push('public/data/deep is missing, so bright Gaia stars are not checked');
 const used = new Map();
 for (const k of c.constellations ?? []) {
@@ -25,7 +27,7 @@ for (const k of c.constellations ?? []) {
   for (const poly of k.lines ?? []) {
     for (let j = 0; j < poly.length; j++) {
       const a = view(poly[j]);
-      if (!a) { errors.push(`${k.name}: unknown star id ${poly[j]}`); continue; }
+      if (!a) { unknown(poly[j], k.name); continue; }
       if (a.mag > 5.2) warn.push(`${k.name}: star ${poly[j]} is faint from here (mag ${a.mag.toFixed(1)})`);
       if (used.has(poly[j]) && used.get(poly[j]) !== k.name) warn.push(`${k.name}: star ${poly[j]} is also used by ${used.get(poly[j])}`);
       used.set(poly[j], k.name);
@@ -42,8 +44,7 @@ for (const k of c.constellations ?? []) {
 if (c.origin === 'ai') need((c.stars?.length ?? 0) >= 12, 'AI cultures name at least 12 of their stars (see STYLE.md)');
 const named = new Set(), titles = new Set();
 for (const s of c.stars ?? []) {
-  const a = view(s.star);
-  need(a, `${s.name}: unknown star id ${s.star}`);
+  if (!view(s.star)) unknown(s.star, s.name);
   need(typeof s.name === 'string' && s.name.length > 0 && s.name.length <= 60, `star ${s.star}: needs a name of at most 60 letters`);
   need(typeof s.note === 'string' && s.note.length > 0 && s.note.length <= 300, `${s.name}: needs a note of at most 300 letters`);
   need(!named.has(s.star), `${s.name}: star ${s.star} is named twice`);

@@ -5,7 +5,8 @@ import { gunzipSync } from 'node:zlib';
 import { cubesOf, RECORD } from './build-deep-sky.mjs';
 
 const data = new URL('../public/data/', import.meta.url), deep = new URL('deep/', data);
-export const hasDeepSky = existsSync(new URL('index.json', deep));
+/** False on machines without the packed files, such as the one that runs the checks on GitHub; NO_DEEP=1 pretends so. */
+export const hasDeepSky = !process.env.NO_DEEP && existsSync(new URL('index.json', deep));
 const colourOf = (r, g, b) => (b > r + 20 ? 'blue' : b < 150 ? 'red' : b < 195 ? 'orange' : b < 235 ? 'yellow' : 'white');
 
 /** Stars brighter than `maxMag` from `pos`, brightest first, and any of `keep` (star ids) however faint: { id, name, mag, d, dir, colour }. */
