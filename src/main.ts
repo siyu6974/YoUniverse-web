@@ -4,7 +4,7 @@ import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { DeepSky } from './deep';
 import { MilkyWay } from './milkyway';
 import { Nebulae } from './nebulae';
-import { existsAt, lookingFov, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius, type SkyObject } from './objects';
+import { existsAt, lookingFov, objectAt, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius, type SkyObject } from './objects';
 import { BASE, DEEP, shareAt, THIN } from './edge';
 import { drawMap, edgeAlong, rimOf, tint } from './map';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
@@ -491,9 +491,16 @@ function pickHome(): Profile {
 }
 
 // ---------- info card ----------
-function hideCard() { $('card').hidden = true; shownObject = null; }
+/** Rewrites what the open card says about the visitor's distance, as they move. */
+let refreshCard: (() => void) | null = null;
+/** A line of the open card that is kept up to date; give all of one card's lines to `refreshCard`. */
+function liveLine(cls: string, text: () => string) {
+  const el = h('p', { class: cls }, text());
+  return { el, refresh: () => { const now = text(); if (el.textContent !== now) el.textContent = now; } };
+}
+function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; }
 function card(...kids: Child[]) {
-  shownObject = null;
+  shownObject = null; refreshCard = null;
   const c = $('card');
   c.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: () => { hideCard(); selectedStar = -1; highlight(null); } }, '✕'), ...(kids.filter(Boolean) as Node[]));
   c.hidden = false;
@@ -508,7 +515,8 @@ const localName = (i: number) => active?.stars?.find((s) => s.star === cat.ids[i
 
 function showStarCard(i: number) {
   deep?.hold('card', [cat.ids[i]]);
-  const p = starPos(cat, i), d = len(sub(p, cam.pos));
+  const dist = () => len(sub(starPos(cat, i), cam.pos));
+  const magnitude = liveLine('', () => `Magnitude ${fmtMag(apparentMagnitude(starAbsMag(cat, i), dist()))}`), away = liveLine('', () => `${fmtLy(dist())} from you`);
   const n = cat.names[i];
   const fig = figureOfStar(i);
   highlight(fig);
@@ -518,8 +526,8 @@ function showStarCard(i: number) {
   ].filter(Boolean).join(' · ');
   card(
     h('h3', {}, local?.name ?? starName(cat, i)),
-    h('p', {}, `Magnitude ${fmtMag(apparentMagnitude(starAbsMag(cat, i), d))}`),
-    h('p', {}, `${fmtLy(d)} from you`),
+    magnitude.el,
+    away.el,
     facts && h('p', { class: 'muted' }, facts),
     local && h('p', { class: 'muted' }, `Named by ${active!.name}${len(sub(active!.vantage.pos, cam.pos)) > NEAR ? ', as seen from their home' : ''} `, badge(active!.origin)),
     local?.note && h('p', { class: 'story' }, local.note),
@@ -527,6 +535,7 @@ function showStarCard(i: number) {
     fig?.c.story && h('p', { class: 'story' }, fig.c.story),
     h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToStar(i) }, 'Fly to this star')),
   );
+  refreshCard = () => { magnitude.refresh(); away.refresh(); };
 }
 
 /** The object whose card is open. */
@@ -534,7 +543,7 @@ let shownObject: SkyObject | null = null;
 /** Those that can be seen at the time shown. */
 const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years) && (nebulae!.ready || o.kind === 'galaxy')) : []);
 
-/** Half the height an object takes up on screen, in CSS pixels, or null when it is behind or the visitor is inside it. */
+/** Half the height an object takes up on screen, in CSS pixels, or null when the visitor is inside it. */
 function sizeOnScreen(o: SkyObject) {
   const d = len(sub(o.pos, cam.pos));
   return d > o.r * 1.1 ? (visibleRadius(o) / d) * cssH / 2 / Math.tan((cam.fov * Math.PI) / 360) : null;
@@ -542,15 +551,17 @@ function sizeOnScreen(o: SkyObject) {
 
 function showObjectCard(o: SkyObject) {
   selectedStar = -1; highlight(null);
-  const d = len(sub(o.pos, cam.pos)), galaxy = o.kind === 'galaxy';
+  const galaxy = o.kind === 'galaxy';
+  const away = liveLine('muted', () => `${fmtLy(len(sub(o.pos, cam.pos)))} from you · about ${o.across.toLocaleString()} ly across · ${o.also.split(' ')[0]}`);
   card(
     h('h3', {}, o.name),
-    h('p', { class: 'muted' }, `${fmtLy(d)} from you · about ${o.across.toLocaleString()} ly across · ${o.also.split(' ')[0]}`),
+    away.el,
     h('p', { class: 'story' }, o.what),
     h('p', { class: 'muted' }, galaxy ? 'Its place and size are real. The detail of its shape is imagined.' : 'Its place, its size and its outline from Earth are real. Its depth and finest detail are guesses.'),
     !galaxy && h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToObject(o) }, 'Fly there')),
   );
   shownObject = o;
+  refreshCard = away.refresh;
 }
 
 /** Stops where the whole of it is in view, zoomed out again if need be. */
@@ -569,17 +580,18 @@ function lookAtObject(o: SkyObject) {
 }
 
 function showPlaceCard(place: Place) {
-  const d = len(sub(place.pos, cam.pos));
+  const away = liveLine('muted', () => `${fmtLy(len(sub(place.pos, cam.pos)))} from you · ${place.cultures.length} sky culture${place.cultures.length > 1 ? 's' : ''} drawn here`);
   card(
     h('h3', {}, place.label),
-    h('p', { class: 'muted' }, `${fmtLy(d)} from you · ${place.cultures.length} sky culture${place.cultures.length > 1 ? 's' : ''} drawn here`),
+    away.el,
     ...place.cultures.map((c) => h('button', { class: 'item', onclick: () => visit(place, c.id) },
       h('span', {}, c.name, h('small', {}, `${c.count} figure${c.count === 1 ? '' : 's'}`)), badge(c.origin))),
   );
+  refreshCard = away.refresh;
 }
 
 function showFigureCard(f: Figure) {
-  highlight(f);
+  selectedStar = -1; highlight(f);
   card(
     h('h3', {}, f.c.name),
     f.c.native && h('p', { class: 'muted' }, f.c.native),
@@ -1561,19 +1573,24 @@ function tap(x: number, y: number, type: string) {
   }
   const hit = starAt(x, y, radius);
   if (draw.on) { if (hit) drawTap(hit.index); return; }
-  // The smallest object under the finger, or the one whose name is there. From close by its glow is everywhere, so only its middle counts.
-  const p = proj(), under = objectNames.find((n) => Math.abs(n.x - x) < n.w + 6 && Math.abs(n.y - y) < 20)?.o
-    ?? objectsNow().map((o) => ({ o, s: project(dirTo(o.pos), p), size: sizeOnScreen(o) }))
-      .filter(({ s, size }) => s && size !== null && size > NAMED / 2 && Math.hypot(s.x - x, s.y - y) < clamp(size, radius, Math.min(cssW, cssH) * 0.3))
-      .sort((a, b) => a.size! - b.size!)[0]?.o;
-  if (hit) {
-    const at = starPos(cat, hit.index), s = project(dirTo(at), p);
-    if (starWins(s ? Math.hypot(s.x - x, s.y - y) : 0, apparentMagnitude(starAbsMag(cat, hit.index), len(sub(at, cam.pos))), !!under)) {
+  // The object whose middle or name is there, or else whose glow is.
+  const p = proj(), around = objectsNow().flatMap((o): { o: SkyObject; px: number; size: number | null }[] => {
+    const size = sizeOnScreen(o), s = size !== null && project(dirTo(o.pos), p);
+    return size === null ? [{ o, px: Infinity, size }] : s ? [{ o, px: Math.hypot(s.x - x, s.y - y), size }] : [];
+  });
+  const under = objectAt(around.filter((a) => a.size !== null && a.px < 8), 8, 8)
+    ?? objectNames.find((n) => Math.abs(n.x - x) < n.w + 6 && Math.abs(n.y - y) < 20)?.o
+    ?? objectAt(around, radius, Math.min(cssW, cssH) / 2);
+  // A second tap on a star within an object is for the object.
+  if (hit && !(under && hit.index === selectedStar)) {
+    const at = starPos(cat, hit.index), s = project(dirTo(at), p), px = s ? Math.hypot(s.x - x, s.y - y) : 0;
+    if (starWins(px, apparentMagnitude(starAbsMag(cat, hit.index), len(sub(at, cam.pos))), limitingMagnitude(cam.fov), under ? around.find((a) => a.o === under)!.px : null)) {
       selectedStar = hit.index;
       return showStarCard(hit.index);
     }
   }
-  if (under && under !== shownObject) showObjectCard(under);
+  // Inside an object every empty spot is a tap on it, so there a star's card is put away first.
+  if (under && under !== shownObject && !(selectedStar >= 0 && sizeOnScreen(under) === null)) showObjectCard(under);
   else { selectedStar = -1; highlight(null); hideCard(); }
 }
 
@@ -1595,7 +1612,7 @@ async function openSharedLink() {
 }
 
 // ---------- frame loop ----------
-let last = performance.now(), lastReadout = 0, hoverAt = 0, lastFade = 0;
+let last = performance.now(), lastReadout = 0, lastCard = 0, hoverAt = 0, lastFade = 0;
 
 function step(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -1661,6 +1678,7 @@ function step(now: number) {
   drawOverlay(now, odpr);
   updateMap(now);
 
+  if (now - lastCard > 100) { lastCard = now; refreshCard?.(); }
   if (now - lastReadout > 400) {
     lastReadout = now;
     const known = nearestStar(cat, cam.pos), other = deep && nearestStar(cat, cam.pos, deep.around(cam.pos, known.dist));
@@ -1682,7 +1700,7 @@ function step(now: number) {
 let solid: Element[] | undefined;
 
 /** Nebulae and galaxies get their names once this large on screen, in CSS pixels from middle to edge. */
-const NAMED = 30;
+const NAMED = 6;
 /** Where those names were last drawn: a tap on one is for its object. */
 let objectNames: { o: SkyObject; x: number; y: number; w: number }[] = [];
 
