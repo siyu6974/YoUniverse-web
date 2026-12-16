@@ -8,5 +8,5 @@ server-data
 .env.*
 shots
 data/source/hygdata_v41.csv
-data/source/gaia
+data/source/gaia*
 public/data/deep

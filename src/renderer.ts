@@ -163,7 +163,7 @@ void main() {
   o = vec4(t.rgb * t.a * uOpacity * e.x * e.y, 1.0);
 }`;
 
-function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
+export function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
   const p = gl.createProgram()!;
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
     const s = gl.createShader(type)!;

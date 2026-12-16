@@ -99,10 +99,19 @@ git fetch --depth 1 origin deep-sky-data && mkdir -p public/data/deep && git arc
 
 Whatever serves them must answer range requests; GitHub Pages and the server in this repository do. `scripts/fetch-gaia.mjs` and `scripts/build-deep-sky.mjs` made them. Saved sky cultures refer to their stars by position in these files, so a new set needs new ids.
 
+## The Milky Way
+
+Near the Sun the glow is a picture, `public/data/milky-way.jpg`, of the summed light of every Gaia star fainter than magnitude 10. Between 300 and 1,600 light-years out it gives way to a model of the galaxy (`src/milkyway.ts`), since the distances of most of those stars are not known well enough to move them. The arms and dust clouds of the model are invented. To make the picture again:
+
+```bash
+node scripts/fetch-gaia-light.mjs data/source/gaia-light   # 28 MB from the Gaia archive
+node scripts/build-milky-way.mjs data/source/gaia-light milky-way.ppm
+```
+
 ## Credits and licences
 
 - Code: GNU General Public License, version 2 or any later version (see `LICENSE`). The data files keep their own licences, listed below and in each culture file.
-- Deep sky: [Gaia](https://www.cosmos.esa.int/gaia) data release 3, ESA/Gaia/DPAC.
+- Deep sky and the Milky Way: [Gaia](https://www.cosmos.esa.int/gaia) data release 3, ESA/Gaia/DPAC.
 - Star data: [HYG database](https://github.com/astronexus/HYG-Database) by David Nash, CC BY-SA 4.0. Positions, brightness, colours and names from `hygxyz.csv`; star motions from version 4.1 (see `scripts/extract-motion.mjs`). Repacked, no values changed.
 - The app shows the same credits under ? then "Credits and licences".
 - Traditional sky cultures: [Stellarium sky cultures](https://github.com/Stellarium/stellarium-skycultures), converted by `scripts/build-cultures.mjs`, which lists the author and licence of each. Egyptian, Korean, Navajo, Aztec and Inuit are GNU GPL v2.0; the others are CC BY-SA.
