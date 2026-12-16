@@ -9,7 +9,7 @@ This is the web remake of the Unity project of the same name. It runs in any bro
 - **120,000 real stars** from the HYG catalogue, drawn in one GPU draw call, and about 11 million more from Gaia, of which only those in view of where you are get loaded.
 - **Fly anywhere.** `W A S D` to fly, `Q`/`E` to sink and rise, `Shift` to go faster, drag to look, scroll or pinch to zoom. On touch screens there is a flight pad. You gather speed up to the one set on the toolbar and slow down after letting go; meanwhile stars ahead turn blue and stars behind turn red. That is a picture rather than physics: real light could not keep up with you.
 - **A home of your own.** Every visitor gets a random home beside a star somewhere within 1,500 light-years of the Sun.
-- **Sky cultures.** Constellations are tied to the place they were drawn from. Fly away and the figures bend. Western, Chinese, Bugis and Mandar cultures are drawn at Earth.
+- **Sky cultures.** Constellations are tied to the place they were drawn from. Fly away and the figures bend. Select a figure and circle it to see how its stars really lie in depth. Western, Chinese, Bugis and Mandar cultures are drawn at Earth.
 - **Draw your own.** Connect stars, name the figure, write its story, pin a picture to it.
 - **Share.** A share link carries a whole culture in the URL. Opening it flies the visitor to where it was drawn.
 - **Beacons.** Places where a culture was drawn blink in the sky. Click one to visit.
