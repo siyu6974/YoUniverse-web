@@ -44,3 +44,7 @@ const ramp = (v: number, a: number, b: number) => {
 export function fadeFor(d: number, distLy = 0): number {
   return ramp(d, FADE_START, FADE_END) * ramp(distLy, FAR_START, FAR_END);
 }
+
+/** How strongly a figure's lines are drawn: faintly under its picture, so that the two do not compete, and fully where there is none. */
+export const UNDER_ART = 0.3;
+export const lineStrength = (fade: number, art: number): number => fade * (1 - (1 - UNDER_ART) * (fade > 0 ? Math.min(1, art / fade) : 0));
