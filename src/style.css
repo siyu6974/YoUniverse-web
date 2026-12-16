@@ -30,6 +30,8 @@ button.danger { color: #ff9a9a; }
 /* Fingers need more room than a mouse pointer. */
 body.touch button { min-height: 44px; }
 body.touch button.link { min-height: 0; }
+/* Holding or tapping the controls quickly must not select their text. Cards, lists and dialogs can still be copied from. */
+body.touch :is(button, #top, #dock, #note, #joystick, #updown, #map, #toast, #chart, canvas) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 body.touch #search-open { width: 44px; }
 .item button.plain { background: none; border: none; padding: 0; min-height: 0; flex: 1; text-align: left; }
 ::placeholder { color: var(--muted); opacity: 0.85; }
