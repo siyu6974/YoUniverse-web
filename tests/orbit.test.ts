@@ -29,6 +29,28 @@ describe('circling a figure', () => {
     expect(dot(cameraBasis(at.yaw, at.pitch, up).forward, normalize(sub(centre, at.pos)))).toBeCloseTo(1, 6);
   });
 
+  it('comes down from near the pole, where going round would only spin the view, until the visitor takes over', () => {
+    const high = new Orbit([10, 0, 400], 400, { pos: [0, 0, 0], yaw: 0, pitch: 1.5, up });
+    for (let i = 0; i < 1500; i++) high.step(0.02, up);
+    expect(high.pitch).toBeLessThan(0.8);
+    const held = new Orbit([10, 0, 400], 400, { pos: [0, 0, 0], yaw: 0, pitch: 1.5, up });
+    held.turn(0.1, -0.3);
+    const was = held.pitch;
+    for (let i = 0; i < 1500; i++) held.step(0.02, up);
+    expect(held.pitch).toBe(was);
+  });
+
+  it('follows a middle that moves, softly, and keeps it above a card at every zoom', () => {
+    const o = new Orbit(centre, far, start), to: Vec3 = [400, 200, 50];
+    o.step(0.02, up);
+    o.aim = to;
+    const a = o.step(0.02, up).pos, b = o.step(0.02, up).pos;
+    expect(len(sub(a, b))).toBeLessThan(12);
+    for (let i = 0; i < 300; i++) o.step(0.02, up);
+    expect(len(sub(o.step(0.02, up).pos, to))).toBeCloseTo(far, 2);
+    expect(o.step(0, up, 0.2).pitch - o.step(0, up, 0.05).pitch).toBeCloseTo(-0.15, 6);
+  });
+
   it('follows the hand, then waits before moving on, and stays still when asked to', () => {
     const o = new Orbit(centre, far, start), yaw = o.yaw;
     o.turn(0.5, 0);

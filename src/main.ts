@@ -115,7 +115,7 @@ let speedIdx = 1, vel: Vec3 = [0, 0, 0];
 let selectedStar = -1;
 let selectedFigure: Figure | null = null;
 /** Circling the selected figure, until the visitor flies off or selects something else. */
-let orbit: Orbit | null = null;
+let orbit: Orbit | null = null, approach: Figure | null = null;
 let hoverStar = -1;
 let hoverView: number[] | null = null;
 let places: Place[] = [];
@@ -323,7 +323,7 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
   if (lacking.length) toast('Some stars of this sky culture could not be loaded.');
   deep?.hold('culture', far); deep?.hold('next', []);
   active = c;
-  selectedFigure = null; orbit = null;
+  selectedFigure = null; orbit = approach = null;
   figures = [];
   artworks = [];
   const token = ++artToken;
@@ -361,6 +361,8 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
   updateChip();
   if (!$('drawer').hidden) renderDrawer();
   if (selectedStar >= 0 && !$('card').hidden) showStarCard(selectedStar); // its name and figure are those of the culture on show
+  // A figure's card goes on with the figure as it is now, or goes with it.
+  if (shownFigure) { const same = figures.find((f) => f.c.id === shownFigure!.c.id); if (same) showFigureCard(same); else hideCard(); }
   return true;
 }
 
@@ -433,7 +435,7 @@ function figureOfStar(i: number): Figure | null {
 }
 
 function highlight(f: Figure | null) {
-  if (f !== selectedFigure) orbit = null;
+  if (f !== selectedFigure) orbit = approach = null;
   selectedFigure = f;
   renderer.updateLineSet(hiSet, f ? segmentBuffer(segmentsOf(f.c.lines)) : new Float32Array(0));
 }
@@ -455,24 +457,26 @@ function setUp(up: Vec3) {
 }
 
 // ---------- travel ----------
+const middleOf = (f: Figure) => figureCentre(f.from, f.stars.map((i) => starPos(cat, i)));
 /** Circles the middle of a figure, from where the visitor is, or from where it was drawn if that is nowhere near. */
 function startOrbit(f: Figure) {
-  const centre = figureCentre(f.from, f.stars.map((i) => starPos(cat, i))), drawn = len(sub(centre, f.from));
+  const centre = middleOf(f), drawn = len(sub(centre, f.from));
   const begin = () => { const far = len(sub(cam.pos, centre)); vel = [0, 0, 0]; warp = null; orbit = new Orbit(centre, far, cam, lowerForCard(), calm.matches); };
   const far = len(sub(cam.pos, centre));
   if (far > drawn * 0.4 && far < drawn * 2.5) return begin();
-  flyTo([...f.from] as Vec3, { lookAt: centre, lower: lowerForCard(), done: () => { if (selectedFigure === f && !$('card').hidden) begin(); } });
+  flyTo([...f.from] as Vec3, { lookAt: centre, lower: lowerForCard(), done: () => { if (approach === f && selectedFigure === f && !$('card').hidden) begin(); approach = null; } });
+  approach = f; // on the way there
 }
 /** The button that starts and stops it, kept up to date like a card's other lines. */
 function orbitButton(f: Figure | null) {
   if (!f || f.stars.length < 2) return null;
-  const el = h('button', { title: 'Circle it to see its true shape', onclick: () => { if (orbit) orbit = null; else startOrbit(f); refresh(); } }), refresh = () => { const t = orbit ? 'Stop circling' : 'Circle the figure'; if (el.textContent !== t) el.textContent = t; };
+  const el = h('button', { title: 'Circle it to see its true shape', onclick: () => { if (orbit || approach) { if (approach) warp = null; orbit = approach = null; } else startOrbit(f); refresh(); } }), refresh = () => { const t = orbit || approach ? 'Stop circling' : 'Circle the figure'; if (el.textContent !== t) el.textContent = t; };
   refresh();
   return { el, refresh };
 }
 
 function flyTo(target: Vec3, opts: { lookAt?: Vec3; lower?: number; fov?: number; done?: () => void } = {}) {
-  orbit = null;
+  orbit = approach = null;
   const dist = len(sub(target, cam.pos));
   const look = yawPitchOf(opts.lookAt ? sub(opts.lookAt, cam.pos) : dist > 1e-6 ? sub(target, cam.pos) : cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll).forward, cam.up);
   let dy = look.yaw - cam.yaw;
@@ -522,9 +526,9 @@ function liveLine(cls: string, text: () => string) {
   const el = h('p', { class: cls }, text());
   return { el, refresh: () => { const now = text(); if (el.textContent !== now) el.textContent = now; } };
 }
-function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; orbit = null; }
+function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; orbit = approach = shownFigure = null; }
 function card(...kids: Child[]) {
-  shownObject = null; refreshCard = null;
+  shownObject = shownFigure = null; refreshCard = null;
   const c = $('card');
   c.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: () => { hideCard(); selectedStar = -1; highlight(null); } }, '✕'), ...(kids.filter(Boolean) as Node[]));
   c.hidden = false;
@@ -564,6 +568,8 @@ function showStarCard(i: number) {
 
 /** The object whose card is open. */
 let shownObject: SkyObject | null = null;
+/** The figure whose own card is open. */
+let shownFigure: Figure | null = null;
 /** Those that can be seen at the time shown. */
 const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years) && (nebulae!.ready || o.kind === 'galaxy')) : []);
 
@@ -629,6 +635,7 @@ function showFigureCard(f: Figure) {
       h('button', { class: 'danger', onclick: () => deleteFigure(f.c) }, 'Delete')),
   );
   refreshCard = circle?.refresh ?? null;
+  shownFigure = f;
 }
 
 function lookAtFigure(f: Figure, lower = lowerForCard()) {
@@ -722,6 +729,7 @@ function setYears(years: number) {
   deep?.setYears(years);
   renderer.updateStars(cat);
   renderer.updateLineSet(lineSet, segmentBuffer(lineSegs));
+  if (orbit && selectedFigure) orbit.aim = middleOf(selectedFigure);
   if (selectedFigure) renderer.updateLineSet(hiSet, segmentBuffer(segmentsOf(selectedFigure.c.lines)));
   for (const a of artworks) repin(a);
   updateFades(true);
@@ -794,7 +802,7 @@ function closeTime() {
 
 // ---------- drawing figures ----------
 function setDraw(on: boolean, editing: Constellation | null = null) {
-  if (on) { vel = [0, 0, 0]; orbit = null; closeTime(); } // figures are drawn standing still, in today's sky
+  if (on) { standStill(); closeTime(); } // figures are drawn standing still, in today's sky
   draw.on = on;
   draw.start = -1;
   draw.editing = on ? editing : null;
@@ -814,9 +822,11 @@ function setDraw(on: boolean, editing: Constellation | null = null) {
   if (on) hideCard();
 }
 
+/** Ends any flight, glide or circling where the visitor is. */
+function standStill() { vel = [0, 0, 0]; warp = orbit = approach = null; }
 function startDraw() {
   if (draw.on) return setDraw(false);
-  vel = [0, 0, 0]; orbit = null; // a culture belongs to the spot where Draw was pressed
+  standStill(); // a culture belongs to the spot where Draw was pressed
   closeTime(); // a new culture's place is named from today's sky
   if (active?.origin === 'mine') return setDraw(true);
   const mine = local.filter((c) => c.origin === 'mine');
@@ -1608,10 +1618,11 @@ function tap(x: number, y: number, type: string) {
     const size = sizeOnScreen(o), s = size !== null && project(dirTo(o.pos), p);
     return size === null ? [{ o, px: Infinity, size }] : s ? [{ o, px: Math.hypot(s.x - x, s.y - y), size }] : [];
   });
-  const under = objectAt(around.filter((a) => a.size !== null && a.px < 8), 8, 8)
+  const middle = objectAt(around.filter((a) => a.size !== null && a.px < 8), 8, 8);
+  const under = middle
     ?? objectNames.find((n) => Math.abs(n.x - x) < n.w + 6 && Math.abs(n.y - y) < 20)?.o
     ?? objectAt(around, radius, Math.min(cssW, cssH) / 2);
-  const named = figureNames.find((n) => Math.abs(n.x - x) < n.w && Math.abs(n.y - y) < (type === 'mouse' ? 10 : 16))?.f;
+  const named = middle ? undefined : figureNames.find((n) => Math.abs(n.x - x) < n.w && Math.abs(n.y - y) < (type === 'mouse' ? 10 : 16))?.f;
   // A second tap on a star within an object is for the object.
   if (hit && !(under && hit.index === selectedStar)) {
     const at = starPos(cat, hit.index), s = project(dirTo(at), p), px = s ? Math.hypot(s.x - x, s.y - y) : 0;
@@ -1672,8 +1683,8 @@ function step(now: number) {
   else if (turn || tilt) { cam.yaw += turn * dt * 0.9 * (cam.fov / 60); cam.pitch = clamp(cam.pitch + tilt * dt * 0.9 * (cam.fov / 60), -1.55, 1.55); }
   const wish = add(add(scale(b.forward, fwd), scale(b.right, side)), scale(b.up, vert)), pushing = len(wish) > 0;
   const top = SPEEDS[speedIdx] * (keys.has('shift') ? 5 : 1), before = cam.pos;
-  if (pushing) warp = orbit = null; // and go on from the speed it had
-  if (orbit) Object.assign(cam, orbit.step(dt, cam.up));
+  if (pushing) warp = orbit = approach = null; // and go on from the speed it had
+  if (orbit) Object.assign(cam, orbit.step(dt, cam.up, lowerForCard()));
   else if (!warp) {
     const target = scale(wish, top);
     vel = calm.matches ? target : stepVelocity(vel, target, SPEEDS[speedIdx], dt);
@@ -1815,7 +1826,7 @@ function drawOverlay(now: number, odpr: number) {
       ctx.globalAlpha = circled ? 1 : f.fade;
       ctx.fillStyle = sel ? 'rgba(255,214,130,0.98)' : active.origin === 'ai' ? 'rgba(255,175,220,0.72)' : 'rgba(170,195,255,0.7)';
       ctx.fillText(f.c.name, box.x, s.y);
-      figureNames.push({ f, ...box });
+      if (ctx.globalAlpha > 0.2) figureNames.push({ f, ...box });
       ctx.globalAlpha = 1;
     }
   }
