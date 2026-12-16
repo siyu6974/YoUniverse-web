@@ -1,14 +1,10 @@
 // Validates a hand-written culture file in data/cultures/ against the catalogue.
 // Usage: node scripts/check-culture.mjs data/cultures/<file>.json
 import { readFileSync } from 'node:fs';
+import { hasDeepSky, skyFrom } from './sky.mjs';
 
-const root = new URL('../', import.meta.url);
 const file = process.argv[2];
 const c = JSON.parse(readFileSync(file, 'utf8'));
-const buf = readFileSync(new URL('public/data/stars.bin', root));
-const meta = new Uint32Array(readFileSync(new URL('public/data/meta.bin', root)).buffer.slice(0));
-const index = new Map();
-for (let i = 0; i < meta.length / 2; i++) index.set(meta[i * 2], i);
 const errors = [], warn = [];
 const need = (cond, msg) => { if (!cond) errors.push(msg); };
 need(c.format === 'youniverse-culture' && c.v === 1, 'format must be "youniverse-culture" with v: 1');
@@ -17,14 +13,10 @@ need(typeof c.name === 'string' && c.name.length > 0, 'name is required');
 need(Array.isArray(c.vantage?.pos) && c.vantage.pos.length === 3, 'vantage.pos must be [x, y, z]');
 need(Array.isArray(c.constellations) && c.constellations.length > 0, 'constellations are required');
 if (c.origin === 'ai') need(/AI-generated/.test(c.description ?? ''), 'AI cultures must say "AI-generated" in the description');
-const [ox, oy, oz] = c.vantage?.pos ?? [0, 0, 0];
-const view = (id) => {
-  const i = index.get(id);
-  if (i === undefined) return null;
-  const dx = buf.readFloatLE(i * 20) - ox, dy = buf.readFloatLE(i * 20 + 4) - oy, dz = buf.readFloatLE(i * 20 + 8) - oz;
-  const d = Math.hypot(dx, dy, dz);
-  return { dir: [dx / d, dy / d, dz / d], mag: buf.readFloatLE(i * 20 + 12) + 5 * Math.log10(d / 32.6156) };
-};
+const mentioned = [...(c.constellations ?? []).flatMap((k) => (k.lines ?? []).flat()), ...(c.stars ?? []).map((s) => s.star)];
+const sky = skyFrom(c.vantage?.pos ?? [0, 0, 0], 3, mentioned), seen = new Map(sky.map((s) => [s.id, s]));
+const view = (id) => seen.get(id) ?? null;
+if (!hasDeepSky) warn.push('public/data/deep is missing, so bright Gaia stars are not checked');
 const used = new Map();
 for (const k of c.constellations ?? []) {
   need(typeof k.id === 'string' && typeof k.name === 'string', `figure needs id and name: ${JSON.stringify(k).slice(0, 60)}`);
@@ -59,7 +51,7 @@ for (const s of c.stars ?? []) {
   named.add(s.star); titles.add(s.name);
 }
 if (c.origin === 'ai') {
-  const bright = [...index.keys()].map((id) => [id, view(id).mag]).sort((a, b) => a[1] - b[1]).slice(0, 10);
+  const bright = sky.slice(0, 10).map((s) => [s.id, s.mag]);
   for (const [id, mag] of bright) need(named.has(id), `star ${id} (magnitude ${mag.toFixed(1)}) is one of the ten brightest from here and has no name`);
 }
 for (const w of warn) console.log('warning: ' + w);

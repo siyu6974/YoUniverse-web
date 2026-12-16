@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeCatalog, nearestStar, pickStar } from '../src/catalog';
 import { decodeCulture, encodeCulture, forLink, polylinesOf, sanitizeCulture, segmentsOf, type SkyCulture } from '../src/culture';
@@ -344,4 +345,16 @@ describe('names for single stars', () => {
     expect(c.stars![1].name.length).toBe(60);
   });
   it('are left out when there are none', () => { expect('stars' in cleanNames({ ...base, stars: 'no' })).toBe(false); });
+  it('travel in a share link', async () => {
+    const c = cleanNames({ ...base, stars: [{ star: 5, name: 'The Hock', note: 'Bright.' }], constellations: [{ id: 'a', name: 'A', lines: [[1, 2]] }] });
+    expect(cleanNames(await decodeCulture(await encodeCulture(c))).stars).toEqual(c.stars);
+  });
+  it('are given in every bundled AI culture, each name and star once', () => {
+    for (const { id } of (JSON.parse(readFileSync('public/cultures/index.json', 'utf8')) as { id: string; origin: string }[]).filter((x) => x.origin === 'ai')) {
+      const raw = JSON.parse(readFileSync(`public/cultures/${id}.json`, 'utf8')), c = cleanNames(raw, { trusted: true });
+      expect(c.stars!.length, id).toBeGreaterThanOrEqual(12);
+      expect(c.stars, id).toEqual(raw.stars);
+      expect(new Set(c.stars!.map((s) => s.name)).size, id).toBe(c.stars!.length);
+    }
+  });
 });
