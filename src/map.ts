@@ -19,7 +19,7 @@ const BOX = 2300;
 
 export function drawCube(g: CanvasRenderingContext2D, x: number, y: number, s: number, v: MapView, stars: MapStar[]) {
   // Seen from behind and above the visitor, so that ahead is into the map.
-  const tilt = 0.5, f = normalize(add(scale(v.forward, Math.cos(tilt)), scale(v.up, -Math.sin(tilt)))), u = cross(v.right, f), k = s / (BOX * 4.1);
+  const tilt = 0.85, f = normalize(add(scale(v.forward, Math.cos(tilt)), scale(v.up, -Math.sin(tilt)))), u = cross(v.right, f), k = s / (BOX * 3.3);
   const at = (p: Vec3) => { const z = 1 + dot(p, f) / (BOX * 7); return { x: x + s / 2 + (dot(p, v.right) * k) / z, y: y + s / 2 - (dot(p, u) * k) / z, z: dot(p, f) }; };
   const line = (a: Vec3, b: Vec3) => { const p = at(a), q = at(b); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); };
   g.lineWidth = 1;
@@ -61,11 +61,15 @@ export function drawDisc(g: CanvasRenderingContext2D, x: number, y: number, s: n
 }
 
 function dots(g: CanvasRenderingContext2D, stars: MapStar[], at: (p: Vec3) => { x: number; y: number; z: number }) {
-  g.font = '9.5px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = '10px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const taken: { x: number; y: number; w: number }[] = [];
   for (const s of stars) {
     const p = at(s.pos), sun = len(s.pos) < 1;
-    g.fillStyle = sun ? 'rgba(255,214,130,1)' : `rgba(225,232,255,${p.z > 900 ? 0.4 : 0.8})`;
-    g.beginPath(); g.arc(p.x, p.y, sun ? 2.6 : 1.7, 0, 7); g.fill();
+    g.fillStyle = sun ? 'rgba(255,214,130,1)' : `rgba(225,232,255,${(s.name ? 0.9 : 0.4) * (p.z > 900 ? 0.6 : 1)})`;
+    g.beginPath(); g.arc(p.x, p.y, sun ? 2.6 : s.name ? 1.8 : 0.9, 0, 7); g.fill();
+    const w = g.measureText(s.name).width;
+    if (!s.name || taken.some((t) => Math.abs(t.y - p.y) < 11 && p.x < t.x + t.w + 8 && t.x < p.x + w + 8)) continue;
+    taken.push({ x: p.x, y: p.y, w });
     g.fillText(s.name, p.x + 5, p.y);
   }
 }
