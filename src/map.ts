@@ -46,6 +46,16 @@ export const fitting = (radius: number, rim: number, pos: Vec3) => Math.max(radi
 
 export interface MapThing { pos: Vec3; name: string; kind: 'sun' | 'star' | 'nebula' | 'culture' | 'ai' | 'home'; go?: () => void }
 export interface Visitor { pos: Vec3; forward: Vec3; right: Vec3; up: Vec3; /** Half the width of the view, in radians. */ half: number; /** The tangent of half its height. */ tall: number; rim: number }
+/**
+ * Where the sight through a point of the screen ends, with x and y from -1 to 1 across and up: at the edge of the known sky.
+ * From outside, all of it ends as far off as that sky is straight ahead, or after a short way when it is not.
+ */
+export function inView(v: Visitor, x: number, y: number) {
+  const way = (x: number, y: number) => normalize(add(v.forward, add(scale(v.right, x * Math.tan(v.half)), scale(v.up, y * v.tall)))), d = way(x, y), edge = edgeAlong(v.pos, d, v.rim);
+  const far = edge.inside ? edge.far! : edgeAlong(v.pos, v.forward, v.rim).far ?? Math.max(v.rim, len(v.pos)) * 0.12;
+  return { end: add(v.pos, scale(d, far)), edge };
+}
+
 /** Where a thing was drawn, and where its name is, if it got one. */
 export interface Spot { thing: MapThing; x: number; y: number; name?: { x: number; w: number } }
 const LOOK = { sun: '255,214,130', star: '215,226,255', nebula: '255,150,150', culture: '255,214,130', ai: '255,150,215', home: '120,230,160' } as const;
@@ -76,8 +86,7 @@ export function drawMap(g: CanvasRenderingContext2D, w: number, h: number, v: Vi
   }
   g.strokeStyle = 'rgba(160,185,255,0.75)'; g.lineWidth = u; g.beginPath(); g.ellipse(X, Y, R, R * st, 0, 0, 7); g.stroke();
   // What is in view, as far as the edge: a pyramid from the visitor, as wide and as tall as the screen shows, ending on the ball.
-  const N = 10, me = at(v.pos), tall = v.tall, wide = Math.tan(v.half);
-  const reach = (x: number, y: number) => { const d = normalize(add(v.forward, add(scale(v.right, x * wide), scale(v.up, y * tall)))), e = edgeAlong(v.pos, d, v.rim); return { e, p: at(add(v.pos, scale(d, e.inside ? e.far! : Math.max(v.rim, len(v.pos)) * 0.12))) }; };
+  const N = 10, me = at(v.pos), reach = (x: number, y: number) => { const { end, edge } = inView(v, x, y); return { e: edge, p: at(end) }; };
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]], line = (x0: number, y0: number, x1: number, y1: number) => Array.from({ length: N + 1 }, (_, i) => reach(x0 + ((x1 - x0) * i) / N, y0 + ((y1 - y0) * i) / N));
   const sides = corners.map(([x, y], i) => { const [p, q] = corners[(i + 1) % 4]; return line(x, y, p, q); }), colour = tint(reach(0, 0).e);
   for (const side of sides) {
