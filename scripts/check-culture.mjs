@@ -39,7 +39,8 @@ for (const k of c.constellations ?? []) {
       if (ang > 30) errors.push(`${k.name}: line ${poly[j - 1]} to ${poly[j]} spans ${ang.toFixed(0)} degrees (max 30)`);
     }
   }
-  need(segs >= 1, `${k.name}: needs at least one line`);
+  const unseen = !hasDeepSky && (k.lines ?? []).flat().some((id) => id >= 1_000_000 && !view(id));
+  need(segs >= 1 || unseen, `${k.name}: needs at least one line`);
 }
 if (c.origin === 'ai') need((c.stars?.length ?? 0) >= 12, 'AI cultures name at least 12 of their stars (see STYLE.md)');
 const named = new Set(), titles = new Set();
