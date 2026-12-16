@@ -16,7 +16,7 @@ import {
 } from './math';
 import { figureLayout, fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
 import { searchStars } from './search';
-import { distortion, fadeFor, shapeSignature } from './shape';
+import { distortion, fadeFor, lineStrength, shapeSignature } from './shape';
 import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
 
 // ---------- small DOM helpers (text is always set with textContent, never as HTML) ----------
@@ -83,6 +83,8 @@ interface Figure {
   c: Constellation; stars: number[];
   /** Shape as drawn, position of its segments in the line buffer, and current opacity. */
   ref: ReturnType<typeof shapeSignature>; from: Vec3; segStart: number; segCount: number; fade: number;
+  /** Its picture, once loaded. */
+  art?: Artwork;
 }
 interface Place { pos: Vec3; label: string; cultures: { id: string; name: string; origin: SkyCulture['origin']; count: number }[]; }
 interface Profile { home: Vec3; homeStar: number; welcomed?: boolean; }
@@ -317,6 +319,7 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
 
 const distanceToVantage = (c: SkyCulture) => len(sub(c.vantage.pos, cam.pos));
 
+let lastFades = new Float32Array(0);
 /**
  * Figures fade as their shape drifts from how they were drawn, and vanish once they tell nothing.
  * This is a few hundred figures at most and runs a few times a second, not per star.
@@ -324,16 +327,14 @@ const distanceToVantage = (c: SkyCulture) => len(sub(c.vantage.pos, cam.pos));
 function updateFades(snap = false) {
   if (!active || !figures.length) return;
   const fade = new Float32Array(lineSet.count);
-  let changed = snap;
   for (const f of figures) {
     const target = f.c === draw.editing ? 0 : f.stars.length < 2 ? 1 : fadeFor(distortion(f.ref, shapeSignature(f.stars.map((i) => starPos(cat, i)), cam.pos)), len(sub(cam.pos, f.from)));
     const next = snap ? target : f.fade + (target - f.fade) * 0.35;
     const v = Math.abs(next - target) < 0.01 ? target : next;
-    if (v !== f.fade) changed = true;
     f.fade = v;
-    fade.fill(v, f.segStart, f.segStart + f.segCount);
+    fade.fill(lineStrength(v, show.art && f.art && !(place.on && place.fig === f) ? f.art.fade?.() ?? 1 : 0), f.segStart, f.segStart + f.segCount);
   }
-  if (changed) renderer.updateLineFade(lineSet, fade);
+  if (snap || fade.length !== lastFades.length || fade.some((v, i) => v !== lastFades[i])) renderer.updateLineFade(lineSet, lastFades = fade);
 }
 
 function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number, fig: Figure) {
@@ -358,6 +359,8 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number,
       rigs.set(art, rig);
       if (clock.years) repin(art);
       artworks.push(art);
+      fig.art = art;
+      lastFade = 0; // its lines go faint at once
     } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
   };
   img.src = spec.src;
@@ -1496,6 +1499,7 @@ function bindInput() {
 
 function toggle(k: keyof typeof show) {
   show[k] = !show[k];
+  lastFade = 0;
   $(`t-${k}`).setAttribute('aria-pressed', String(show[k]));
 }
 

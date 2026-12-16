@@ -97,7 +97,7 @@ describe('artwork anchors', () => {
   });
 });
 
-import { distortion, fadeFor, shapeSignature } from '../src/shape';
+import { distortion, fadeFor, lineStrength, shapeSignature } from '../src/shape';
 
 describe('figure fading', () => {
   const stars: [number, number, number][] = [[100, 0, 0], [100, 10, 0], [100, 0, 14], [103, 9, 9]];
@@ -356,5 +356,17 @@ describe('names for single stars', () => {
       expect(c.stars, id).toEqual(raw.stars);
       expect(new Set(c.stars!.map((s) => s.name)).size, id).toBe(c.stars!.length);
     }
+  });
+});
+
+describe('lines and pictures together', () => {
+  it('draws lines faintly under a picture and fully without one', () => {
+    expect(lineStrength(1, 0)).toBe(1);
+    expect(lineStrength(1, 1)).toBeCloseTo(0.3);
+    expect(lineStrength(0.5, 0.5)).toBeCloseTo(0.15);
+    expect(lineStrength(0, 0)).toBe(0);
+  });
+  it('brings the lines back as the picture fades before its figure', () => {
+    expect(lineStrength(0.8, 0.4)).toBeGreaterThan(lineStrength(0.8, 0.8));
   });
 });
