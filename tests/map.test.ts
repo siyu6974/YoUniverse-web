@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BASE, DEEP, shareAt, THIN } from '../src/edge';
 import { edgeAlong, fitting, headingOf, placer, POLE, rimOf, spotAt, tint, type Spot } from '../src/map';
-import { cross, dot, len, normalize, scale, type Vec3 } from '../src/math';
+import { cameraBasis, cross, dot, len, normalize, scale, sub } from '../src/math';
 
 describe('the map of the known sky', () => {
   it('puts the rim where the warning starts', () => {
@@ -29,12 +29,17 @@ describe('the map of the known sky', () => {
     expect(far.deep).toBeCloseTo(500);
     expect(at(scale(cross(ahead, POLE), 500)).x).toBeCloseTo(150); // to the right
   });
-  it('keeps its bearing when the visitor looks straight up or down', () => {
-    const look = (tilt: number) => { const f: Vec3 = normalize([0, 1, 2].map((i) => ahead[i] * Math.cos(tilt) + POLE[i] * Math.sin(tilt)) as Vec3), u = [0, 1, 2].map((i) => POLE[i] * Math.cos(tilt) - ahead[i] * Math.sin(tilt)) as Vec3; return headingOf(f, u); };
-    for (const t of [-1.6, -1.5, -0.5, 0, 1, 1.55, 1.6]) expect(dot(look(t), ahead)).toBeCloseTo(1, 6);
+  it('has what is faced at the back for every way of looking, and holds still where there is none', () => {
+    for (let yaw = 0; yaw < 6.28; yaw += 0.1) for (let pitch = -1.5; pitch <= 1.5; pitch += 0.1) {
+      const f = cameraBasis(yaw, pitch).forward, flat = len(sub(f, scale(POLE, dot(f, POLE))));
+      if (flat > 0.15) expect(dot(headingOf(f, east), f)).toBeCloseTo(flat, 6);
+      else expect(headingOf(f, east)).toEqual(east);
+    }
+    expect(len(headingOf(POLE))).toBeCloseTo(1); // looking straight up as the app opens
   });
   it('makes room for a visitor outside the known sky', () => {
     expect(fitting(100, 2000, [500, 0, 0])).toBeCloseTo(0.05);
+    expect(fitting(-40, 2000, [0, 0, 0])).toBeGreaterThan(0); // a window only a few lines high
     expect(fitting(100, 2000, [10000, 0, 0]) * len([10000, 0, 0])).toBeLessThan(100);
   });
   it('finds what was tapped by its dot or its name', () => {
@@ -43,6 +48,7 @@ describe('the map of the known sky', () => {
     expect(spotAt(spots, 24, 52, 12)?.name).toBe('Rigel');
     expect(spotAt(spots, 130, 52, 12)?.name).toBe('Deneb');
     expect(spotAt(spots, 130, 80, 12)).toBeUndefined();
+    expect(spotAt([...spots, spot('Vega', 135, 10)], 118, 52, 24)?.name).toBe('Deneb'); // its name is under the finger, Vega only near
   });
   it('turns red close to the edge and beyond it', () => {
     const red = tint({ inside: false, far: null });

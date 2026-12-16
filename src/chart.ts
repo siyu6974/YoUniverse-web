@@ -7,6 +7,8 @@ export class Chart {
   /** Held still while open, so that the map turns only by hand. */
   private ahead: Vec3 | null = null;
   private spots: Spot[] = [];
+  private pts = new Map<number, { x: number; y: number }>();
+  private mouse = true;
   private seen = '';
   private opener: HTMLElement | null = null;
   private canvas: HTMLCanvasElement;
@@ -14,31 +16,32 @@ export class Chart {
   constructor(private box: HTMLElement, private close: HTMLButtonElement) {
     this.canvas = box.querySelector('canvas')!;
     close.addEventListener('click', () => this.hide());
-    const pts = new Map<number, { x: number; y: number }>();
+    const pts = this.pts;
     let moved = 0, apart = 0;
     const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     this.canvas.addEventListener('pointerdown', (e) => {
       this.canvas.setPointerCapture(e.pointerId);
+      this.mouse = e.pointerType === 'mouse';
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 1) moved = 0; else { moved = 99; apart = gap(); }
     });
     this.canvas.addEventListener('pointermove', (e) => {
       const p = pts.get(e.pointerId);
-      if (!p) { this.canvas.style.cursor = this.at(e)?.go ? 'pointer' : ''; return; }
+      if (!p) { this.mouse = e.pointerType === 'mouse'; this.canvas.style.cursor = this.at(e)?.go ? 'pointer' : ''; return; }
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       p.x = e.clientX; p.y = e.clientY;
       if (pts.size === 2) { const now = gap(); if (apart > 0 && now > 0) this.scale(now / apart); apart = now; return; }
       moved += Math.abs(dx) + Math.abs(dy);
       if (moved > 6) this.roll(dx * 0.006, dy * 0.006);
     });
-    const lift = (e: PointerEvent) => {
-      const had = pts.delete(e.pointerId);
-      if (!had || pts.size || moved > 6 || e.type !== 'pointerup') return;
-      const thing = this.at(e);
-      if (thing?.go) { this.hide(); thing.go(); }
-    };
+    const lift = (e: PointerEvent) => pts.delete(e.pointerId);
     this.canvas.addEventListener('pointerup', lift);
     this.canvas.addEventListener('pointercancel', lift);
+    // On the click, not as the finger lifts: the click would follow and press whatever the closed map had covered.
+    this.canvas.addEventListener('click', (e) => {
+      const thing = moved > 6 ? undefined : this.at(e);
+      if (thing?.go) { this.hide(); thing.go(); }
+    });
     this.canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.scale(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
   }
 
@@ -54,8 +57,9 @@ export class Chart {
   hide() {
     if (!this.open) return;
     this.box.hidden = true;
+    this.pts.clear(); // a drag cut short by a key
     document.body.classList.remove('charting');
-    if (this.opener?.isConnected && this.opener.offsetParent !== null) this.opener.focus({ preventScroll: true });
+    if (this.opener?.isConnected && this.opener.getClientRects().length) this.opener.focus({ preventScroll: true });
     this.opener = null;
   }
 
@@ -76,15 +80,15 @@ export class Chart {
 
   private roll(turn: number, tilt: number) { this.turn += turn; this.tilt = clamp(this.tilt + tilt, 0.08, Math.PI / 2); }
   private scale(by: number) { this.zoom = clamp(this.zoom * by, 0.2, 8); }
-  private at(e: PointerEvent): MapThing | undefined {
+  private at(e: MouseEvent): MapThing | undefined {
     const r = this.canvas.getBoundingClientRect();
-    return spotAt(this.spots.filter((s) => s.thing.go), e.clientX - r.left, e.clientY - r.top, e.pointerType === 'mouse' ? 12 : 24);
+    return spotAt(this.spots.filter((s) => s.thing.go), e.clientX - r.left, e.clientY - r.top, this.mouse ? 12 : 24);
   }
 
   /** Draws it again if anything changed; `stamp` stands for what the things depend on. */
   draw(v: Visitor, things: () => MapThing[], stamp: string) {
     const c = this.canvas, w = c.clientWidth, h = c.clientHeight, ratio = Math.min(devicePixelRatio || 1, 2);
-    this.ahead ??= headingOf(v.forward, v.up);
+    this.ahead ??= headingOf(v.forward);
     const seen = [...v.pos, ...v.forward, ...v.right, v.half, v.rim, this.turn, this.tilt, this.zoom, w, h, ratio, stamp].join();
     if (seen === this.seen || !w || !h) return;
     this.seen = seen;

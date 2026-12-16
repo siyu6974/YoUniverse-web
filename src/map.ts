@@ -27,8 +27,11 @@ export const POLE: Vec3 = normalize([-0.8676, -0.1981, 0.456]);
 const CORE: Vec3 = normalize([-0.0549, -0.8734, -0.4838]);
 const onFloor = (p: Vec3) => sub(p, scale(POLE, dot(p, POLE)));
 
-/** Which way along the floor is ahead. Looking straight up or down it is where the top or the foot of the screen points, so the map never spins round. */
-export const headingOf = (forward: Vec3, up: Vec3): Vec3 => normalize(sub(onFloor(forward), scale(onFloor(up), dot(forward, POLE))));
+/** Which way along the floor is ahead. Facing nearly straight up or down from it there is hardly one, and `before` is kept. */
+export function headingOf(forward: Vec3, before: Vec3 = CORE): Vec3 {
+  const flat = onFloor(forward);
+  return len(flat) > 0.15 ? normalize(flat) : before;
+}
 
 /** How the map is held: `ahead` lies to its back, `turn` round from there, seen from `tilt` above the floor (radians), with `k` pixels to a light-year around (x, y). */
 export interface Hold { ahead: Vec3; turn: number; tilt: number; k: number; x: number; y: number }
@@ -39,7 +42,7 @@ export function placer({ ahead, turn, tilt, k, x, y }: Hold) {
 }
 
 /** Pixels to a light-year so that the known sky fills `radius`, and more than that once the visitor is outside it. */
-export const fitting = (radius: number, rim: number, pos: Vec3) => radius / Math.max(rim, len(pos) * 1.04);
+export const fitting = (radius: number, rim: number, pos: Vec3) => Math.max(radius, 20) / Math.max(rim, len(pos) * 1.04);
 
 export interface MapThing { pos: Vec3; name: string; kind: 'sun' | 'star' | 'nebula' | 'culture' | 'ai' | 'home'; go?: () => void }
 export interface Visitor { pos: Vec3; forward: Vec3; right: Vec3; up: Vec3; /** Half the width of the view, in radians. */ half: number; rim: number }
@@ -47,11 +50,11 @@ export interface Visitor { pos: Vec3; forward: Vec3; right: Vec3; up: Vec3; /** 
 export interface Spot { thing: MapThing; x: number; y: number; name?: { x: number; w: number } }
 const LOOK = { sun: '255,214,130', star: '215,226,255', nebula: '255,150,150', culture: '255,214,130', ai: '255,150,215', home: '120,230,160' } as const;
 
-/** The thing at a point of the map: the nearest dot within `reach`, or else the one whose name is there. */
+/** The thing at a point of the map: the dot right there, or else the one whose name is there, or else the nearest dot within `reach`. */
 export function spotAt(spots: Spot[], x: number, y: number, reach: number): MapThing | undefined {
-  const far = (s: Spot) => Math.hypot(s.x - x, s.y - y);
-  return spots.filter((s) => far(s) < reach).sort((a, b) => far(a) - far(b))[0]?.thing
-    ?? spots.find((s) => s.name && x > s.name.x - 4 && x < s.name.x + s.name.w + 4 && Math.abs(y - s.y) < 11)?.thing;
+  const far = (s: Spot) => Math.hypot(s.x - x, s.y - y), near = spots.filter((s) => far(s) < reach).sort((a, b) => far(a) - far(b))[0];
+  if (near && far(near) < 8) return near.thing;
+  return (spots.find((s) => s.name && x > s.name.x - 4 && x < s.name.x + s.name.w + 4 && Math.abs(y - s.y) < 11) ?? near)?.thing;
 }
 
 /** Draws it `w` by `h` pixels; `big` has room for every name and larger marks. */

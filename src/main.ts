@@ -136,7 +136,7 @@ const rigs = new WeakMap<object, { stars: number[]; uv: number[]; scale: number[
 const draw = { on: false, start: -1, segs: [] as [number, number][], editing: null as Constellation | null };
 let warp: { from: Vec3; to: Vec3; t0: number; dur: number; yaw0: number; pitch0: number; yaw1: number; pitch1: number; turnAt: number; fov?: [number, number]; done?: () => void } | null = null;
 const keys = new Set<string>();
-const stick = { x: 0, y: 0, v: 0 };
+const stick = { x: 0, y: 0, v: 0 }, STILL = { x: 0, y: 0, v: 0 };
 const pointer = { x: 0, y: 0, inside: false, type: 'mouse' };
 let cssW = 1, cssH = 1;
 const overlay = $<HTMLCanvasElement>('overlay');
@@ -209,7 +209,7 @@ function tellEdge(sun: number) {
   nearEdge = on;
 }
 
-const map = { open: localStorage.getItem('yo.map') !== 'closed', drawnAt: 0, seen: '', stars: [] as { i: number; name: string }[] };
+const map = { open: localStorage.getItem('yo.map') !== 'closed', drawnAt: 0, seen: '', ahead: undefined as Vec3 | undefined, stars: [] as { i: number; name: string }[] };
 const RIM = { deep: rimOf(DEEP), base: rimOf(BASE) };
 const chart = new Chart($('chart'), $<HTMLButtonElement>('chart-close'));
 /** The stars on the maps: some that everyone knows, the first ones named first, and the mightiest of the rest as small dots. */
@@ -251,7 +251,7 @@ function updateMap(now: number) {
   if (disc.width !== Math.round(size * ratio)) disc.width = disc.height = Math.round(size * ratio);
   const g = disc.getContext('2d')!;
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawMap(g, size, size, visitor, { ahead: headingOf(B.forward, B.up), turn: 0, tilt: 0.5, k: fitting(size / 2 - 2, rim, cam.pos), x: size / 2, y: size / 2 }, starsOnMap(), false);
+  drawMap(g, size, size, visitor, { ahead: (map.ahead = headingOf(B.forward, map.ahead)), turn: 0, tilt: 0.5, k: fitting(size / 2 - 2, rim, cam.pos), x: size / 2, y: size / 2 }, starsOnMap(), false);
 }
 function openChart() { keys.clear(); map.drawnAt = 0; chart.show(); }
 /** Folds the small map down to its line of text, or back. */
@@ -1692,9 +1692,10 @@ function step(now: number) {
 
   // Flight
   const b = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll);
-  const fwd = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0) + stick.y;
-  const side = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + stick.x;
-  const vert = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0) + stick.v;
+  const hand = chart.open ? STILL : stick; // a finger may still rest on the pad as the map opens
+  const fwd = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0) + hand.y;
+  const side = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + hand.x;
+  const vert = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0) + hand.v;
   const turn = (keys.has('arrowleft') ? 1 : 0) - (keys.has('arrowright') ? 1 : 0), tilt = (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0);
   if (orbit) { if (turn || tilt) orbit.turn(turn * dt * 0.9, tilt * dt * 0.9); }
   else if (turn || tilt) { cam.yaw += turn * dt * 0.9 * (cam.fov / 60); cam.pitch = clamp(cam.pitch + tilt * dt * 0.9 * (cam.fov / 60), -1.55, 1.55); }
