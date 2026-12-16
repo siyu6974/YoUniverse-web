@@ -199,7 +199,7 @@ body.phone #toolbar { display: none; }
 body.phone.menu #toolbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); bottom: calc(10px + var(--bar) + var(--safe-b)); max-width: 440px; margin: 0 auto; transform: none; background: rgba(10, 13, 26, 0.93); z-index: 4; }
 body.phone #toolbar button { min-height: 46px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
 body.phone #t-search, body.phone #menu-culture { display: inline; }
-body.phone #t-help { font-size: 0; } body.phone #t-help::after { content: 'Help'; font-size: 14px; }
+body.phone #toolbar #t-help { font-size: 0; } body.phone #t-help::after { content: 'Help'; font-size: 14px; }
 body.phone #t-search { order: 1; } body.phone #t-home { order: 2; } body.phone #t-speed { order: 3; } body.phone #t-time { order: 4; }
 body.phone #t-draw { order: 5; } body.phone #t-help { order: 6; } body.phone #t-cultures { order: 7; grid-column: 1 / -1; }
 body.phone #top { flex-direction: column; gap: 4px; pointer-events: none; }
@@ -208,7 +208,7 @@ body.phone .brand span { max-width: none; }
 body.phone .top-right { max-width: 100%; }
 /* The sky culture is in the menu, but one made by AI always says so. */
 body.phone #culture-chip { display: none; }
-body.phone #culture-chip:has(.ai) { display: flex; flex-wrap: nowrap; max-width: 100%; border: 0; background: none; padding: 0; min-height: 32px; font-size: 12.5px; color: var(--muted); text-shadow: 0 1px 6px #000; }
+body.phone.ai-sky #culture-chip { display: flex; flex-wrap: nowrap; max-width: 100%; border: 0; background: none; padding: 0; min-height: 32px; font-size: 12.5px; color: var(--muted); text-shadow: 0 1px 6px #000; }
 /* Words beside the thing that was tapped, and what to do with it where the buttons were. */
 body.phone.noted #card { display: none; }
 body.phone.noted #note { display: flex; flex-direction: column; position: fixed; left: 0; top: 0; max-width: min(240px, calc(100vw - 24px)); pointer-events: none; font-size: 13px; line-height: 1.35; color: #dfe5ff; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 8px #000; font-variant-numeric: tabular-nums; }
@@ -221,8 +221,9 @@ body.phone.noted #dock, body.phone #card:not([hidden]) ~ #dock { visibility: hid
 body.phone #card { top: auto; bottom: calc(14px + var(--safe-b)); left: calc(10px + var(--safe-l)); width: min(440px, calc(100vw - 20px - var(--safe-l) - var(--safe-r))); max-height: 50dvh; z-index: 4; }
 body.phone #toast { top: calc(44px + var(--safe-t)); width: max-content; max-width: calc(100vw - 24px); border-radius: 16px; }
 body.phone.touch.edge #toast, body.phone.touch.edge.map-open #toast { top: calc(66px + var(--safe-t)); }
-body.phone:has(#editor-bar:not([hidden]), #art-bar:not([hidden]), #time-bar:not([hidden])) #culture-chip { display: none; }
 body.phone #editor-bar, body.phone #art-bar, body.phone #time-bar { top: calc(52px + var(--safe-t)); }
+body.phone.ai-sky #editor-bar, body.phone.ai-sky #art-bar, body.phone.ai-sky #time-bar { top: calc(74px + var(--safe-t)); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* A phone held sideways: wider and tighter, so a dialog fits without scrolling. */
 @media (max-height: 460px) {
   body.touch #card { top: calc(8px + var(--safe-t)); bottom: auto; max-height: calc(100dvh - 190px); } /* above the flight pad, with its close button on screen */

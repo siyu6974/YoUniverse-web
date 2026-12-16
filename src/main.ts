@@ -73,6 +73,7 @@ function closeModal() {
   if ($('modal').hidden) return;
   $('modal').hidden = true;
   if (modalOpener?.isConnected && modalOpener.offsetParent !== null) modalOpener.focus({ preventScroll: true });
+  else if (phone) $('d-menu').focus({ preventScroll: true }); // it was opened from the menu, which has closed
   modalOpener = null;
 }
 /** Keeps Tab inside the open dialog. */
@@ -378,9 +379,9 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
   renderer.updateLineSet(hiSet, new Float32Array(0));
   updateChip();
   if (!$('drawer').hidden) renderDrawer();
-  if (selectedStar >= 0 && !$('card').hidden) showStarCard(selectedStar); // its name and figure are those of the culture on show
+  if (selectedStar >= 0 && !$('card').hidden) renewCard(() => showStarCard(selectedStar)); // its name and figure are those of the culture on show
   // A figure's card goes on with the figure as it is now, or goes with it.
-  if (shownFigure) { const same = figures.find((f) => f.c.id === shownFigure!.c.id); if (same) showFigureCard(same); else hideCard(); }
+  if (shownFigure) { const same = figures.find((f) => f.c.id === shownFigure!.c.id); if (same) renewCard(() => showFigureCard(same)); else hideCard(); }
   return true;
 }
 
@@ -434,6 +435,7 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number,
 }
 
 function updateChip() {
+  document.body.classList.toggle('ai-sky', active?.origin === 'ai');
   $('chip-name').textContent = active ? active.name : 'No sky culture here yet';
   const b = $('chip-badge');
   b.hidden = !active;
@@ -545,15 +547,15 @@ function liveLine(cls: string, text: () => string) {
   const el = h('p', { class: cls }, text());
   return { el, refresh: () => { const now = text(); if (el.textContent !== now) el.textContent = now; } };
 }
-function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; orbit = approach = shownFigure = null; putNote(null); }
+function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; orbit = approach = shownFigure = shownPlace = null; putNote(null); }
 function card(...kids: Child[]) {
-  shownObject = shownFigure = null; refreshCard = null; putNote(null);
+  shownObject = shownFigure = shownPlace = null; refreshCard = null; putNote(null);
   const c = $('card');
   c.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: putAway }, '✕'), ...(kids.filter(Boolean) as Node[]));
   c.hidden = false;
 }
 
-const putAway = () => { hideCard(); highlight(null); };
+const putAway = () => { const inside = $('note-acts').contains(document.activeElement); hideCard(); highlight(null); if (inside) $('d-menu').focus({ preventScroll: true }); };
 
 /** What a phone shows in place of the card just opened: a few words beside the thing, and what can be done with it at the foot of the screen. */
 interface Note { at: () => Anchor | null; title: string; lines: (() => string)[]; acts: (HTMLElement | false | null | undefined)[]; refresh?: () => void }
@@ -562,10 +564,17 @@ function putNote(n: Note | null) {
   note = n;
   document.body.classList.toggle('noted', !!n);
   if (!n) return;
+  $('note-said').textContent = n.title;
   $('note').replaceChildren(h('strong', {}, n.title), ...n.lines.map((l) => h('span', {}, l())));
   $('note-acts').replaceChildren(...n.acts.filter((a): a is HTMLElement => !!a),
     h('button', { onclick: () => { putNote(null); $('card').querySelector<HTMLElement>('.close')?.focus({ preventScroll: true }); } }, 'More'),
     h('button', { class: 'round', 'aria-label': 'Close', onclick: putAway }, '✕'));
+}
+/** Opens the card again with news in it, and at full length if it was. */
+function renewCard(open: () => void) {
+  const full = !note;
+  open();
+  if (full) putNote(null);
 }
 function refreshNote() {
   if (!note) return;
@@ -622,6 +631,8 @@ function showStarCard(i: number) {
 let shownObject: SkyObject | null = null;
 /** The figure whose own card is open. */
 let shownFigure: Figure | null = null;
+/** The place whose card is open. */
+let shownPlace: Place | null = null;
 /** Those that can be seen at the time shown. */
 const objectsNow = () => (nebulae ? OBJECTS.filter((o) => existsAt(o, clock.years) && (nebulae!.ready || o.kind === 'galaxy')) : []);
 
@@ -672,6 +683,7 @@ function showPlaceCard(place: Place) {
       h('span', {}, c.name, h('small', {}, `${c.count} figure${c.count === 1 ? '' : 's'}`)), badge(c.origin))),
   );
   refreshCard = away.refresh;
+  shownPlace = place;
   // Several to choose from need the list at once.
   const only = place.cultures.length === 1 && place.cultures[0];
   if (only) putNote({ at: () => anchorOf(place.pos, 18), title: only.name, lines: [() => `${ORIGIN_LABEL[only.origin]} · ${only.count} figure${only.count === 1 ? '' : 's'}`, () => `${fmtLy(len(sub(place.pos, cam.pos)))} from you`],
@@ -802,7 +814,7 @@ function setYears(years: number) {
   $('time-label').textContent = yearsLabel(years);
   $<HTMLInputElement>('time-years').value = String(years);
   $('time-now').toggleAttribute('disabled', !years);
-  if (selectedStar >= 0 && !$('card').hidden) showStarCard(selectedStar); // its distance and brightness are for the sky on show
+  if (selectedStar >= 0 && !$('card').hidden) renewCard(() => showStarCard(selectedStar)); // its distance and brightness are for the sky on show
 }
 
 let motionFetch: Promise<void> | null = null;
@@ -1313,7 +1325,7 @@ function cultureDetail(c: SkyCulture): HTMLElement {
       (mine || c.origin === 'shared' || local.includes(c)) && h('button', { class: 'danger', onclick: () => removeCulture(c) }, 'Delete')),
     h('h4', {}, `Figures (${c.constellations.length})`),
     // A row with its own buttons cannot itself be a button, so there the name is the button.
-    ...figures.slice(0, 400).map((f) => h('div', { class: 'item', ...(mine ? {} : rowKeys), onclick: () => { lookAtFigure(f); showFigureCard(f); if (innerWidth < 760) closeDrawer(); } },
+    ...figures.slice(0, 400).map((f) => h('div', { class: 'item', ...(mine ? {} : rowKeys), onclick: () => { lookAtFigure(f); showFigureCard(f); if (phone || innerWidth < 760) closeDrawer(); } },
       h(mine ? 'button' : 'span', mine ? { class: 'plain' } : {}, f.c.name, f.c.native ? h('small', {}, f.c.native) : null),
       mine ? h('span', { class: 'row' },
         h('button', { onclick: (e: Event) => { e.stopPropagation(); chooseArt(f); } }, f.c.artwork ? 'Art ✓' : 'Add art'),
@@ -1672,6 +1684,7 @@ function bindInput() {
 
 /** The menu of a phone, which is the toolbar of a larger screen. */
 function openMenu(on: boolean) {
+  if (!on && $('toolbar').contains(document.activeElement)) $('d-menu').focus({ preventScroll: true });
   document.body.classList.toggle('menu', on);
   $('d-menu').setAttribute('aria-expanded', String(on));
   $('d-menu').setAttribute('aria-label', on ? 'Close the menu' : 'Menu');
@@ -1884,7 +1897,7 @@ function drawOverlay(now: number, odpr: number) {
     if (d <= NEAR) continue;
     const s = project(dirTo(pl.pos), p);
     if (!s || s.x < -20 || s.x > cssW + 20 || s.y < -20 || s.y > cssH + 20) continue;
-    const ai = pl.cultures.every((c) => c.origin === 'ai');
+    const ai = pl.cultures.every((c) => c.origin === 'ai'), noted = phone && note && pl === shownPlace; // its name is in the note
     const names = pl.cultures.length > 2 ? `${pl.label}: ${pl.cultures.length} sky cultures` : pl.cultures.map((c) => c.name + (c.origin === 'ai' ? ' (AI-generated)' : '')).join(', ');
     const text = `${names} · ${fmtLy(d)}`, w = ctx.measureText(text).width / 2;
     // The name stays whole on screen even when its marker is near an edge.
@@ -1898,8 +1911,9 @@ function drawOverlay(now: number, odpr: number) {
       if (right.x + w + 8 <= cssW && free(right)) at = right;
       else if (left.x - w - 8 >= 0 && free(left)) at = left;
     }
-    beacons.push({ s, col: ai ? '255,155,210' : '255,210,122', text, tx: at.x, ty: at.y });
-    boxes.push(at, { x: s.x, y: s.y, w: 12, h: 12 });
+    beacons.push({ s, col: ai ? '255,155,210' : '255,210,122', text: noted ? '' : text, tx: at.x, ty: at.y });
+    if (!noted) boxes.push(at);
+    boxes.push({ x: s.x, y: s.y, w: 12, h: 12 });
   }
 
   figureNames = [];
@@ -1964,7 +1978,8 @@ function drawOverlay(now: number, odpr: number) {
       ctx.lineWidth = 1.5;
       ctx.strokeRect(s.x - 5, s.y - 5, 10, 10);
       ctx.fillStyle = 'rgba(140,255,190,0.85)';
-      ctx.fillText(`Home · ${fmtLy(hd)}`, s.x, s.y - 16);
+      const text = `Home · ${fmtLy(hd)}`, w = ctx.measureText(text).width / 2 + 6;
+      if (!noteBox || Math.abs(noteBox.x - s.x) >= noteBox.w + w || Math.abs(noteBox.y - s.y + 16) >= noteBox.h + 8) ctx.fillText(text, s.x, s.y - 16);
     }
   }
 
