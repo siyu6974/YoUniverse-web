@@ -7,6 +7,7 @@ import { Nebulae } from './nebulae';
 import { existsAt, lookingFov, objectAt, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius, type SkyObject } from './objects';
 import { BASE, DEEP, shareAt, THIN } from './edge';
 import { Chart } from './chart';
+import { placeNote, type Anchor } from './note';
 import { drawMap, edgeAlong, fitting, headingOf, rimOf, tint, type MapThing } from './map';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
@@ -139,6 +140,8 @@ const keys = new Set<string>();
 const stick = { x: 0, y: 0, v: 0 }, STILL = { x: 0, y: 0, v: 0 };
 const pointer = { x: 0, y: 0, inside: false, type: 'mouse' };
 let cssW = 1, cssH = 1;
+/** On a phone the sky comes first: a few buttons, a menu, and words beside things instead of cards. */
+let phone = false;
 const overlay = $<HTMLCanvasElement>('overlay');
 const ctx = overlay.getContext('2d')!;
 
@@ -232,14 +235,14 @@ const allOnMap = (): MapThing[] => [...starsOnMap(),
 function updateMap(now: number) {
   const box = $('map'), touch = document.body.classList.contains('touch');
   // Small screens have no room for it beside a card or the clock.
-  const hide = !deepSettled || draw.on || place.on || (!$('card').hidden && (touch || cssW <= 560)) || (!$('time-bar').hidden && (touch || cssH <= 560));
+  const hide = !deepSettled || draw.on || place.on || (!$('card').hidden && (touch || cssW <= 560)) || (!$('time-bar').hidden && !phone && (touch || cssH <= 560));
   document.body.classList.toggle('map-open', map.open && !hide);
   if (box.hidden !== hide) box.hidden = hide;
   if ((hide && !chart.open) || now - map.drawnAt < 33) return;
   const B = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), rim = deep ? RIM.deep : RIM.base;
   const visitor = { pos: cam.pos, ...B, half: Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (cssW / cssH)), rim };
   if (chart.open) { map.drawnAt = now; return chart.draw(visitor, allOnMap, `${clock.years} ${places.length} ${nebulae?.ready}`); }
-  const disc = $<HTMLCanvasElement>('map-disc'), size = map.open ? disc.clientWidth : 0, ratio = Math.min(devicePixelRatio, 2);
+  const disc = $<HTMLCanvasElement>('map-disc'), size = map.open || phone ? disc.clientWidth : 0, ratio = Math.min(devicePixelRatio, 2);
   const view = [...cam.pos, cam.yaw, cam.pitch, cam.roll, ...cam.up, cam.fov, cssW, cssH, clock.years, size, ratio, !!deep].join();
   if (view === map.seen) return;
   map.seen = view; map.drawnAt = now;
@@ -247,11 +250,12 @@ function updateMap(now: number) {
   const text = e.inside ? `Edge ahead: ${far}` : far ? `Known sky ahead: ${far}` : 'Past the edge';
   if ($('map-text').textContent !== text) $('map-text').textContent = text;
   $('map-text').style.color = `rgb(${tint(e)})`;
+  box.classList.toggle('calm', e.inside && e.far! > 1000);
   if (!size) return;
   if (disc.width !== Math.round(size * ratio)) disc.width = disc.height = Math.round(size * ratio);
   const g = disc.getContext('2d')!;
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawMap(g, size, size, visitor, { ahead: (map.ahead = headingOf(B.forward, map.ahead)), turn: 0, tilt: 0.5, k: fitting(size / 2 - 2, rim, cam.pos), x: size / 2, y: size / 2 }, starsOnMap(), false);
+  drawMap(g, size, size, visitor, { ahead: (map.ahead = headingOf(B.forward, map.ahead)), turn: 0, tilt: 0.5, k: fitting(size / 2 - 2, rim, cam.pos), x: size / 2, y: size / 2 }, phone ? starsOnMap().map((t) => ({ ...t, name: '' })) : starsOnMap(), false);
 }
 function openChart() { keys.clear(); map.drawnAt = 0; chart.show(); }
 /** Folds the small map down to its line of text, or back. */
@@ -437,6 +441,7 @@ function updateChip() {
     b.textContent = ORIGIN_LABEL[active.origin];
     b.className = 'badge ' + (active.origin === 'ai' ? 'ai' : active.origin === 'mine' ? 'mine' : '');
   }
+  $('menu-culture').textContent = active ? `: ${active.name}` : '';
   const away = $('chip-away');
   const d = active ? distanceToVantage(active) : 0;
   away.hidden = !active || d <= NEAR;
@@ -482,9 +487,9 @@ function startOrbit(f: Figure) {
   approach = f; // on the way there
 }
 /** The button that starts and stops it, kept up to date like a card's other lines. */
-function orbitButton(f: Figure | null) {
+function orbitButton(f: Figure | null, start = 'Circle the figure', stop = 'Stop circling') {
   if (!f || f.stars.length < 2) return null;
-  const el = h('button', { title: 'Circle it to see its true shape', onclick: () => { if (orbit || approach) { if (approach) warp = null; orbit = approach = null; } else startOrbit(f); refresh(); } }), refresh = () => { const t = orbit || approach ? 'Stop circling' : 'Circle the figure'; if (el.textContent !== t) el.textContent = t; };
+  const el = h('button', { title: 'Circle it to see its true shape', onclick: () => { if (orbit || approach) { if (approach) warp = null; orbit = approach = null; } else startOrbit(f); refresh(); } }), refresh = () => { const t = orbit || approach ? stop : start; if (el.textContent !== t) el.textContent = t; };
   refresh();
   return { el, refresh };
 }
@@ -540,13 +545,43 @@ function liveLine(cls: string, text: () => string) {
   const el = h('p', { class: cls }, text());
   return { el, refresh: () => { const now = text(); if (el.textContent !== now) el.textContent = now; } };
 }
-function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; orbit = approach = shownFigure = null; }
+function hideCard() { $('card').hidden = true; shownObject = null; refreshCard = null; selectedStar = -1; orbit = approach = shownFigure = null; putNote(null); }
 function card(...kids: Child[]) {
-  shownObject = shownFigure = null; refreshCard = null;
+  shownObject = shownFigure = null; refreshCard = null; putNote(null);
   const c = $('card');
-  c.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: () => { hideCard(); selectedStar = -1; highlight(null); } }, '✕'), ...(kids.filter(Boolean) as Node[]));
+  c.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: putAway }, '✕'), ...(kids.filter(Boolean) as Node[]));
   c.hidden = false;
 }
+
+const putAway = () => { hideCard(); highlight(null); };
+
+/** What a phone shows in place of the card just opened: a few words beside the thing, and what can be done with it at the foot of the screen. */
+interface Note { at: () => Anchor | null; title: string; lines: (() => string)[]; acts: (HTMLElement | false | null | undefined)[]; refresh?: () => void }
+let note: Note | null = null;
+function putNote(n: Note | null) {
+  note = n;
+  document.body.classList.toggle('noted', !!n);
+  if (!n) return;
+  $('note').replaceChildren(h('strong', {}, n.title), ...n.lines.map((l) => h('span', {}, l())));
+  $('note-acts').replaceChildren(...n.acts.filter((a): a is HTMLElement => !!a),
+    h('button', { onclick: () => { putNote(null); $('card').querySelector<HTMLElement>('.close')?.focus({ preventScroll: true }); } }, 'More'),
+    h('button', { class: 'round', 'aria-label': 'Close', onclick: putAway }, '✕'));
+}
+function refreshNote() {
+  if (!note) return;
+  const spans = $('note').querySelectorAll('span');
+  note.lines.forEach((l, i) => { const now = l(); if (spans[i].textContent !== now) spans[i].textContent = now; });
+  note.refresh?.();
+}
+/** Keeps the words beside what they are about. */
+function moveNote() {
+  if (!note || !phone) return;
+  const el = $('note'), at = note.at(), { x, y, side } = placeNote(at, el.offsetWidth, el.offsetHeight, { w: cssW, h: cssH, top: 48, bottom: cssH - $('note-acts').getBoundingClientRect().top + 10 });
+  el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  el.dataset.side = side;
+}
+/** Where something at a place in space is on screen. */
+const anchorOf = (pos: Vec3, gap: number): Anchor | null => { const s = project(dirTo(pos)); return s && { ...s, gap }; };
 
 function badge(origin: SkyCulture['origin']) {
   return h('span', { class: 'badge ' + (origin === 'ai' ? 'ai' : origin === 'mine' ? 'mine' : '') }, ORIGIN_LABEL[origin]);
@@ -578,6 +613,9 @@ function showStarCard(i: number) {
     h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToStar(i) }, 'Fly to this star'), circle?.el),
   );
   refreshCard = () => { magnitude.refresh(); away.refresh(); circle?.refresh(); };
+  const short = fig && orbitButton(fig, `Circle ${fig.c.name}`, 'Stop circling');
+  putNote({ at: () => anchorOf(starPos(cat, i), 18), title: local?.name ?? starName(cat, i), lines: [() => magnitude.el.textContent!, () => away.el.textContent!],
+    acts: [h('button', { class: 'primary', onclick: () => flyToStar(i) }, 'Fly there'), short?.el], refresh: short?.refresh });
 }
 
 /** The object whose card is open. */
@@ -606,6 +644,8 @@ function showObjectCard(o: SkyObject) {
   );
   shownObject = o;
   refreshCard = away.refresh;
+  putNote({ at: () => { const size = sizeOnScreen(o); return size === null ? null : anchorOf(o.pos, Math.max(size * 0.8, 14)); }, title: o.name, lines: [() => `${fmtLy(len(sub(o.pos, cam.pos)))} from you`],
+    acts: [!galaxy && h('button', { class: 'primary', onclick: () => flyToObject(o) }, 'Fly there')] });
 }
 
 /** Stops where the whole of it is in view, zoomed out again if need be. */
@@ -632,6 +672,10 @@ function showPlaceCard(place: Place) {
       h('span', {}, c.name, h('small', {}, `${c.count} figure${c.count === 1 ? '' : 's'}`)), badge(c.origin))),
   );
   refreshCard = away.refresh;
+  // Several to choose from need the list at once.
+  const only = place.cultures.length === 1 && place.cultures[0];
+  if (only) putNote({ at: () => anchorOf(place.pos, 18), title: only.name, lines: [() => `${ORIGIN_LABEL[only.origin]} · ${only.count} figure${only.count === 1 ? '' : 's'}`, () => `${fmtLy(len(sub(place.pos, cam.pos)))} from you`],
+    acts: [h('button', { class: 'primary', onclick: () => visit(place, only.id) }, 'Fly there')] });
 }
 
 function showFigureCard(f: Figure) {
@@ -650,29 +694,37 @@ function showFigureCard(f: Figure) {
   );
   refreshCard = circle?.refresh ?? null;
   shownFigure = f;
+  const short = orbitButton(f, 'Circle it');
+  short?.el.classList.add('primary');
+  putNote({ at: () => { const a = anchorOf(add(cam.pos, skyMiddle(f)), 0); return a && { ...a, over: true }; }, title: f.c.name, lines: f.c.native ? [() => f.c.native!] : [], acts: [short?.el], refresh: short?.refresh });
+}
+
+/** The way to the middle of a figure as it looks from here. */
+function skyMiddle(f: Figure): Vec3 {
+  let c: Vec3 = [0, 0, 0];
+  for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
+  return normalize(c);
 }
 
 function lookAtFigure(f: Figure, lower = lowerForCard()) {
   if (!f.stars.length) return;
-  let c: Vec3 = [0, 0, 0];
-  for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
-  flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, normalize(c)), lower });
+  flyTo([...cam.pos] as Vec3, { lookAt: add(cam.pos, skyMiddle(f)), lower });
 }
 
 // ---------- search ----------
 interface Found { label: string; note: string; go: () => void; }
 let found: Found[] = [], foundAt = 0;
 
-/** How far below its target the view should aim so the target rests above an open card: only on an upright phone, where the card covers the middle. */
+/** How far below its target the view should aim so the target rests above an open card: only on an upright tablet, where the card covers the middle. */
 /** The same for the drawing bar at the top: the figure rests in the middle of the sky left between the bar and the toolbar. */
 function lowerForBar() {
-  const top = $('editor-bar').getBoundingClientRect().bottom, bottom = $('toolbar').getBoundingClientRect().top;
+  const top = $('editor-bar').getBoundingClientRect().bottom, bottom = $(phone ? 'dock' : 'toolbar').getBoundingClientRect().top;
   return -(((top + bottom) / 2 - cssH / 2) / cssH) * ((cam.fov * Math.PI) / 180);
 }
-const lowerForCard = (fov = cam.fov) => (cssH > cssW ? ((fov * Math.PI) / 180) * 0.22 : 0);
+const lowerForCard = (fov = cam.fov) => (cssH > cssW && !phone ? ((fov * Math.PI) / 180) * 0.22 : 0);
 
 function lookAtStar(i: number) {
-  // On an upright phone the card covers the middle of the screen, so the star is brought to rest above it.
+  // On an upright tablet the card covers the middle of the screen, so the star is brought to rest above it.
   if (len(sub(starPos(cat, i), cam.pos)) > 1e-6) flyTo([...cam.pos] as Vec3, { lookAt: starPos(cat, i), lower: lowerForCard() });
   selectedStar = i;
   showStarCard(i);
@@ -1218,7 +1270,7 @@ function closeDrawer() {
   if (d.hidden) return;
   const inside = d.contains(document.activeElement);
   d.hidden = true;
-  if (inside) $('t-cultures').focus({ preventScroll: true });
+  if (inside) $(phone ? 'd-menu' : 't-cultures').focus({ preventScroll: true });
 }
 /** Lets a row that holds its own buttons be reached and pressed from the keyboard like a button. */
 const rowKeys = { tabindex: '0', role: 'button', onkeydown: (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } } };
@@ -1377,7 +1429,7 @@ async function receiveCulture(raw: unknown, how: string) {
 function helpList() {
   const touch = document.body.classList.contains('touch');
   return h('ul', {}, ...(touch
-    ? ['Drag to look around, pinch to zoom.', 'Use the pad on the left to fly, the arrows on the right to rise and sink.', 'Tap a star to learn about it or fly to it. Tap a figure\'s name to learn about it, or circle it to see its true shape.', 'Tap a blinking marker to visit a sky culture someone drew there.', 'The small map shows where you are in the known sky, and how far it reaches ahead of you. Tap it for a large one, and tap a place there to fly to it.']
+    ? ['Drag to look around, pinch to zoom.', `${phone ? 'Press Fly for the flight controls: the' : 'Use the'} pad on the left to fly, the arrows on the right to rise and sink.`, 'Tap a star to learn about it or fly to it. Tap a figure\'s name to learn about it, or circle it to see its true shape.', 'Tap a blinking marker to visit a sky culture someone drew there.', 'The small map shows where you are in the known sky, and how far it reaches ahead of you. Tap it for a large one, and tap a place there to fly to it.']
     : ['Drag to look around, scroll to zoom.', 'W A S D to fly, Q and E to sink and rise, hold Shift to go faster.', 'Click a star to learn about it or fly to it. Click a figure\'s name to learn about it, or circle it to see its true shape.', 'Click a blinking marker to visit a sky culture someone drew there.', 'The small map shows where you are in the known sky, and how far it reaches ahead of you. Click it or press M for a large one, and click a place there to fly to it.']
   ).map((t) => h('li', {}, t)));
 }
@@ -1509,7 +1561,7 @@ function bindInput() {
     else if (k === 'h') goHome();
     else if (k === 't') openTime();
     else if (k === '=' || k === '+' || k === '-') cam.fov = clamp(cam.fov * (k === '-' ? 1.15 : 1 / 1.15), 4, 100); // zoom without a wheel
-    else if (k === 'escape') { if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; closeDrawer(); } }
+    else if (k === 'escape') { if (document.body.classList.contains('menu')) openMenu(false); else if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; closeDrawer(); } }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && !(k === ' ' && (e.target as HTMLElement).matches?.('button, [role="button"]'))) e.preventDefault(); // Space still presses a button
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -1528,7 +1580,7 @@ function bindInput() {
   };
   joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); });
   joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
-  const joyEnd = () => { joyId = -1; stick.x = stick.y = 0; knob.style.transform = ''; };
+  joyEnd = () => { joyId = -1; stick.x = stick.y = 0; knob.style.transform = ''; };
   joy.addEventListener('pointerup', joyEnd);
   joy.addEventListener('pointercancel', joyEnd);
   for (const b of document.querySelectorAll<HTMLElement>('#updown button')) {
@@ -1549,6 +1601,13 @@ function bindInput() {
   $('art-pin').addEventListener('click', pinArt);
   $('art-cancel').addEventListener('click', endArt);
 
+  $('d-menu').addEventListener('click', () => openMenu(!document.body.classList.contains('menu')));
+  $('d-fly').addEventListener('click', () => flyByHand(!document.body.classList.contains('flying')));
+  // What opens something else, or sets off, also puts the menu away; switches leave it open.
+  for (const b of document.querySelectorAll('#toolbar button:not([aria-pressed]), #t-time')) if (b.id !== 't-speed') b.addEventListener('click', () => openMenu(false));
+  // A touch outside only closes it.
+  addEventListener('pointerdown', (e) => { if (document.body.classList.contains('menu') && !(e.target as HTMLElement).closest('#toolbar, #d-menu')) { openMenu(false); if (e.target === overlay) e.stopPropagation(); } }, true);
+  $('t-search').addEventListener('click', openSearch);
   $('t-lines').addEventListener('click', () => toggle('lines'));
   $('t-labels').addEventListener('click', () => toggle('labels'));
   foldMap(!map.open);
@@ -1609,6 +1668,20 @@ function bindInput() {
   // Closes when the sky is touched, but not when a result is: results act on click, which comes after this.
   addEventListener('pointerdown', (e) => { if (!$('search').hidden && !(e.target as HTMLElement).closest('#search, #search-open')) closeSearch(); });
   addEventListener('hashchange', openSharedLink);
+}
+
+/** The menu of a phone, which is the toolbar of a larger screen. */
+function openMenu(on: boolean) {
+  document.body.classList.toggle('menu', on);
+  $('d-menu').setAttribute('aria-expanded', String(on));
+  $('d-menu').setAttribute('aria-label', on ? 'Close the menu' : 'Menu');
+}
+let joyEnd = () => {};
+/** Shows or puts away a phone's flight pad. */
+function flyByHand(on: boolean) {
+  document.body.classList.toggle('flying', on);
+  $('d-fly').setAttribute('aria-pressed', String(on));
+  if (!on) { joyEnd(); stick.v = 0; }
 }
 
 function toggle(k: keyof typeof show) {
@@ -1681,6 +1754,8 @@ function step(now: number) {
   last = now;
   renderer.resize();
   cssW = overlay.clientWidth; cssH = overlay.clientHeight;
+  const small = document.body.classList.contains('touch') && Math.min(cssW, cssH) <= 560;
+  if (small !== phone) { phone = small; map.seen = ''; document.body.classList.toggle('phone', phone); openMenu(false); flyByHand(false); }
   const odpr = Math.min(devicePixelRatio || 1, 2);
   if (overlay.width !== Math.round(cssW * odpr) || overlay.height !== Math.round(cssH * odpr)) { overlay.width = Math.round(cssW * odpr); overlay.height = Math.round(cssH * odpr); }
 
@@ -1754,7 +1829,7 @@ function step(now: number) {
   drawOverlay(now, odpr);
   updateMap(now);
 
-  if (now - lastCard > 100) { lastCard = now; refreshCard?.(); }
+  if (now - lastCard > 100) { lastCard = now; refreshCard?.(); refreshNote(); }
   if (now - lastReadout > 400) {
     lastReadout = now;
     const known = nearestStar(cat, cam.pos), other = deep && nearestStar(cat, cam.pos, deep.around(cam.pos, known.dist));
@@ -1790,11 +1865,14 @@ function drawOverlay(now: number, odpr: number) {
   // Names give way in this order: the header, toolbar and card, then culture markers, the selected figure, other figures.
   type Box = { x: number; y: number; w: number; h: number };
   const boxes: Box[] = [];
+  let noteBox: Box | null = null;
+  moveNote();
   const free = (b: Box) => !boxes.some((o) => Math.abs(o.x - b.x) < o.w + b.w && Math.abs(o.y - b.y) < o.h + b.h);
-  for (const el of (solid ??= [...document.querySelectorAll('#top .brand, #top .top-right, #toolbar, #card, #joystick, #updown, #map')])) {
+  for (const el of (solid ??= [...document.querySelectorAll('#top .brand, #top .top-right, #toolbar, #card, #joystick, #updown, #map, #dock button, #note-acts, #note')])) {
     const r = el.getBoundingClientRect();
     if (!r.width) continue; // not on screen (a closed card, or the flight pad on a desktop)
     boxes.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2 + 6, h: r.height / 2 + 4 });
+    if (el.id === 'note') noteBox = boxes[boxes.length - 1];
   }
 
   // Blinking beacons: places where a sky culture was drawn.
@@ -1831,19 +1909,20 @@ function drawOverlay(now: number, odpr: number) {
     for (const f of order) {
       const circled = orbit && f === selectedFigure;
       if (!f.stars.length || (f.fade < 0.05 && !circled)) continue;
-      let c: Vec3 = [0, 0, 0];
-      for (const i of f.stars) c = add(c, dirTo(starPos(cat, i)));
-      const s = project(normalize(c), p);
+      if (phone && note && f === shownFigure) continue; // its name is in the note
+      const s = project(skyMiddle(f), p);
       if (!s || s.x < 0 || s.x > cssW || s.y < 0 || s.y > cssH) continue;
       const sel = f === selectedFigure;
       const half = ctx.measureText(f.c.name).width / 2;
       // A name near the side of the screen slides inwards instead of being cut off.
       const box = { x: half * 2 + 12 > cssW ? s.x : clamp(s.x, half + 6, cssW - half - 6), y: s.y, w: half + 6, h: 8 };
+      // The chosen one is always named, but not across the words about its star.
+      if (sel && noteBox && Math.abs(noteBox.x - box.x) < noteBox.w + box.w && Math.abs(noteBox.y - box.y) < noteBox.h + box.h) box.y = noteBox.y + noteBox.h + box.h + 2;
       if (!sel && !free(box)) continue;
       boxes.push(box);
       ctx.globalAlpha = circled ? 1 : f.fade;
       ctx.fillStyle = sel ? 'rgba(255,214,130,0.98)' : active.origin === 'ai' ? 'rgba(255,175,220,0.72)' : 'rgba(170,195,255,0.7)';
-      ctx.fillText(f.c.name, box.x, s.y);
+      ctx.fillText(f.c.name, box.x, box.y);
       if (ctx.globalAlpha > 0.2) figureNames.push({ f, ...box });
       ctx.globalAlpha = 1;
     }
@@ -1854,6 +1933,7 @@ function drawOverlay(now: number, odpr: number) {
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillStyle = 'rgba(255,190,180,0.75)';
     for (const o of objectsNow()) {
+      if (phone && note && o === shownObject) continue; // its name is in the note
       const size = sizeOnScreen(o), s = size !== null && size >= NAMED && project(dirTo(o.pos), p);
       if (!s || s.x < 0 || s.x > cssW) continue;
       const half = ctx.measureText(o.name).width / 2, box = { x: clamp(s.x, half + 6, Math.max(half + 6, cssW - half - 6)), y: s.y + size + 12, w: half + 6, h: 8 };

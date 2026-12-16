@@ -138,7 +138,7 @@ body.touch #updown { display: flex; }
 #map.folded { min-height: 44px; justify-content: center; pointer-events: auto; }
 #chart { position: fixed; inset: 0; z-index: 8; background: rgba(4, 6, 16, 0.88); }
 #chart[hidden] { display: none; }
-body.charting #top, body.charting #toolbar, body.charting #map, body.charting #card, body.charting #drawer, body.charting #time-bar, body.charting #joystick, body.charting #updown { visibility: hidden; }
+body.charting #top, body.charting #toolbar, body.charting #dock, body.charting #note, body.charting #note-acts, body.charting #map, body.charting #card, body.charting #drawer, body.charting #time-bar, body.charting #joystick, body.charting #updown { visibility: hidden; }
 body.charting #map > * { visibility: hidden; }
 body.charting #toast { pointer-events: none; }
 #chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
@@ -181,7 +181,48 @@ body.busy #joystick, body.busy #updown { display: none; }
 #loading p { margin: 10px 0 14px; }
 /* Until the first frame the canvases would show as flat black over the page's navy. */
 body.loading canvas { visibility: hidden; }
-body.loading #search-open, body.loading #toolbar, body.loading #joystick, body.loading #updown, body.loading #culture-chip { display: none !important; }
+body.loading #search-open, body.loading #toolbar, body.loading #dock, body.loading #joystick, body.loading #updown, body.loading #culture-chip { display: none !important; }
+/* A phone: only the way to the menu, to flying by hand and to the map, and the sky for the rest. */
+#dock, #note, #note-acts, #t-search, #menu-culture { display: none; }
+body.phone { --bar: 80px; }
+body.phone #dock { display: flex; position: fixed; left: calc(20px + var(--safe-l)); right: calc(20px + var(--safe-r)); bottom: calc(18px + var(--safe-b)); height: 56px; align-items: center; pointer-events: none; }
+#dock button, #note-acts button { pointer-events: auto; border-radius: 999px; background: rgba(10, 13, 26, 0.72); }
+#dock .round { width: 52px; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#d-fly { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 0 20px; height: 48px; }
+body:not(.menu) #d-menu .cross, body.menu #d-menu .bars { display: none; }
+body.phone #map { --disc: 60px; top: auto; right: calc(18px + var(--safe-r)); bottom: calc(16px + var(--safe-b)); flex-direction: column-reverse; align-items: flex-end; }
+body.phone #map canvas { display: block; }
+body.phone #map.calm span, body.phone #chart-fold { display: none; }
+body.phone:not(.flying) #joystick, body.phone:not(.flying) #updown { display: none; }
+body.phone.flying #map span { display: none; } /* the arrows are there; the header says when the edge is near */
+body.phone #toolbar { display: none; }
+body.phone.menu #toolbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); bottom: calc(10px + var(--bar) + var(--safe-b)); max-width: 440px; margin: 0 auto; transform: none; background: rgba(10, 13, 26, 0.93); z-index: 4; }
+body.phone #toolbar button { min-height: 46px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+body.phone #t-search, body.phone #menu-culture { display: inline; }
+body.phone #t-help { font-size: 0; } body.phone #t-help::after { content: 'Help'; font-size: 14px; }
+body.phone #t-search { order: 1; } body.phone #t-home { order: 2; } body.phone #t-speed { order: 3; } body.phone #t-time { order: 4; }
+body.phone #t-draw { order: 5; } body.phone #t-help { order: 6; } body.phone #t-cultures { order: 7; grid-column: 1 / -1; }
+body.phone #top { flex-direction: column; gap: 4px; pointer-events: none; }
+body.phone .brand strong, body.phone #search-open, body.phone #chip-away { display: none; }
+body.phone .brand span { max-width: none; }
+body.phone .top-right { max-width: 100%; }
+/* The sky culture is in the menu, but one made by AI always says so. */
+body.phone #culture-chip { display: none; }
+body.phone #culture-chip:has(.ai) { display: flex; flex-wrap: nowrap; max-width: 100%; border: 0; background: none; padding: 0; min-height: 32px; font-size: 12.5px; color: var(--muted); text-shadow: 0 1px 6px #000; }
+/* Words beside the thing that was tapped, and what to do with it where the buttons were. */
+body.phone.noted #card { display: none; }
+body.phone.noted #note { display: flex; flex-direction: column; position: fixed; left: 0; top: 0; max-width: min(240px, calc(100vw - 24px)); pointer-events: none; font-size: 13px; line-height: 1.35; color: #dfe5ff; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 8px #000; font-variant-numeric: tabular-nums; }
+#note strong { font-size: 17px; color: var(--accent); overflow-wrap: anywhere; }
+#note[data-side='left'] { text-align: right; } #note[data-side='middle'] { text-align: center; }
+body.phone.noted #note-acts { display: flex; gap: 8px; justify-content: center; align-items: center; position: fixed; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); bottom: calc(22px + var(--safe-b)); pointer-events: none; }
+#note-acts button { padding: 0 15px; height: 46px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+#note-acts button.primary { background: var(--accent); } #note-acts button.primary, #note-acts button:nth-last-child(2) { flex-shrink: 0; } #note-acts button.round { width: 46px; padding: 0; flex-shrink: 0; }
+body.phone.noted #dock, body.phone #card:not([hidden]) ~ #dock { visibility: hidden; }
+body.phone #card { top: auto; bottom: calc(14px + var(--safe-b)); left: calc(10px + var(--safe-l)); width: min(440px, calc(100vw - 20px - var(--safe-l) - var(--safe-r))); max-height: 50dvh; z-index: 4; }
+body.phone #toast { top: calc(44px + var(--safe-t)); width: max-content; max-width: calc(100vw - 24px); border-radius: 16px; }
+body.phone.touch.edge #toast, body.phone.touch.edge.map-open #toast { top: calc(66px + var(--safe-t)); }
+body.phone:has(#editor-bar:not([hidden]), #art-bar:not([hidden]), #time-bar:not([hidden])) #culture-chip { display: none; }
+body.phone #editor-bar, body.phone #art-bar, body.phone #time-bar { top: calc(52px + var(--safe-t)); }
 /* A phone held sideways: wider and tighter, so a dialog fits without scrolling. */
 @media (max-height: 460px) {
   body.touch #card { top: calc(8px + var(--safe-t)); bottom: auto; max-height: calc(100dvh - 190px); } /* above the flight pad, with its close button on screen */
@@ -194,4 +235,10 @@ body.loading #search-open, body.loading #toolbar, body.loading #joystick, body.l
   #modal-box h2 { margin-bottom: 4px; }
   #modal-box p, #modal-box ul { margin: 5px 0; }
   #modal-box .row { margin-top: 8px; }
+  body.phone #card { top: auto; bottom: calc(10px + var(--safe-b)); max-height: calc(100dvh - 60px); }
+  body.phone #map { --disc: 60px; top: auto; right: calc(18px + var(--safe-r)); }
+  body.phone.menu #toolbar { grid-template-columns: repeat(5, 1fr); max-width: 620px; }
+  body.phone #t-cultures { grid-column: auto; }
+  body.phone #menu-culture { display: none; }
+  body.phone #time-bar { top: calc(36px + var(--safe-t)); }
 }
