@@ -263,7 +263,7 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
   if (draw.on) setDraw(false); // a draft belongs to the culture and figure it was started in
   const turn = ++activation;
   const c = id ? await getCulture(id) : null;
-  const far = c ? c.constellations.flatMap((k) => [...k.lines.flat(), ...(k.artwork?.anchors.map((a) => a.star) ?? [])]).filter((s) => s >= DEEP_IDS) : [];
+  const far = c ? [...c.constellations.flatMap((k) => [...k.lines.flat(), ...(k.artwork?.anchors.map((a) => a.star) ?? [])]), ...(c.stars ?? []).map((s) => s.star)].filter((s) => s >= DEEP_IDS) : [];
   if (far.length) {
     await deepReady;
     if (turn === activation) await deep?.hold('next', far);
@@ -311,6 +311,7 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
   renderer.updateLineSet(hiSet, new Float32Array(0));
   updateChip();
   if (!$('drawer').hidden) renderDrawer();
+  if (selectedStar >= 0 && !$('card').hidden) showStarCard(selectedStar); // its name and figure are those of the culture on show
   return true;
 }
 
@@ -475,7 +476,7 @@ function showStarCard(i: number) {
     h('p', {}, `Magnitude ${fmtMag(apparentMagnitude(starAbsMag(cat, i), d))}`),
     h('p', {}, `${fmtLy(d)} from you`),
     facts && h('p', { class: 'muted' }, facts),
-    local && h('p', { class: 'muted' }, `Named by ${active!.name} `, badge(active!.origin)),
+    local && h('p', { class: 'muted' }, `Named by ${active!.name}${len(sub(active!.vantage.pos, cam.pos)) > NEAR ? ', as seen from their home' : ''} `, badge(active!.origin)),
     local?.note && h('p', { class: 'story' }, local.note),
     fig && h('p', {}, h('strong', {}, fig.c.name), fig.c.native ? ` · ${fig.c.native}` : '', active ? ` · ${active.name}` : ''),
     fig?.c.story && h('p', { class: 'story' }, fig.c.story),
@@ -572,6 +573,9 @@ function lookAtStar(i: number) {
   showStarCard(i);
 }
 
+/** Lower case with single spaces for punctuation and one in front, so that a match starts at the start of a word. */
+const plainWords = (s: string) => ' ' + s.toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 function runSearch(query: string) {
   const q = query.trim().toLowerCase();
   found = [];
@@ -586,7 +590,7 @@ function runSearch(query: string) {
     for (const s of active?.stars ?? []) {
       if (found.length >= 5) break;
       const i = starIdx(s.star);
-      if (i >= 0 && s.name.toLowerCase().includes(q)) found.push({ label: s.name, note: `star · ${active!.name}`, go: () => lookAtStar(i) });
+      if (i >= 0 && plainWords(s.name).includes(plainWords(q))) found.push({ label: s.name, note: `star · ${active!.name}`, go: () => lookAtStar(i) });
     }
     const objects = searchObjects(q).filter((o) => objectsNow().includes(o)).map((o) => ({ label: o.name, note: fmtLy(len(sub(o.pos, cam.pos))), go: () => lookAtObject(o) }));
     if (rightThere(q)) found.push(...objects.slice(0, 8 - found.length));
