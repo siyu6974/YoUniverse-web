@@ -263,7 +263,7 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
   if (draw.on) setDraw(false); // a draft belongs to the culture and figure it was started in
   const turn = ++activation;
   const c = id ? await getCulture(id) : null;
-  const far = c ? c.constellations.flatMap((k) => [...k.lines.flat(), ...(k.artwork?.anchors.map((a) => a.star) ?? [])]).filter((s) => s >= DEEP_IDS) : [];
+  const far = c ? [...c.constellations.flatMap((k) => [...k.lines.flat(), ...(k.artwork?.anchors.map((a) => a.star) ?? [])]), ...(c.stars ?? []).map((s) => s.star)].filter((s) => s >= DEEP_IDS) : [];
   if (far.length) {
     await deepReady;
     if (turn === activation) await deep?.hold('next', far);
@@ -311,6 +311,7 @@ async function activate(id: string | null, quiet = false): Promise<boolean> {
   renderer.updateLineSet(hiSet, new Float32Array(0));
   updateChip();
   if (!$('drawer').hidden) renderDrawer();
+  if (selectedStar >= 0 && !$('card').hidden) showStarCard(selectedStar); // its name and figure are those of the culture on show
   return true;
 }
 
@@ -457,19 +458,26 @@ function badge(origin: SkyCulture['origin']) {
   return h('span', { class: 'badge ' + (origin === 'ai' ? 'ai' : origin === 'mine' ? 'mine' : '') }, ORIGIN_LABEL[origin]);
 }
 
+/** The name a star has in the culture on show, if that people named it. */
+const localName = (i: number) => active?.stars?.find((s) => s.star === cat.ids[i]);
+
 function showStarCard(i: number) {
   deep?.hold('card', [cat.ids[i]]);
   const p = starPos(cat, i), d = len(sub(p, cam.pos));
   const n = cat.names[i];
   const fig = figureOfStar(i);
   highlight(fig);
+  const local = localName(i);
   const facts = [
-    `${fmtLy(d)} from you`, `${fmtLy(len(p))} from the Sun`, `magnitude ${fmtMag(apparentMagnitude(starAbsMag(cat, i), d))} from here`,
-    n?.[2] ? `spectral type ${n[2]}` : '', cat.hips[i] ? `HIP ${cat.hips[i]}` : '',
+    local && starName(cat, i), n?.[2] ? `spectral type ${n[2]}` : '', cat.hips[i] && starName(cat, i) !== `HIP ${cat.hips[i]}` ? `HIP ${cat.hips[i]}` : '',
   ].filter(Boolean).join(' · ');
   card(
-    h('h3', {}, starName(cat, i)),
-    h('p', { class: 'muted' }, facts),
+    h('h3', {}, local?.name ?? starName(cat, i)),
+    h('p', {}, `Magnitude ${fmtMag(apparentMagnitude(starAbsMag(cat, i), d))}`),
+    h('p', {}, `${fmtLy(d)} from you`),
+    facts && h('p', { class: 'muted' }, facts),
+    local && h('p', { class: 'muted' }, `Named by ${active!.name}${len(sub(active!.vantage.pos, cam.pos)) > NEAR ? ', as seen from their home' : ''} `, badge(active!.origin)),
+    local?.note && h('p', { class: 'story' }, local.note),
     fig && h('p', {}, h('strong', {}, fig.c.name), fig.c.native ? ` · ${fig.c.native}` : '', active ? ` · ${active.name}` : ''),
     fig?.c.story && h('p', { class: 'story' }, fig.c.story),
     h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => flyToStar(i) }, 'Fly to this star')),
@@ -565,6 +573,9 @@ function lookAtStar(i: number) {
   showStarCard(i);
 }
 
+/** Lower case with single spaces for punctuation and one in front, so that a match starts at the start of a word. */
+const plainWords = (s: string) => ' ' + s.toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 function runSearch(query: string) {
   const q = query.trim().toLowerCase();
   found = [];
@@ -575,6 +586,11 @@ function runSearch(query: string) {
       if (f.fade >= 0.05 && (f.c.name.toLowerCase().includes(q) || f.c.native?.toLowerCase().includes(q))) {
         found.push({ label: f.c.name, note: `figure · ${active!.name}`, go: () => { highlight(f); showFigureCard(f); lookAtFigure(f); } });
       }
+    }
+    for (const s of active?.stars ?? []) {
+      if (found.length >= 5) break;
+      const i = starIdx(s.star);
+      if (i >= 0 && plainWords(s.name).includes(plainWords(q))) found.push({ label: s.name, note: `star · ${active!.name}`, go: () => lookAtStar(i) });
     }
     const objects = searchObjects(q).filter((o) => objectsNow().includes(o)).map((o) => ({ label: o.name, note: fmtLy(len(sub(o.pos, cam.pos))), go: () => lookAtObject(o) }));
     if (rightThere(q)) found.push(...objects.slice(0, 8 - found.length));
@@ -1735,7 +1751,7 @@ function drawOverlay(now: number, odpr: number) {
   if (selectedStar >= 0) ring(selectedStar, 11, 'rgba(255,214,130,0.95)');
   if (hoverStar >= 0 && hoverStar !== selectedStar) {
     const s = ring(hoverStar, 9, 'rgba(255,255,255,0.55)');
-    if (s) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillText(starName(cat, hoverStar), s.x, s.y - 18); }
+    if (s) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillText(localName(hoverStar)?.name ?? starName(cat, hoverStar), s.x, s.y - 18); }
   }
   if (draw.on && draw.start >= 0) {
     const s = ring(draw.start, 12, 'rgba(150,255,190,0.95)');

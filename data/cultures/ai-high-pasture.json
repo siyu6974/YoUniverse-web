@@ -14,6 +14,27 @@
     ],
     "label": "near HIP 60449"
   },
+  "stars": [
+    {"star":60265,"name":"The Day Drover","note":"The sun of the Reckoners. He takes the whole flock over the ridge every evening and has not lost one yet."},
+    {"star":60424,"name":"The Last Drop","note":"The brightest thing in the night. My aunt says it is from her ewes."},
+    {"star":68484,"name":"The Sling Stone","note":"It has not been thrown. Ask any wolf."},
+    {"star":59441,"name":"Leads-Them-Up","note":"When she clears the ridge at dawn, pack the tent."},
+    {"star":62240,"name":"The Fourth Knot","note":"If you cannot count as far as this one, there is fog coming."},
+    {"star":60531,"name":"Thunderhorn's Temper","note":"Where the horn is thickest, and so was he."},
+    {"star":59017,"name":"The Drunkard's Notch","note":"A bad cut that has held longer than any good one."},
+    {"star":30365,"name":"The Great Hock","note":"My grandfather's dog had two of these. Your grandfather's had none."},
+    {"star":60668,"name":"The Lap Coal","note":"It has never gone out, and she has never said who lit it."},
+    {"star":62488,"name":"Tashi's Head","note":"Bright, and nothing in it."},
+    {"star":66448,"name":"Good Dog","note":"He comes when he is called, about a month later."},
+    {"star":57764,"name":"The First Bend","note":"Tighten the loads here, not after."},
+    {"star":24378,"name":"The Lost Cart","note":"My uncle's. He never had a cart."},
+    {"star":67787,"name":"Nobody's Beast","note":"It is on the rope in the count and not on the rope in the morning."},
+    {"star":65270,"name":"The Added Stone","note":"Every drover leaves one on the cairn. This one was left by somebody tall."},
+    {"star":80520,"name":"The Red Tip","note":"The first star that a child learns to find, and the last that an old man can still see."},
+    {"star":71635,"name":"Hide-the-Salt","note":"Both a name and good advice."},
+    {"star":67252,"name":"The Grip","note":"Worn smooth by a hand bigger than yours."},
+    {"star":61597,"name":"First Family","note":"Every family points at it and says the same thing."}
+  ],
   "constellations": [
     {"id":"sky-yak","name":"The Winter Yak","story":"The old bull in his full winter coat, head down into the wind, carrying the snow on his back so it does not have to fall on us. When he stands clear of the ridge at dusk the high grass is finished and it is time to go down.","lines":[[56481,46382,39318,42904,59549],[39318,54016],[42904,55598]],"approach":"idea","artwork":{"src":"cultures/ai-high-pasture/sky-yak.svg","anchors":[{"uv":[0.3157,0.2998],"star":56481},{"uv":[0.8654,0.6485],"star":59549},{"uv":[0.3804,0.8106],"star":54016}]}},
     {"id":"grandfathers-dog","name":"Grandfather's Dog","story":"Everybody's grandfather had the biggest dog on the mountain, and this is it. It ate a sheep a week, slept across the whole tent door and once stared down an avalanche. Ask whose grandfather and you will be here until morning.","lines":[[51027,39793,26246,24785,25920],[26246,57867],[24785,36990]],"approach":"idea","artwork":{"src":"cultures/ai-high-pasture/grandfathers-dog.svg","anchors":[{"uv":[0.815,0.4464],"star":51027},{"uv":[0.2233,0.269],"star":25920},{"uv":[0.3054,0.7678],"star":36990}]}},

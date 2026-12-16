@@ -14,6 +14,27 @@
     ],
     "label": "near HIP 112519"
   },
+  "stars": [
+    {"star":112161,"name":"Leaf-Warmer","note":"The sun of the Canopy Tellers. It is the only light that gets in without being asked."},
+    {"star":5361,"name":"The Big Fig","note":"The brightest thing in the night. Tikki says it is not ripe yet."},
+    {"star":115382,"name":"The Little Fig","note":"Ripe on a different day, according to Tikki."},
+    {"star":11734,"name":"The Old Teller","note":"She has been about to finish the story for as long as anyone remembers."},
+    {"star":98940,"name":"Tikki's Eye","note":"It is always on something that belongs to somebody else."},
+    {"star":24378,"name":"The Hinge","note":"Where the caiman's jaws meet. Tikki has stood on it once and recommends it to others."},
+    {"star":27919,"name":"The Caiman's Chin","note":"It glows like a coal, low over the water. It is not a log."},
+    {"star":81831,"name":"Not-Yours","note":"What the fruit hook is always reaching for."},
+    {"star":74869,"name":"Nearly-Yours","note":"What the fruit hook usually gets."},
+    {"star":30365,"name":"The Good Fire","note":"A fire anybody may sit at, if they bring something."},
+    {"star":117660,"name":"The Cook's Breath","note":"Halfway up the smoke. If you can smell the fish from here, you are late."},
+    {"star":5916,"name":"The Wide Eye","note":"The cat keeps the other one half shut, so that you will think she is asleep."},
+    {"star":112757,"name":"The Knot","note":"The one star that never moves. The spider tied it herself."},
+    {"star":4417,"name":"Hold-Tight","note":"What every mother says before she jumps."},
+    {"star":15824,"name":"The High Fork","note":"Climb as far as this and no farther."},
+    {"star":101878,"name":"The Spinner","note":"The seed inside the wing. Bet on it and Tikki will move it."},
+    {"star":101768,"name":"Nobody's Fig","note":"It hangs in no story. Tikki says it is his, which is how you know it is not."},
+    {"star":105387,"name":"Bee-Quiet","note":"The torch that puts the bees to sleep, and once put Tikki to sleep as well."},
+    {"star":9618,"name":"The Dropped Rind","note":"Somebody ate up there and did not clean up."}
+  ],
   "constellations": [
     {"id":"anteater","name":"The Anteater","story":"All nose at one end and all tail at the other, with very little in the middle to do the thinking. Tikki sold him the Ants' Road for a basket of figs. He is still walking along it, eating, and has not yet noticed that it has no end.","lines":[[68484,60531,52268,47719,44689],[52268,59017],[47719,54304]],"approach":"idea","artwork":{"src":"cultures/ai-canopy-tellers/anteater.svg","anchors":[{"uv":[0.1917,0.6592],"star":68484},{"uv":[0.9042,0.4743],"star":44689},{"uv":[0.6466,0.7401],"star":54304}]}},
     {"id":"hornbill","name":"The Hornbill","story":"He carries his beak in front of him like a man carrying a canoe. Tikki told him the casque on top was a second beak growing in, and he has held his head very still ever since, waiting for it.","lines":[[26246,25218,20021,16294],[20021,19119,17812]],"approach":"idea","artwork":{"src":"cultures/ai-canopy-tellers/hornbill.svg","anchors":[{"uv":[0.4237,0.2791],"star":25218},{"uv":[0.7762,0.7761],"star":16294},{"uv":[0.27,0.6848],"star":17812}]}},

@@ -29,6 +29,9 @@ export interface Vantage {
   up?: Vec3;
 }
 
+/** What a people call a star, and what they say about it. */
+export interface NamedStar { star: number; name: string; note?: string }
+
 export interface SkyCulture {
   format: 'youniverse-culture';
   v: 1;
@@ -40,6 +43,7 @@ export interface SkyCulture {
   license?: string;
   source?: string;
   vantage: Vantage;
+  stars?: NamedStar[];
   constellations: Constellation[];
 }
 
@@ -119,6 +123,14 @@ export function sanitizeCulture(raw: unknown, opts: { trusted?: boolean; knownSt
   if (Array.isArray(up) && up.length === 3 && up.every(finite)) {
     const l = Math.hypot(up[0], up[1], up[2]);
     if (l > 1e-6 && l < 1e6) culture.vantage.up = [up[0] / l, up[1] / l, up[2] / l];
+  }
+  if (Array.isArray(r.stars)) {
+    const stars = new Map<number, NamedStar>();
+    for (const s of r.stars.slice(0, 400) as Record<string, unknown>[]) {
+      const name = str(s?.name, 60), note = str(s?.note, 300), star = s?.star as number;
+      if (name && Number.isInteger(star) && known(star) && !stars.has(star)) stars.set(star, { star, name, ...(note ? { note } : {}) });
+    }
+    if (stars.size) culture.stars = [...stars.values()];
   }
   for (const k of ['author', 'description', 'license', 'source'] as const) {
     const v = str(r[k], k === 'description' ? 2000 : 300);

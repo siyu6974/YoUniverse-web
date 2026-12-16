@@ -14,6 +14,27 @@
     ],
     "label": "near HIP 29711"
   },
+  "stars": [
+    {"star":29638,"name":"The Furnace","note":"The sun of the Sennari. Sensible people sleep through it."},
+    {"star":30365,"name":"The First Gather","note":"The brightest glass ever lifted from a furnace. It has not been priced, because nobody has dared to ask."},
+    {"star":25273,"name":"The Guide's Price","note":"It goes up with the star and does not come down with it."},
+    {"star":27919,"name":"The Amber Beast","note":"Sold twice in one night, both times to the same man."},
+    {"star":24378,"name":"The Caravan Master","note":"He has been promising the next well since the first one."},
+    {"star":29388,"name":"The Seventh Beast","note":"Seventh in line and last to be fed."},
+    {"star":30093,"name":"The Snake's Eye","note":"It found the shade before you did."},
+    {"star":28913,"name":"The Post Lamp","note":"The oil is paid for by whichever inn is worst."},
+    {"star":33492,"name":"The Stray","note":"It walks on no rope. Every trader will tell you that it is his."},
+    {"star":30593,"name":"The Glassmaster","note":"He has never dropped a vessel. Ask the boy."},
+    {"star":30251,"name":"The Family Bucket","note":"You may borrow it. You may not ask what it costs."},
+    {"star":68484,"name":"The Bucket's Lip","note":"The first place to look for a crack."},
+    {"star":60531,"name":"The Rope Knot","note":"Tied by a man who has since moved to another town."},
+    {"star":33073,"name":"The Creditor","note":"Old, orange and in no hurry."},
+    {"star":29137,"name":"The Unfair Load","note":"She will stand when it is divided properly."},
+    {"star":26569,"name":"The Peg Thief","note":"Count your tent pegs when it rises."},
+    {"star":30270,"name":"The Drover's Fist","note":"It has held on to the whip so long that nobody can tell where the hand ends and the whip begins."},
+    {"star":23630,"name":"The Moth's Lamp","note":"It has never bought any oil, and it has never lacked for visitors."},
+    {"star":24249,"name":"The Good Corner","note":"The only corner of the salt that the beasts have not found."}
+  ],
   "constellations": [
     {"id":"lead-camel","name":"The Lead Camel","story":"She walks in front because she remembers every well, and she will not be hurried, sold or spoken to before sunrise. The master has owned her for thirty years and is not sure which of them that makes the property.","lines":[[13813,25542,24619,100021,92565],[25542,28837]],"approach":"idea","artwork":{"src":"cultures/ai-glass-caravan/lead-camel.svg","anchors":[{"uv":[0.2277,0.3402],"star":13813},{"uv":[0.7528,0.4898],"star":100021},{"uv":[0.4162,0.8122],"star":28837}]}},
     {"id":"vulture","name":"The Patient Vulture","story":"He hangs over the road on wide wings and never once flaps, because he has learned that everything comes down to him in the end. The Sennari call him the only honest creditor: he states no terms, charges no interest and always collects.","lines":[[33073,42709,42193,39318,35169],[42193,42904]],"approach":"idea","artwork":{"src":"cultures/ai-glass-caravan/vulture.svg","anchors":[{"uv":[0.1456,0.3981],"star":33073},{"uv":[0.8766,0.3868],"star":35169},{"uv":[0.5013,0.6547],"star":42904}]}},

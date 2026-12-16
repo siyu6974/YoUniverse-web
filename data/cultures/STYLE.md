@@ -50,6 +50,21 @@ What follows from this:
 3. **Name.** Look at the shape and ask what these people would see in it. Do not take a list of names and
    force them onto shapes already found; if a shape suggests nothing, drop it and take another.
 4. **Draw.** Artwork comes last and follows the shape that already exists.
+5. **Name the stars.** When the figures are settled, see "Names for stars" below.
+
+## Names for stars
+
+People name the stars they use, not all of them: the dozen or three brightest, the one that never moves, the odd red
+one. Run `node scripts/name-stars.mjs data/cultures/<file>.json` for the brightest stars from that place, with their
+colour, their figure and where on it they sit. Then add `stars` to the file: `{ "star": id, "name": ..., "note": ... }`.
+
+- **Name their sun first.** It heads the list, marked as home. It is the one star everybody there knows.
+- **Name the ten brightest, and about twenty in all.** `check-culture.mjs` insists on the ten.
+- **Most names say what the star does in its figure**: the hock, the bait, the coal in her lap. Check its place on the
+  line before calling it a tip or a tail. A bright star in no figure gets a name that says so.
+- **Say nothing about the star that is not so.** Red means it is red in the list; brightest means it is first.
+- **The note is one or two short sentences in the voice of the culture**, and adds something the figure's story did not say.
+- **Vary the form**: a thing, a person, a warning, a place on the trail. Do not give every star "The X of Y".
 
 ## The other order: idea first
 

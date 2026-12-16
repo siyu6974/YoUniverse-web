@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeCatalog, nearestStar, pickStar } from '../src/catalog';
 import { decodeCulture, encodeCulture, forLink, polylinesOf, sanitizeCulture, segmentsOf, type SkyCulture } from '../src/culture';
@@ -330,5 +331,30 @@ describe('which way is up', () => {
     const c = (up: unknown) => sanitizeCulture({ format: 'youniverse-culture', vantage: { pos: [0, 0, 0], up }, constellations: [] }).vantage.up;
     expect(c([0, 0, -2])).toEqual([0, 0, -1]);
     for (const bad of [undefined, [0, 0, 0], [0, 1], ['a', 0, 1], [NaN, 0, 1]]) expect(c(bad)).toBeUndefined();
+  });
+});
+
+import { sanitizeCulture as cleanNames } from '../src/culture';
+describe('names for single stars', () => {
+  const base = { format: 'youniverse-culture', v: 1, id: 'x', name: 'X', vantage: { pos: [0, 0, 0] }, constellations: [] };
+  it('are kept when sound, once per star, and dropped when not', () => {
+    const stars = [{ star: 5, name: 'The Hock', note: 'Bright.' }, { star: 5, name: 'Again' }, { star: 6, name: '' }, { star: 99, name: 'Unknown' }, { star: 1.5, name: 'Half' }, null, { star: 7, name: 'A'.repeat(500) }];
+    const c = cleanNames({ ...base, stars }, { knownStar: (id) => id < 50 });
+    expect(c.stars!.map((s) => s.star)).toEqual([5, 7]);
+    expect(c.stars![0]).toEqual({ star: 5, name: 'The Hock', note: 'Bright.' });
+    expect(c.stars![1].name.length).toBe(60);
+  });
+  it('are left out when there are none', () => { expect('stars' in cleanNames({ ...base, stars: 'no' })).toBe(false); });
+  it('travel in a share link', async () => {
+    const c = cleanNames({ ...base, stars: [{ star: 5, name: 'The Hock', note: 'Bright.' }], constellations: [{ id: 'a', name: 'A', lines: [[1, 2]] }] });
+    expect(cleanNames(await decodeCulture(await encodeCulture(c))).stars).toEqual(c.stars);
+  });
+  it('are given in every bundled AI culture, each name and star once', () => {
+    for (const { id } of (JSON.parse(readFileSync('public/cultures/index.json', 'utf8')) as { id: string; origin: string }[]).filter((x) => x.origin === 'ai')) {
+      const raw = JSON.parse(readFileSync(`public/cultures/${id}.json`, 'utf8')), c = cleanNames(raw, { trusted: true });
+      expect(c.stars!.length, id).toBeGreaterThanOrEqual(12);
+      expect(c.stars, id).toEqual(raw.stars);
+      expect(new Set(c.stars!.map((s) => s.name)).size, id).toBe(c.stars!.length);
+    }
   });
 });

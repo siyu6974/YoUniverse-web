@@ -104,8 +104,9 @@ const extraDir = new URL('data/cultures/', root);
 if (existsSync(extraDir)) {
   for (const f of readdirSync(extraDir).filter((x) => x.endsWith('.json')).sort()) {
     const c = JSON.parse(readFileSync(new URL(f, extraDir), 'utf8'));
+    // Ids from a million up are Gaia stars; scripts/check-culture.mjs looks those up.
     for (const con of c.constellations) for (const poly of con.lines) for (const id of poly) {
-      if (!ids.has(id)) throw new Error(`${f}: unknown star id ${id} in ${con.name}`);
+      if (!ids.has(id) && id < 1_000_000) throw new Error(`${f}: unknown star id ${id} in ${con.name}`);
     }
     writeCulture(c);
   }
