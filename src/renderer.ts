@@ -19,6 +19,7 @@ layout(location=2) in vec3 aColor;
 uniform float uLimMag;
 uniform float uPx;
 uniform float uMaxPoint;
+uniform vec4 uShift;  // direction of flight, and how strongly the sky turns blue ahead and red behind
 out vec3 vColor;
 out float vAlpha;
 out float vCore;
@@ -32,6 +33,9 @@ void main() {
   vec3 v = uView * (rel / d);
   float mag = aAbsMag + 5.0 * log(d / 32.6156) * 0.4342944819;
   float lum = pow(10.0, -0.4 * (mag - uLimMag));
+  // Doppler shift: above 1 ahead, where stars are bluer and a little brighter, below 1 behind.
+  float shift = (1.0 + uShift.w * dot(rel / d, uShift.xyz)) / sqrt(1.0 - uShift.w * uShift.w);
+  lum *= pow(shift, 0.7);
   if (lum < 0.2 || v.z > -0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   // Stellarium's point-source model: radius grows as luminance^0.6, so each magnitude is a clear step in size.
   // Stars that would be smaller than the minimum dot keep that size and dim instead.
@@ -39,7 +43,8 @@ void main() {
   vAlpha = min(1.0, rr * rr / 1.44);
   float r = clamp(rr, 1.2, 9.0) * uPx;
   vCore = clamp((r / uPx - 1.5) / 5.0, 0.0, 1.0);
-  vColor = aColor;
+  float hue = clamp(log2(shift) * 0.9, -0.85, 0.85);
+  vColor = mix(aColor, hue > 0.0 ? vec3(0.42, 0.62, 1.0) : vec3(1.0, 0.34, 0.14), abs(hue));
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
   // A star too bright for the largest dot spills the rest of its light into a glow that grows with each magnitude.
   float over = log2(max(rr / 9.0, 1.0));
@@ -183,6 +188,8 @@ export interface Camera {
   up: Vec3;
   /** Head tilt in radians: zero except while the sky turns over to another culture's up. */
   roll: number;
+  /** Direction of flight, and how strongly it colours the stars: 0 at rest, always under 1. */
+  shift?: { dir: Vec3; amount: number };
 }
 
 export interface LineSet { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; fadeBuffer: WebGLBuffer; count: number; }
@@ -402,6 +409,7 @@ export class Renderer {
     gl.uniform1f(this.u(p, 'uLimMag'), limitingMagnitude(cam.fov));
     gl.uniform1f(this.u(p, 'uPx'), this.dpr * Math.max(0.8, Math.min(1.5, this.height / this.dpr / 800)));
     gl.uniform1f(this.u(p, 'uMaxPoint'), this.maxPoint);
+    gl.uniform4f(this.u(p, 'uShift'), ...(cam.shift?.dir ?? [0, 0, 0]), cam.shift?.amount ?? 0);
     gl.bindVertexArray(this.starVao);
     gl.drawArrays(gl.POINTS, 0, this.starCount);
   }
