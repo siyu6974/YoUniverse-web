@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BASE, DEEP, shareAt, THIN } from '../src/edge';
-import { edgeAlong, fitting, headingOf, placer, POLE, rimOf, spotAt, tint, type Spot } from '../src/map';
-import { cameraBasis, cross, dot, len, normalize, scale, sub } from '../src/math';
+import { edgeAlong, fitting, headingOf, inView, placer, POLE, rimOf, spotAt, tint, type Spot } from '../src/map';
+import { add, cameraBasis, cross, dot, len, normalize, scale, sub } from '../src/math';
 
 describe('the map of the known sky', () => {
   it('puts the rim where the warning starts', () => {
@@ -36,6 +36,18 @@ describe('the map of the known sky', () => {
       else expect(headingOf(f, east)).toEqual(east);
     }
     expect(len(headingOf(POLE))).toBeCloseTo(1); // looking straight up as the app opens
+  });
+  it('shows what the screen shows, as far as the edge of the known sky', () => {
+    const B = cameraBasis(1, 0.4), see = (pos: [number, number, number]) => ({ pos, ...B, half: Math.atan(Math.tan(0.5) * 0.5), tall: Math.tan(0.5), rim: 2000 }); // an upright phone
+    const v = see([300, 200, -500]), ahead = inView(v, 0, 0), top = inView(v, 0, 1), side = inView(v, 1, 0);
+    const turned = (p: typeof ahead) => Math.acos(Math.min(1, dot(normalize(sub(p.end, v.pos)), B.forward)));
+    expect(turned(ahead)).toBeCloseTo(0);
+    expect(turned(top)).toBeCloseTo(0.5);
+    expect(turned(side)).toBeCloseTo(v.half);
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) expect(len(inView(v, x, y).end)).toBeCloseTo(2000);
+    // From outside it is even, though some of it misses the known sky.
+    const out = see(add([0, 0, 0], scale(B.forward, -5000)) as [number, number, number]);
+    for (const x of [-1, 0, 1]) expect(len(sub(inView(out, x, 1).end, out.pos))).toBeCloseTo(3000);
   });
   it('makes room for a visitor outside the known sky', () => {
     expect(fitting(100, 2000, [500, 0, 0])).toBeCloseTo(0.05);
