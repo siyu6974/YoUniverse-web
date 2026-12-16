@@ -242,7 +242,7 @@ function updateMap(now: number) {
   if (box.hidden !== hide) box.hidden = hide;
   if ((hide && !chart.open) || now - map.drawnAt < 33) return;
   const B = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), rim = deep ? RIM.deep : RIM.base;
-  const visitor = { pos: cam.pos, ...B, half: Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (cssW / cssH)), rim };
+  const visitor = { pos: cam.pos, ...B, half: Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (cssW / cssH)), tall: Math.tan((cam.fov * Math.PI) / 360), rim };
   if (chart.open) { map.drawnAt = now; return chart.draw(visitor, allOnMap, `${clock.years} ${places.length} ${nebulae?.ready}`); }
   const disc = $<HTMLCanvasElement>('map-disc'), size = map.open || phone ? disc.clientWidth : 0, ratio = Math.min(devicePixelRatio, 2);
   const view = [...cam.pos, cam.yaw, cam.pitch, cam.roll, ...cam.up, cam.fov, cssW, cssH, clock.years, size, ratio, !!deep].join();

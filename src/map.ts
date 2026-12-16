@@ -45,7 +45,7 @@ export function placer({ ahead, turn, tilt, k, x, y }: Hold) {
 export const fitting = (radius: number, rim: number, pos: Vec3) => Math.max(radius, 20) / Math.max(rim, len(pos) * 1.04);
 
 export interface MapThing { pos: Vec3; name: string; kind: 'sun' | 'star' | 'nebula' | 'culture' | 'ai' | 'home'; go?: () => void }
-export interface Visitor { pos: Vec3; forward: Vec3; right: Vec3; up: Vec3; /** Half the width of the view, in radians. */ half: number; rim: number }
+export interface Visitor { pos: Vec3; forward: Vec3; right: Vec3; up: Vec3; /** Half the width of the view, in radians. */ half: number; /** The tangent of half its height. */ tall: number; rim: number }
 /** Where a thing was drawn, and where its name is, if it got one. */
 export interface Spot { thing: MapThing; x: number; y: number; name?: { x: number; w: number } }
 const LOOK = { sun: '255,214,130', star: '215,226,255', nebula: '255,150,150', culture: '255,214,130', ai: '255,150,215', home: '120,230,160' } as const;
@@ -75,13 +75,18 @@ export function drawMap(g: CanvasRenderingContext2D, w: number, h: number, v: Vi
     g.strokeStyle = 'rgba(140,165,255,0.12)'; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke();
   }
   g.strokeStyle = 'rgba(160,185,255,0.75)'; g.lineWidth = u; g.beginPath(); g.ellipse(X, Y, R, R * st, 0, 0, 7); g.stroke();
-  // What is ahead, as far as the edge.
-  const N = 18, me = at(v.pos), reach = (a: number) => { const d = add(scale(v.forward, Math.cos(a)), scale(v.right, Math.sin(a))), e = edgeAlong(v.pos, d, v.rim); return { e, p: at(add(v.pos, scale(d, e.inside ? e.far! : Math.max(v.rim, len(v.pos)) * 0.12))) }; };
-  for (let i = 0; i < N; i++) {
-    const a = reach(v.half * ((2 * i) / N - 1)), b = reach(v.half * ((2 * (i + 1)) / N - 1));
-    g.fillStyle = `rgba(${tint(a.e)},0.2)`; g.beginPath(); g.moveTo(me.x, me.y); g.lineTo(a.p.x, a.p.y); g.lineTo(b.p.x, b.p.y); g.fill();
-    g.strokeStyle = `rgba(${tint(a.e)},0.9)`; g.lineWidth = u * 1.3; g.beginPath(); g.moveTo(a.p.x, a.p.y); g.lineTo(b.p.x, b.p.y); g.stroke();
+  // What is in view, as far as the edge: a pyramid from the visitor, as wide and as tall as the screen shows, ending on the ball.
+  const N = 10, me = at(v.pos), tall = v.tall, wide = Math.tan(v.half);
+  const reach = (x: number, y: number) => { const d = normalize(add(v.forward, add(scale(v.right, x * wide), scale(v.up, y * tall)))), e = edgeAlong(v.pos, d, v.rim); return { e, p: at(add(v.pos, scale(d, e.inside ? e.far! : Math.max(v.rim, len(v.pos)) * 0.12))) }; };
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]], line = (x0: number, y0: number, x1: number, y1: number) => Array.from({ length: N + 1 }, (_, i) => reach(x0 + ((x1 - x0) * i) / N, y0 + ((y1 - y0) * i) / N));
+  const sides = corners.map(([x, y], i) => { const [p, q] = corners[(i + 1) % 4]; return line(x, y, p, q); }), colour = tint(reach(0, 0).e);
+  for (const side of sides) {
+    g.fillStyle = `rgba(${colour},0.07)`; g.beginPath(); g.moveTo(me.x, me.y); for (const { p } of side) g.lineTo(p.x, p.y); g.fill();
+    g.strokeStyle = `rgba(${colour},0.45)`; g.lineWidth = u * 0.7; g.beginPath(); g.moveTo(me.x, me.y); g.lineTo(side[0].p.x, side[0].p.y); g.stroke();
   }
+  g.fillStyle = `rgba(${colour},0.16)`; g.beginPath(); for (const { p } of sides.flat()) g.lineTo(p.x, p.y); g.fill();
+  if (big) for (const t of [-1 / 3, 1 / 3]) for (const across of [line(-1, t, 1, t), line(t, -1, t, 1)]) { g.strokeStyle = `rgba(${colour},0.25)`; g.lineWidth = 1; g.beginPath(); for (const { p } of across) g.lineTo(p.x, p.y); g.stroke(); }
+  for (const side of sides) for (let i = 0; i < N; i++) { const p = side[i], q = side[i + 1]; g.strokeStyle = `rgba(${tint(p.e)},0.9)`; g.lineWidth = u * 1.2; g.beginPath(); g.moveTo(p.p.x, p.p.y); g.lineTo(q.p.x, q.p.y); g.stroke(); }
   const stem = (p: Vec3, rgb: string, strong: number) => {
     const a = at(p), b = at(onFloor(p));
     g.strokeStyle = `rgba(${rgb},${(a.high >= 0 ? 0.55 : 0.28) * strong})`; g.lineWidth = u * 0.8; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
