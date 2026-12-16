@@ -6,18 +6,19 @@
 //     --count N        how many candidates (default 12)
 //     --seed N         change it for a different set (default 1)
 //     --avoid file     a culture JSON whose stars are already taken; they are left out
-//     --maxmag M       faintest star to use (default 4.8; wide uses 3.0, tiny 4.2)
+//     --maxmag M       faintest star to use (default 4.8; wide uses 3.0, tiny 3.5)
 //     --sheet out.png  also render the candidates as a numbered contact sheet to look at
 //
 // Approaches:
 //   patch    a random patch of random size (about 4 to 40 degrees across); its brightest stars are joined
 //   wide     a very large patch using only the brightest stars: big asterisms that span a quarter of the sky
-//   tiny     pairs and triples of close bright stars
+//   tiny     groups of three or four close bright stars
 //   regions  the sky split into even cells, one candidate per cell: guarantees coverage
 // Each candidate is joined as a chain, a branching tree or a shape with a closed loop, chosen at random in
 // roughly the proportions found in Earth's sky cultures (see data/cultures/STYLE.md).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { hasDeepSky, skyFrom } from './sky.mjs';
 
 const root = new URL('../', import.meta.url);
 const args = process.argv.slice(2);
@@ -25,27 +26,16 @@ const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 
 const [x, y, z] = args.slice(0, 3).map(Number);
 if (![x, y, z].every(Number.isFinite)) { console.error('usage: node scripts/propose-figures.mjs <x> <y> <z> [--approach patch|wide|tiny|regions] [--count N] [--seed N] [--avoid culture.json] [--sheet out.png]'); process.exit(1); }
 const approach = opt('approach', 'patch'), count = Number(opt('count', 12));
-const maxMag = Number(opt('maxmag', approach === 'wide' ? 3.0 : approach === 'tiny' ? 4.2 : 4.8));
+const maxMag = Number(opt('maxmag', approach === 'wide' ? 3.0 : approach === 'tiny' ? 3.5 : 4.8));
 let seed = Number(opt('seed', 1)) * 2654435761 >>> 0 || 1;
 const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
 const between = (a, b) => a + (b - a) * rnd();
 
-const buf = readFileSync(new URL('public/data/stars.bin', root));
-const meta = new Uint32Array(readFileSync(new URL('public/data/meta.bin', root)).buffer.slice(0));
-const names = JSON.parse(readFileSync(new URL('public/data/names.json', root), 'utf8')).names;
 const taken = new Set();
 if (opt('avoid')) for (const k of JSON.parse(readFileSync(opt('avoid'), 'utf8')).constellations ?? []) for (const id of k.lines.flat()) taken.add(id);
 
-const stars = [];
-for (let i = 0; i < buf.length / 20; i++) {
-  const dx = buf.readFloatLE(i * 20) - x, dy = buf.readFloatLE(i * 20 + 4) - y, dz = buf.readFloatLE(i * 20 + 8) - z;
-  const d = Math.hypot(dx, dy, dz);
-  const mag = buf.readFloatLE(i * 20 + 12) + 5 * Math.log10(Math.max(d, 1e-6) / 32.6156);
-  if (mag > maxMag || d < 0.5 || taken.has(meta[i * 2])) continue; // d < 0.5: the home star itself
-  const nm = names[i];
-  stars.push({ id: meta[i * 2], name: nm?.[0] || nm?.[1] || '', dir: [dx / d, dy / d, dz / d], mag });
-}
-stars.sort((a, b) => a.mag - b.mag);
+if (!hasDeepSky) console.log('warning: public/data/deep is missing, so bright Gaia stars are left out');
+const stars = skyFrom([x, y, z], maxMag).filter((s) => s.d >= 0.5 && !taken.has(s.id)); // d < 0.5: the home star itself
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const ang = (a, b) => (Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) * 180) / Math.PI;
 const randomDir = () => { const u = between(-1, 1), t = between(0, Math.PI * 2), s = Math.sqrt(1 - u * u); return [s * Math.cos(t), s * Math.sin(t), u]; };
@@ -117,7 +107,7 @@ function polylines(edges) {
 const used = new Set();
 function build(centre, radius, n, kind) {
   const inside = stars.filter((s) => !used.has(s.id) && ang(s.dir, centre) <= radius).slice(0, n);
-  if (inside.length < Math.min(n, kind === 'tiny' ? 2 : 4)) return null;
+  if (inside.length < Math.min(n, kind === 'tiny' ? 3 : 4)) return null;
   const how = inside.length <= 3 ? 'chain' : kind;
   const edges = how === 'chain' ? chain(inside) : how === 'loop' ? loop(inside) : mst(inside);
   const longest = Math.max(...edges.map(([a, b]) => ang(inside[a].dir, inside[b].dir)));
@@ -140,7 +130,7 @@ if (approach === 'regions') {
     // Most patches are centred on a bright star, because that is what catches the eye first.
     const centre = rnd() < 0.7 ? stars[Math.floor(rnd() * rnd() * Math.min(stars.length, 400))].dir : randomDir();
     const c = approach === 'wide' ? build(centre, between(22, 42), Math.round(between(5, 9)), pickKind())
-      : approach === 'tiny' ? build(centre, between(1.5, 5), rnd() < 0.5 ? 2 : 3, 'tiny')
+      : approach === 'tiny' ? build(centre, between(1.5, 5), rnd() < 0.5 ? 3 : 4, 'tiny')
       : build(centre, Math.exp(between(Math.log(2.5), Math.log(20))), Math.round(between(4, 13)), pickKind());
     if (c && (approach !== 'wide' || c.span > 30)) out.push(c);
   }

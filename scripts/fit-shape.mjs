@@ -19,6 +19,7 @@
 // A match scores well when its stars are bright and sit close to the sketch.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { hasDeepSky, skyFrom } from './sky.mjs';
 
 const root = new URL('../', import.meta.url);
 const args = process.argv.slice(2);
@@ -30,22 +31,13 @@ const P = sketch.points, count = Number(opt('count', 6)), minSpan = Number(opt('
 const maxMag = Number(opt('maxmag', 4.6)), mirrorOk = !args.includes('--no-mirror'), upright = opt('upright') ? Number(opt('upright')) : null;
 if (!Array.isArray(P) || P.length < 3 || P.length > 16) { console.error('the sketch needs 3 to 16 points'); process.exit(1); }
 
-const buf = readFileSync(new URL('public/data/stars.bin', root));
-const meta = new Uint32Array(readFileSync(new URL('public/data/meta.bin', root)).buffer.slice(0));
 const taken = new Set();
 if (opt('avoid')) {
   const free = new Set((opt('free', '') || '').split(',').filter(Boolean));
   for (const k of JSON.parse(readFileSync(opt('avoid'), 'utf8')).constellations ?? []) if (!free.has(k.id)) for (const id of k.lines.flat()) taken.add(id);
 }
-const stars = [];
-for (let i = 0; i < buf.length / 20; i++) {
-  const dx = buf.readFloatLE(i * 20) - x, dy = buf.readFloatLE(i * 20 + 4) - y, dz = buf.readFloatLE(i * 20 + 8) - z;
-  const d = Math.hypot(dx, dy, dz);
-  const mag = buf.readFloatLE(i * 20 + 12) + 5 * Math.log10(Math.max(d, 1e-6) / 32.6156);
-  if (mag > maxMag || d < 0.5 || taken.has(meta[i * 2])) continue;
-  stars.push({ id: meta[i * 2], dir: [dx / d, dy / d, dz / d], mag });
-}
-stars.sort((a, b) => a.mag - b.mag);
+if (!hasDeepSky) console.log('warning: public/data/deep is missing, so bright Gaia stars are left out');
+const stars = skyFrom([x, y, z], maxMag).filter((s) => s.d >= 0.5 && !taken.has(s.id));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (v) => { const l = Math.hypot(...v); return v.map((q) => q / l); };
