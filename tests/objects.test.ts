@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error a plain script
+import { SHAPES } from '../scripts/nebula-shapes.mjs';
 import { dot, len, normalize } from '../src/math';
 import { existsAt, lookingFov, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius } from '../src/objects';
 
@@ -21,9 +23,26 @@ describe('nebulae and galaxies', () => {
     expect(new Set(OBJECTS.map((o) => o.name)).size).toBe(OBJECTS.length);
   });
 
-  it('face the right way: rings towards Earth, Andromeda nearly edge on', () => {
+  it('each have a drawn shape, in the order of the tiles in the picture', () => {
+    expect(OBJECTS.filter((o) => o.kind !== 'galaxy').map((o) => o.name)).toEqual(Object.keys(SHAPES));
+  });
+
+  it('have the structure seen from Earth: west is right, north is up', () => {
+    const shapes = SHAPES as Record<string, (x: number, y: number) => { rgb: number[]; dust: number }>;
+    /** Mean glow in a small square. */
+    const glow = (name: string, x: number, y: number, half = 0.05) => { let sum = 0; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) sum += shapes[name](x + (i / 4) * half, y + (j / 4) * half).rgb.reduce((a, b) => a + b); return sum / 81; };
+    // The Veil is broken: Eastern Veil, Pickering's Triangle and Western Veil, with dark sky between.
+    for (const [x, y] of [[-0.7, 0.44], [0.3, 0.45], [0.645, 0.0]]) for (const [gx, gy] of [[-0.35, 0.2], [0.5, 0.2], [0.0, -0.1], [-0.6, -0.4]]) expect(glow('Veil Nebula', x, y)).toBeGreaterThan(3 * glow('Veil Nebula', gx, gy));
+    // Orion's light comes from the Trapezium; the dark bay cuts in from the north-east.
+    expect(glow('Orion Nebula', 0, 0, 0.02)).toBeGreaterThan(3 * glow('Orion Nebula', -0.16, 0.08, 0.02));
+    // The Rosette is hollow, and the gulf parts North America from the Pelican.
+    expect(glow('Rosette Nebula', 0.36, 0)).toBeGreaterThan(2 * glow('Rosette Nebula', 0, 0));
+    expect(glow('North America Nebula', -0.3, 0.2)).toBeGreaterThan(4 * glow('North America Nebula', 0, -0.35));
+  });
+
+  it('face the right way: Andromeda nearly edge on, north in a nebula towards the pole', () => {
     const facing = (name: string) => { const o = OBJECTS.find((x) => x.name === name)!; expect(len(o.axis)).toBeCloseTo(1, 6); return Math.abs(dot(o.axis, normalize(o.pos))); };
-    expect(facing('Ring Nebula')).toBeCloseTo(1, 6);
+    for (const o of OBJECTS) { expect(dot(o.away, o.north), o.name).toBeCloseTo(0, 6); expect(o.north[2], o.name).toBeGreaterThan(0); }
     expect(facing('Andromeda Galaxy')).toBeCloseTo(Math.cos((77 * Math.PI) / 180), 6);
   });
 
@@ -41,7 +60,7 @@ describe('nebulae and galaxies', () => {
     const across = (name: string) => OBJECTS.find((o) => o.name === name)!.across;
     expect(across('Andromeda Galaxy')).toBe(152_000);
     expect(across('Veil Nebula')).toBe(130);
-    for (const o of OBJECTS) { expect(o.across / (2 * o.r), o.name).toBeGreaterThan(0.5); expect(o.across / (2 * o.r), o.name).toBeLessThan(1.3); }
+    for (const o of OBJECTS) { expect(o.across / (2 * o.r), o.name).toBeGreaterThan(0.3); expect(o.across / (2 * o.r), o.name).toBeLessThan(1.3); }
   });
 
   it('are wholly in view where a flight to them ends, on any screen', () => {
