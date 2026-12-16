@@ -17,6 +17,7 @@ const culture = (): SkyCulture => ({
   constellations: [{ id: 'k1', name: 'Heron', story: 'A bird.', lines: [[100, 101, 102]] }],
 });
 
+import { lineStrength } from '../src/shape';
 describe('magnitudes', () => {
   it('equals absolute magnitude at 10 parsecs', () => expect(apparentMagnitude(4.83, 32.6156)).toBeCloseTo(4.83, 5));
   it('gives the Sun about -26.7 from 1 AU', () => expect(apparentMagnitude(4.83, 1 / 63241.1)).toBeCloseTo(-26.74, 1));
@@ -356,5 +357,17 @@ describe('names for single stars', () => {
       expect(c.stars, id).toEqual(raw.stars);
       expect(new Set(c.stars!.map((s) => s.name)).size, id).toBe(c.stars!.length);
     }
+  });
+});
+
+describe('lines and pictures together', () => {
+  it('draws lines faintly under a picture and fully without one', () => {
+    expect(lineStrength(1, 0)).toBe(1);
+    expect(lineStrength(1, 1)).toBeCloseTo(0.3);
+    expect(lineStrength(0.5, 0.5)).toBeCloseTo(0.15);
+    expect(lineStrength(0, 0)).toBe(0);
+  });
+  it('brings the lines back as the picture fades before its figure', () => {
+    expect(lineStrength(0.8, 0.4)).toBeGreaterThan(lineStrength(0.8, 0.8));
   });
 });
