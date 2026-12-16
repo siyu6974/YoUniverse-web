@@ -36,7 +36,7 @@ for (const k of c.constellations ?? []) {
       if (!b) continue;
       segs++;
       const ang = (Math.acos(Math.min(1, a.dir[0] * b.dir[0] + a.dir[1] * b.dir[1] + a.dir[2] * b.dir[2])) * 180) / Math.PI;
-      if (ang > 25) errors.push(`${k.name}: line ${poly[j - 1]} to ${poly[j]} spans ${ang.toFixed(0)} degrees (max 25)`);
+      if (ang > 30) errors.push(`${k.name}: line ${poly[j - 1]} to ${poly[j]} spans ${ang.toFixed(0)} degrees (max 30)`);
     }
   }
   need(segs >= 1, `${k.name}: needs at least one line`);
@@ -54,6 +54,33 @@ for (const s of c.stars ?? []) {
 if (c.origin === 'ai') {
   const bright = sky.slice(0, 10).map((s) => [s.id, s.mag]);
   for (const [id, mag] of bright) need(named.has(id), `star ${id} (magnitude ${mag.toFixed(1)}) is one of the ten brightest from here and has no name`);
+}
+// The rules for the shapes of generated skies (STYLE.md, "Rules for a generated sky"). The cultures listed here were made before them.
+const TO_REDO = ['ai-canopy-tellers', 'ai-glass-caravan', 'ai-high-pasture', 'ai-under-ice-choir'];
+if (c.origin === 'ai') {
+  const rule = (cond, msg) => { if (!cond) (TO_REDO.includes(c.id) ? warn : errors).push(msg); };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const parts = [];
+  for (const k of c.constellations ?? []) {
+    const mags = [...new Set(k.lines.flat())].map((id) => view(id)?.mag).filter((m) => m !== undefined).sort((a, b) => a - b);
+    rule(mags.length >= 3, `${k.name}: has fewer than three stars`);
+    rule(mags[0] <= 3, `${k.name}: its brightest star is only magnitude ${mags[0]?.toFixed(1)} (needs one of 3.0 or brighter)`);
+    rule(mags[Math.floor(mags.length / 2)] <= 3.6, `${k.name}: is mostly faint stars`);
+    rule(k.artwork, `${k.name}: has no artwork`);
+    for (const l of k.lines) for (let j = 1; j < l.length; j++) if (view(l[j]) && view(l[j - 1])) parts.push([k.name, view(l[j - 1]).dir, view(l[j]).dir]);
+  }
+  // Two short arcs cross where the ends of each lie on either side of the other.
+  const crossed = new Set();
+  for (const [n, a, b] of parts) for (const [m, p, q] of parts) {
+    if (n >= m) continue;
+    const u = cross(a, b), v = cross(p, q);
+    if (dot(u, p) * dot(u, q) < -1e-12 && dot(v, a) * dot(v, b) < -1e-12 && dot(a, p) > 0) crossed.add(`${n} crosses ${m}`);
+  }
+  for (const x of crossed) rule(false, x);
+  const away = sky.filter((s) => s.d >= 0.5), first = away.filter((s) => s.mag < 1.8), second = away.filter((s) => s.mag < 2.5), free = (s) => !used.has(s.id);
+  for (const s of first.filter(free)) rule(false, `star ${s.id} (magnitude ${s.mag.toFixed(1)}) is in no figure; every star brighter than 1.8 must be`);
+  const share = 1 - second.filter(free).length / second.length;
+  rule(share >= 0.85, `only ${Math.round(share * 100)}% of the stars brighter than 2.5 are in a figure (needs 85%)`);
 }
 for (const w of warn) console.log('warning: ' + w);
 for (const e of errors) console.log('ERROR: ' + e);

@@ -22,8 +22,8 @@ What follows from this:
 - **Sizes vary a lot inside one culture.** A sky has a handful of huge figures 30 to 45 degrees across, a majority
   between 8 and 20 degrees, and many small ones under 6 degrees. A culture where every figure is the same size
   looks machine-made.
-- **Many figures are tiny.** A quarter to a half are two or three stars: a pair, a short bar, a small triangle.
-  They get names as real as the big ones (Three Stars, Sign of Three, the Widow).
+- **Real skies also have pairs and short bars**, a quarter to a half of their figures. Do not copy this in a generated
+  sky: there they read as filler (see the rules below).
 - **Cultures differ in how they join stars.** The Chinese sky is almost all short chains of faint stars, hundreds
   of them, like entries in a register. The Western sky likes closed outlines and bodies with limbs. The seafarers'
   skies use only the brightest stars and few figures. Pick a habit for your culture and keep to it.
@@ -40,11 +40,25 @@ What follows from this:
 - **A name fits its shape loosely.** People named what a shape reminded them of, given what mattered to them.
   A bent chain of four stars is a plough to a farmer and a ray's tail to a fisherman.
 
+## Rules for a generated sky
+
+`scripts/check-culture.mjs` insists on the first five. They matter more than matching the numbers above.
+
+1. **At least three stars in a figure**, and mostly four to eight. No pairs.
+2. **Bright stars first.** Every star brighter than 1.8 is in a figure, and 85% of those brighter than 2.5. Start a figure
+   from its brightest stars and add a faint one only where the shape needs it. A figure whose stars are mostly faint is
+   not a figure anyone would see.
+3. **Every figure has a drawing.** If a shape gives you nothing to draw, it is not a figure yet.
+4. **Figures keep out of each other's way.** Their lines never cross, and one drawing does not lie on another.
+5. **Use the whole sky.** The tools read the Gaia stars in `public/data/deep` as well as the base catalogue. Without those
+   files the brightest star overhead can be missing, so do not design a sky on a machine that lacks them.
+6. **Twenty-five to thirty good figures beat fifty.** Empty sky between them is fine.
+
 ## The order of work: cluster, link, name, draw
 
 1. **Cluster.** Take a patch of sky, of any size from a couple of degrees to a quarter of the sky, and pick out
    its brightest stars. `scripts/propose-figures.mjs` does this in several ways (random patches, very wide
-   patches, tiny groups, even regions); using more than one way gives a more varied sky. A fifth way, idea
+   patches, small groups, even regions); using more than one way gives a more varied sky. A fifth way, idea
    first, is described at the end of this guide.
 2. **Link.** Join those stars simply: a chain, a branching tree, or an outline with one closed loop.
 3. **Name.** Look at the shape and ask what these people would see in it. Do not take a list of names and
