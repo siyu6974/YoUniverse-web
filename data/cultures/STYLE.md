@@ -42,12 +42,14 @@ What follows from this:
 
 ## Rules for a generated sky
 
-`scripts/check-culture.mjs` insists on the first five. They matter more than matching the numbers above.
+`scripts/check-culture.mjs` insists on the first three and on lines that do not cross; look at the rest in the app. They
+matter more than matching the numbers above.
 
 1. **At least three stars in a figure**, and mostly four to eight. No pairs.
 2. **Bright stars first.** Every star brighter than 1.8 is in a figure, and 85% of those brighter than 2.5. Start a figure
    from its brightest stars and add a faint one only where the shape needs it. A figure whose stars are mostly faint is
-   not a figure anyone would see.
+   not a figure anyone would see: its brightest must reach magnitude 3.0, and half of them 3.6. No link is longer than
+   30 degrees.
 3. **Every figure has a drawing.** If a shape gives you nothing to draw, it is not a figure yet.
 4. **Figures keep out of each other's way.** Their lines never cross, and one drawing does not lie on another.
 5. **Use the whole sky.** The tools read the Gaia stars in `public/data/deep` as well as the base catalogue. Without those
@@ -96,7 +98,7 @@ Use this for the handful of centrepieces of a culture, four to six figures, not 
    of the figure's size, change the sketch or drop the idea; do not accept a loose fit.
 4. **Apply it.** `node scripts/idea-figure.mjs apply` adds the figure, places the drawing so that every star lies
    as close to its joint as possible, and retires the plainer figures whose stars it took. Centrepieces get first
-   call on bright stars, as they do in real skies, but never displace a figure that already has a drawing.
+   call on bright stars, as they do in real skies, but do not break up a figure that already works.
 
-Keep centrepieces mostly mid-sized (10 to 30 degrees). A sky should still have only three to five figures wider
-than 30 degrees.
+Keep centrepieces mostly mid-sized (10 to 30 degrees). No more than about a third of a sky's figures
+should be wider than 30 degrees.

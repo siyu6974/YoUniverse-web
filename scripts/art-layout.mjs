@@ -20,7 +20,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const ids = [...new Set(k.lines.flat())];
 const seen = new Map(skyFrom(c.vantage.pos, -99, ids).map((s) => [s.id, s.dir]));
-const dirs = ids.map((id) => seen.get(id));
+const dirs = ids.map((id) => seen.get(id) ?? (console.error(`unknown star ${id}`), process.exit(1)));
 const centre = norm(dirs.reduce((s, d) => [s[0] + d[0], s[1] + d[1], s[2] + d[2]], [0, 0, 0]));
 let up = [0, 0, 1];
 if (Math.abs(dot(up, centre)) > 0.98) up = [1, 0, 0];
