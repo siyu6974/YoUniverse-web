@@ -6,7 +6,8 @@ import { MilkyWay } from './milkyway';
 import { Nebulae } from './nebulae';
 import { existsAt, lookingFov, objectAt, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius, type SkyObject } from './objects';
 import { BASE, DEEP, shareAt, THIN } from './edge';
-import { drawMap, edgeAlong, rimOf, tint } from './map';
+import { Chart } from './chart';
+import { drawMap, edgeAlong, fitting, headingOf, rimOf, tint, type MapThing } from './map';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
   decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
@@ -210,29 +211,39 @@ function tellEdge(sun: number) {
 
 const map = { open: localStorage.getItem('yo.map') !== 'closed', drawnAt: 0, seen: '', stars: [] as { i: number; name: string }[] };
 const RIM = { deep: rimOf(DEEP), base: rimOf(BASE) };
-/** The stars on the round map: five that everyone knows, the first ones named first, and the mightiest of the rest as small dots. */
+const chart = new Chart($('chart'), $<HTMLButtonElement>('chart-close'));
+/** The stars on the maps: some that everyone knows, the first ones named first, and the mightiest of the rest as small dots. */
 function chartStars() {
-  const known = ['Deneb', 'Rigel', 'Antares', 'Canopus', 'Polaris'], named: typeof map.stars = [], rest: typeof map.stars = [];
+  const known = ['Deneb', 'Rigel', 'Antares', 'Canopus', 'Polaris', 'Betelgeuse', 'Spica'], named: typeof map.stars = [], rest: typeof map.stars = [];
   for (let i = 1; i < cat.base; i++) {
     const name = cat.names[i]?.[0] ?? '', o = i * 5;
     if (known.includes(name)) named.push({ i, name });
-    else if (cat.f32[o + 3] < -5.2 && Math.hypot(cat.f32[o], cat.f32[o + 1], cat.f32[o + 2]) < 2300) rest.push({ i, name: '' });
+    else if (cat.f32[o + 3] < -6 && Math.hypot(cat.f32[o], cat.f32[o + 1], cat.f32[o + 2]) < 2300) rest.push({ i, name: '' });
   }
   map.stars = [...named.sort((a, b) => known.indexOf(a.name) - known.indexOf(b.name)), ...rest];
 }
+const starsOnMap = (): MapThing[] => [{ pos: [0, 0, 0], name: 'Sun', kind: 'sun', go: () => flyTo([0, 0, 0]) },
+  ...map.stars.map((s): MapThing => ({ pos: starPos(cat, s.i), name: s.name, kind: 'star', go: s.name ? () => flyToStar(s.i) : undefined }))];
+/** The large map also has nebulae, the visitor's home, and the places where sky cultures were drawn. */
+const allOnMap = (): MapThing[] => [...starsOnMap(),
+  ...places.filter((p) => len(p.pos) > NEAR).map((p): MapThing => ({ pos: p.pos, name: p.cultures.length === 1 ? p.cultures[0].name : p.label, kind: p.cultures.every((c) => c.origin === 'ai') ? 'ai' : 'culture', go: () => visit(p) })),
+  { pos: profile.home, name: 'Home', kind: 'home', go: goHome },
+  ...objectsNow().filter((o) => o.kind !== 'galaxy').map((o): MapThing => ({ pos: o.pos, name: o.name, kind: 'nebula', go: () => flyToObject(o) }))];
 function updateMap(now: number) {
   const box = $('map'), touch = document.body.classList.contains('touch');
   // Small screens have no room for it beside a card or the clock.
   const hide = !deepSettled || draw.on || place.on || (!$('card').hidden && (touch || cssW <= 560)) || (!$('time-bar').hidden && (touch || cssH <= 560));
   document.body.classList.toggle('map-open', map.open && !hide);
   if (box.hidden !== hide) box.hidden = hide;
-  if (hide || now - map.drawnAt < 33) return;
+  if ((hide && !chart.open) || now - map.drawnAt < 33) return;
+  const B = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), rim = deep ? RIM.deep : RIM.base;
+  const visitor = { pos: cam.pos, ...B, half: Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (cssW / cssH)), rim };
+  if (chart.open) { map.drawnAt = now; return chart.draw(visitor, allOnMap, `${clock.years} ${places.length} ${nebulae?.ready}`); }
   const disc = $<HTMLCanvasElement>('map-disc'), size = map.open ? disc.clientWidth : 0, ratio = Math.min(devicePixelRatio, 2);
   const view = [...cam.pos, cam.yaw, cam.pitch, cam.roll, ...cam.up, cam.fov, cssW, cssH, clock.years, size, ratio, !!deep].join();
   if (view === map.seen) return;
   map.seen = view; map.drawnAt = now;
-  const B = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), rim = deep ? RIM.deep : RIM.base, e = edgeAlong(cam.pos, B.forward, rim);
-  const far = e.far === null ? '' : `${(e.far >= 100 ? Math.round(e.far / 10) * 10 : Math.round(e.far)).toLocaleString('en-US')} ly`;
+  const e = edgeAlong(cam.pos, B.forward, rim), far = e.far === null ? '' : `${(e.far >= 100 ? Math.round(e.far / 10) * 10 : Math.round(e.far)).toLocaleString('en-US')} ly`;
   const text = e.inside ? `Edge ahead: ${far}` : far ? `Known sky ahead: ${far}` : 'Past the edge';
   if ($('map-text').textContent !== text) $('map-text').textContent = text;
   $('map-text').style.color = `rgb(${tint(e)})`;
@@ -240,13 +251,16 @@ function updateMap(now: number) {
   if (disc.width !== Math.round(size * ratio)) disc.width = disc.height = Math.round(size * ratio);
   const g = disc.getContext('2d')!;
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawMap(g, size, { pos: cam.pos, ...B, half: Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (cssW / cssH)), rim }, [{ pos: [0, 0, 0], name: 'Sun' }, ...map.stars.map((s) => ({ name: s.name, pos: starPos(cat, s.i) }))]);
+  drawMap(g, size, size, visitor, { ahead: headingOf(B.forward, B.up), turn: 0, tilt: 0.5, k: fitting(size / 2 - 2, rim, cam.pos), x: size / 2, y: size / 2 }, starsOnMap(), false);
 }
-function toggleMap() {
-  map.open = !map.open;
+function openChart() { keys.clear(); map.drawnAt = 0; chart.show(); }
+/** Folds the small map down to its line of text, or back. */
+function foldMap(fold: boolean) {
+  map.open = !fold;
   map.seen = '';
-  $('map').setAttribute('aria-expanded', String(map.open));
-  localStorage.setItem('yo.map', map.open ? 'open' : 'closed');
+  localStorage.setItem('yo.map', fold ? 'closed' : 'open');
+  $('map').classList.toggle('folded', fold);
+  $('chart-fold').textContent = fold ? 'Show the small map' : 'Hide the small map';
 }
 
 /** The star under a point of the screen. */
@@ -1363,8 +1377,8 @@ async function receiveCulture(raw: unknown, how: string) {
 function helpList() {
   const touch = document.body.classList.contains('touch');
   return h('ul', {}, ...(touch
-    ? ['Drag to look around, pinch to zoom.', 'Use the pad on the left to fly, the arrows on the right to rise and sink.', 'Tap a star to learn about it or fly to it. Tap a figure\'s name to learn about it, or circle it to see its true shape.', 'Tap a blinking marker to visit a sky culture someone drew there.', 'The round map shows how far the known sky reaches ahead of you. Tap it to fold it away.']
-    : ['Drag to look around, scroll to zoom.', 'W A S D to fly, Q and E to sink and rise, hold Shift to go faster.', 'Click a star to learn about it or fly to it. Click a figure\'s name to learn about it, or circle it to see its true shape.', 'Click a blinking marker to visit a sky culture someone drew there.', 'The round map shows how far the known sky reaches ahead of you. Click it or press M to fold it away.']
+    ? ['Drag to look around, pinch to zoom.', 'Use the pad on the left to fly, the arrows on the right to rise and sink.', 'Tap a star to learn about it or fly to it. Tap a figure\'s name to learn about it, or circle it to see its true shape.', 'Tap a blinking marker to visit a sky culture someone drew there.', 'The small map shows where you are in the known sky, and how far it reaches ahead of you. Tap it for a large one, and tap a place there to fly to it.']
+    : ['Drag to look around, scroll to zoom.', 'W A S D to fly, Q and E to sink and rise, hold Shift to go faster.', 'Click a star to learn about it or fly to it. Click a figure\'s name to learn about it, or circle it to see its true shape.', 'Click a blinking marker to visit a sky culture someone drew there.', 'The small map shows where you are in the known sky, and how far it reaches ahead of you. Click it or press M for a large one, and click a place there to fly to it.']
   ).map((t) => h('li', {}, t)));
 }
 
@@ -1482,6 +1496,7 @@ function bindInput() {
       }
       return;
     }
+    if (chart.open) return chart.key(e);
     if ((e.target as HTMLElement).matches?.('input, textarea')) return;
     const k = e.key.toLowerCase();
     if (draw.on && (k === 'backspace' || (k === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey))) { e.preventDefault(); if (!e.repeat) undoDraw(); return; }
@@ -1490,7 +1505,7 @@ function bindInput() {
     if (k === '/') { e.preventDefault(); keys.delete(k); return openSearch(); }
     if (k === 'l') toggle('lines');
     else if (k === 'n') toggle('labels');
-    else if (k === 'm') { if (!e.repeat && !$('map').hidden) toggleMap(); }
+    else if (k === 'm') { if (!e.repeat && !$('map').hidden) { keys.delete(k); openChart(); } }
     else if (k === 'h') goHome();
     else if (k === 't') openTime();
     else if (k === '=' || k === '+' || k === '-') cam.fov = clamp(cam.fov * (k === '-' ? 1.15 : 1 / 1.15), 4, 100); // zoom without a wheel
@@ -1536,8 +1551,10 @@ function bindInput() {
 
   $('t-lines').addEventListener('click', () => toggle('lines'));
   $('t-labels').addEventListener('click', () => toggle('labels'));
-  $('map').setAttribute('aria-expanded', String(map.open));
-  $('map').addEventListener('click', toggleMap);
+  foldMap(!map.open);
+  $('chart-hint').textContent = `Drag to turn, ${document.body.classList.contains('touch') ? 'pinch' : 'scroll'} to zoom, ${document.body.classList.contains('touch') ? 'tap' : 'click'} a place to fly there`;
+  $('map').addEventListener('click', openChart);
+  $('chart-fold').addEventListener('click', () => foldMap(map.open));
   $('t-art').addEventListener('click', () => toggle('art'));
   $('t-draw').addEventListener('click', startDraw);
   $('t-home').addEventListener('click', goHome);

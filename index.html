@@ -88,7 +88,7 @@
     </div>
   </div>
 
-  <button type="button" id="map" hidden aria-expanded="true" aria-label="Map of the known sky" title="Map of the known sky (M)">
+  <button type="button" id="map" hidden aria-haspopup="dialog" aria-label="Open the map of the known sky" title="Open the map (M)">
     <canvas id="map-disc" aria-hidden="true"></canvas>
     <span id="map-text"></span>
   </button>
@@ -113,6 +113,11 @@
     <div id="drawer-body"></div>
   </aside>
 
+  <div id="chart" hidden role="dialog" aria-modal="true" aria-label="Map of the known sky">
+    <canvas aria-label="The known sky from outside. Arrow keys turn it, plus and minus zoom. To travel by keyboard, use the search."></canvas>
+    <button type="button" id="chart-close" aria-label="Close the map">✕</button>
+    <div id="chart-foot"><span id="chart-hint"></span><button type="button" id="chart-fold"></button></div>
+  </div>
   <div id="modal" hidden><div id="modal-box" class="panel" role="dialog" aria-modal="true"></div></div>
   <div id="toast" hidden></div>
   <input id="file-import" type="file" accept="application/json,.json" hidden />
