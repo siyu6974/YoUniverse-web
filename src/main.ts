@@ -216,7 +216,10 @@ function chartStars() {
   map.stars = [...named.sort((a, b) => known.indexOf(a.name) - known.indexOf(b.name)), ...rest];
 }
 function updateMap(now: number) {
-  const box = $('map'), hide = !deepSettled || draw.on || place.on || (!$('time-bar').hidden && document.body.classList.contains('touch'));
+  const box = $('map'), touch = document.body.classList.contains('touch');
+  // Small screens have no room for it beside a card or the clock.
+  const hide = !deepSettled || draw.on || place.on || (!$('card').hidden && (touch || cssW <= 560)) || (!$('time-bar').hidden && (touch || cssH <= 560));
+  document.body.classList.toggle('map-open', map.open && !hide);
   if (box.hidden !== hide) box.hidden = hide;
   if (hide || now - map.drawnAt < 33) return;
   const disc = $<HTMLCanvasElement>('map-disc'), size = map.open ? disc.clientWidth : 0, ratio = Math.min(devicePixelRatio, 2);
@@ -226,7 +229,8 @@ function updateMap(now: number) {
   const B = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), rim = deep ? RIM.deep : RIM.base, e = edgeAlong(cam.pos, B.forward, rim);
   const far = e.far === null ? '' : `${(e.far >= 100 ? Math.round(e.far / 10) * 10 : Math.round(e.far)).toLocaleString('en-US')} ly`;
   const text = e.inside ? `Edge ahead: ${far}` : far ? `Known sky ahead: ${far}` : 'Past the edge';
-  if ($('map-text').textContent !== text) { $('map-text').textContent = text; $('map-text').style.color = `rgb(${tint(e)})`; }
+  if ($('map-text').textContent !== text) $('map-text').textContent = text;
+  $('map-text').style.color = `rgb(${tint(e)})`;
   if (!size) return;
   if (disc.width !== Math.round(size * ratio)) disc.width = disc.height = Math.round(size * ratio);
   const g = disc.getContext('2d')!;
@@ -1434,12 +1438,12 @@ function bindInput() {
     if (k === '/') { e.preventDefault(); keys.delete(k); return openSearch(); }
     if (k === 'l') toggle('lines');
     else if (k === 'n') toggle('labels');
-    else if (k === 'm') { if (!$('map').hidden) toggleMap(); }
+    else if (k === 'm') { if (!e.repeat && !$('map').hidden) toggleMap(); }
     else if (k === 'h') goHome();
     else if (k === 't') openTime();
     else if (k === '=' || k === '+' || k === '-') cam.fov = clamp(cam.fov * (k === '-' ? 1.15 : 1 / 1.15), 4, 100); // zoom without a wheel
     else if (k === 'escape') { if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; closeDrawer(); } }
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && !(k === ' ' && (e.target as HTMLElement).matches?.('button, [role="button"]'))) e.preventDefault(); // Space still presses a button
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());

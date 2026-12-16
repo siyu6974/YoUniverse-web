@@ -129,12 +129,13 @@ body.touch #updown { display: flex; }
 
 /* The round map. Closed, only its line of text is left, and a tap opens it again. */
 #map { --disc: 180px; position: fixed; right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--bar) + var(--safe-b)); display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 0; border: none; background: none; min-height: 0; font-size: 12px; }
+  padding: 0; border: none; background: none; min-height: 0; font-size: 12px; pointer-events: none; }
+#map > * { pointer-events: auto; }
 #map[hidden] { display: none; }
 #map canvas { position: static; width: var(--disc); height: var(--disc); border-radius: 50%; }
 #map span { padding: 5px 10px; border-radius: 999px; background: var(--bg); }
 #map[aria-expanded='false'] canvas { display: none; }
-#map[aria-expanded='false'] { min-height: 40px; justify-content: center; }
+#map[aria-expanded='false'] { min-height: 44px; justify-content: center; pointer-events: auto; }
 /* On touch screens the flight buttons have that corner. */
 body.touch #map { --disc: 124px; bottom: auto; top: calc(92px + var(--safe-t)); }
 body.touch #card { bottom: calc(140px + var(--bar) + var(--safe-b)); }
@@ -148,7 +149,8 @@ body.busy #joystick, body.busy #updown { display: none; }
   #t-cultures { grid-column: span 2; }
   .brand span { max-width: 40vw; }
   #toast { width: max-content; max-width: calc(100vw - 24px); }
-  body.edge #toast { top: calc(262px + var(--safe-t)); } /* below the longer header and the map */
+  body.edge #toast { top: calc(176px + var(--safe-t)); } /* below the longer header */
+  body.edge.touch.map-open #toast { top: calc(262px + var(--safe-t)); } /* and the map */
   #drawer { border-radius: 0; }
 }
 
@@ -173,7 +175,8 @@ body.loading canvas { visibility: hidden; }
 body.loading #search-open, body.loading #toolbar, body.loading #joystick, body.loading #updown, body.loading #culture-chip { display: none !important; }
 /* A phone held sideways: wider and tighter, so a dialog fits without scrolling. */
 @media (max-height: 460px) {
-  body.touch #map { --disc: 84px; top: calc(56px + var(--safe-t)); gap: 2px; }
+  body.touch #card { top: calc(8px + var(--safe-t)); bottom: auto; max-height: calc(100dvh - 190px); } /* above the flight pad, with its close button on screen */
+  body.touch #map { --disc: 84px; top: calc(56px + var(--safe-t)); right: calc(78px + var(--safe-r)); gap: 2px; }
   #modal-box { width: min(660px, 100%); padding: 12px 18px; }
   /* The clock in one short strip, so the sky it changes stays in view. */
   #time-bar { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 8px 12px; text-align: left; top: calc(58px + var(--safe-t)); }

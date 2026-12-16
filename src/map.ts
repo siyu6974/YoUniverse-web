@@ -5,7 +5,7 @@ import { dot, len, sub, type Vec3 } from './math';
 /** Distance from the Sun, in light-years, at which the sky starts to miss many of its stars. */
 export function rimOf(table: Shares): number {
   let d = 0;
-  while (shareAt(table, d) >= THIN) d += 10;
+  while (shareAt(table, d) >= THIN) d += 1;
   return d;
 }
 
@@ -24,6 +24,12 @@ export interface MapStar { pos: Vec3; name: string }
 
 /** Light-years from the middle of the map to its rim. */
 const SPAN = 2600;
+/** Where the Sun is shown: at its place, as a mark on the rim, or in words when it is far off straight above or below. */
+export function sunMark(v: Pick<MapView, 'pos' | 'right' | 'up' | 'forward'>): 'on' | 'rim' | 'above' | 'below' {
+  const far = len(v.pos), up = -dot(v.pos, v.up);
+  if (far <= SPAN) return 'on';
+  return Math.abs(up) > 0.9 * far ? (up > 0 ? 'above' : 'below') : 'rim';
+}
 /** Calm, then amber, then red as the edge comes nearer. */
 export const tint = (e: { inside: boolean; far: number | null }) => (!e.inside || e.far! < 400 ? '255,125,105' : e.far! < 1200 ? '255,205,120' : '140,225,190');
 
@@ -49,10 +55,12 @@ export function drawMap(g: CanvasRenderingContext2D, s: number, v: MapView, star
   }
   g.font = '10px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
   // Names keep clear of each other and of the arrow in the middle.
-  const taken = [{ x: R - 9, y: R, w: 10 }];
+  const taken = [{ x: R - 9, y: R, w: 10 }], mark = sunMark(v);
+  if (mark === 'above' || mark === 'below') taken.push({ x: R - 45, y: R + 18, w: 90 });
   for (const t of stars) {
     const p = at(t.pos), home = len(t.pos) < 1;
-    g.fillStyle = home ? 'rgb(255,214,130)' : `rgba(225,232,255,${(t.name ? 0.9 : 0.4) * (Math.abs(p.z) > 900 ? 0.6 : 1)})`;
+    if ((home && mark !== 'on') || Math.hypot(p.x - R, p.y - R) > r - 3) continue;
+    g.fillStyle = home ? `rgba(255,214,130,${Math.abs(p.z) > 900 ? 0.6 : 1})` : `rgba(225,232,255,${(t.name ? 0.9 : 0.4) * (Math.abs(p.z) > 900 ? 0.6 : 1)})`;
     g.beginPath(); g.arc(p.x, p.y, home ? 2.6 : t.name ? 1.8 : 0.9, 0, 7); g.fill();
     if (!t.name) continue;
     const w = g.measureText(t.name).width, end = Math.abs(p.y - R) < r ? R + Math.sqrt(r * r - (p.y - R) ** 2) - 3 : 0;
@@ -64,6 +72,7 @@ export function drawMap(g: CanvasRenderingContext2D, s: number, v: MapView, star
   g.strokeStyle = 'rgba(150,175,255,0.35)'; g.lineWidth = 1; g.beginPath(); g.arc(R, R, r, 0, 7); g.stroke();
   // Off the map, the Sun is a mark on its rim that shows the way back.
   const dx = sun.x - R, dy = sun.y - R, off = Math.hypot(dx, dy);
-  if (off > r) { g.fillStyle = 'rgb(255,214,130)'; g.beginPath(); g.arc(R + (dx / off) * (r - 4), R + (dy / off) * (r - 4), 3, 0, 7); g.fill(); }
+  if (mark === 'rim') { g.fillStyle = 'rgb(255,214,130)'; g.beginPath(); g.arc(R + (dx / off) * (r - 4), R + (dy / off) * (r - 4), 3, 0, 7); g.fill(); }
+  else if (mark !== 'on') { g.fillStyle = 'rgb(255,214,130)'; g.textAlign = 'center'; g.fillText(`Sun far ${mark}`, R, R + 18); }
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R, R - 7); g.lineTo(R + 5, R + 5); g.lineTo(R - 5, R + 5); g.fill();
 }
