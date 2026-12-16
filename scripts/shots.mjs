@@ -22,6 +22,14 @@ const VIEWPORTS = {
 const HOME = { home: [1.9, -5.9, 24.6], homeStar: 91262, welcomed: true };
 
 /** Each scene gets the page with the app loaded and returns when the view is ready to capture. */
+/** In front of a nebula, `k` of its radii from its middle on the side that faces Earth. */
+async function nebula(page, name, k) {
+  const pos = await page.evaluate(async ([name, k]) => { const o = (await import('/src/objects.ts')).OBJECTS.find((x) => x.name === name); return o.pos.map((x) => x * (1 - (o.r * k) / o.dist)); }, [name, k]);
+  await scene(page, { pos, look: 26311, fov: 60, culture: null });
+  await page.evaluate(async (pos) => { const { cam } = window.__yo, { yawPitchOf } = await import('/src/math.ts'); Object.assign(cam, yawPitchOf(pos)); }, pos);
+  await page.waitForTimeout(1500);
+}
+
 const SCENES = {
   // Orion from Earth with the Western figures and artwork.
   'earth-orion': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' }),
@@ -39,6 +47,17 @@ const SCENES = {
     await scene(page, { pos: [-2169, -490, 1140], look: 88635, fov: 90, culture: null });
     await page.evaluate(async () => { const { cam } = window.__yo, { GALACTIC: [centre, , pole] } = await import('/src/milkyway.ts'), { yawPitchOf } = await import('/src/math.ts'); cam.up = pole; Object.assign(cam, yawPitchOf(centre, pole)); cam.pitch = -0.2; });
     await page.waitForTimeout(1500);
+  },
+  // Seen from outside, from inside, and a burst star's shell.
+  'orion-nebula': (page) => nebula(page, 'Orion Nebula', 2.4),
+  'orion-nebula-inside': (page) => nebula(page, 'Orion Nebula', 0.5),
+  'veil-nebula': (page) => nebula(page, 'Veil Nebula', 2.4),
+  'nebula-card': async (page) => {
+    await scene(page, { pos: [0, 0, 0], look: 26311, fov: 60, culture: 'western' });
+    await page.keyboard.press('/');
+    await page.fill('#search-input', 'orion neb');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(2500);
   },
   // Two of the Earth cultures that bring their own illustrations. The Boorong sky is the same view as earth-orion with south up.
   'earth-boorong': (page) => scene(page, { pos: [0, 0, 0], look: 26311, fov: 90, culture: 'boorong' }),
