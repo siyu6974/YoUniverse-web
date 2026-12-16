@@ -6,6 +6,7 @@ import { MilkyWay } from './milkyway';
 import { Nebulae } from './nebulae';
 import { existsAt, lookingFov, OBJECTS, rightThere, searchObjects, starWins, viewingDistance, visibleRadius, type SkyObject } from './objects';
 import { BASE, DEEP, shareAt, THIN } from './edge';
+import { drawMap, edgeAlong, rimOf, tint } from './map';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
   decodeCulture, deleteLocalCulture, encodeCulture, forLink, loadLocalCultures, newId, ORIGIN_LABEL, polylinesOf,
@@ -200,6 +201,47 @@ function tellEdge(sun: number) {
   if (on && $('edge').textContent !== text) $('edge').textContent = text;
   if (on && !nearEdge) toast(`You are near the edge of the star map. Only about ${pct}% of the stars you would see from here are known to it.`, 7000);
   nearEdge = on;
+}
+
+const map = { open: localStorage.getItem('yo.map') !== 'closed', drawnAt: 0, seen: '', stars: [] as { i: number; name: string }[] };
+const RIM = { deep: rimOf(DEEP), base: rimOf(BASE) };
+/** The stars on the round map: five that everyone knows, the first ones named first, and the mightiest of the rest as small dots. */
+function chartStars() {
+  const known = ['Deneb', 'Rigel', 'Antares', 'Canopus', 'Polaris'], named: typeof map.stars = [], rest: typeof map.stars = [];
+  for (let i = 1; i < cat.base; i++) {
+    const name = cat.names[i]?.[0] ?? '', o = i * 5;
+    if (known.includes(name)) named.push({ i, name });
+    else if (cat.f32[o + 3] < -5.2 && Math.hypot(cat.f32[o], cat.f32[o + 1], cat.f32[o + 2]) < 2300) rest.push({ i, name: '' });
+  }
+  map.stars = [...named.sort((a, b) => known.indexOf(a.name) - known.indexOf(b.name)), ...rest];
+}
+function updateMap(now: number) {
+  const box = $('map'), touch = document.body.classList.contains('touch');
+  // Small screens have no room for it beside a card or the clock.
+  const hide = !deepSettled || draw.on || place.on || (!$('card').hidden && (touch || cssW <= 560)) || (!$('time-bar').hidden && (touch || cssH <= 560));
+  document.body.classList.toggle('map-open', map.open && !hide);
+  if (box.hidden !== hide) box.hidden = hide;
+  if (hide || now - map.drawnAt < 33) return;
+  const disc = $<HTMLCanvasElement>('map-disc'), size = map.open ? disc.clientWidth : 0, ratio = Math.min(devicePixelRatio, 2);
+  const view = [...cam.pos, cam.yaw, cam.pitch, cam.roll, ...cam.up, cam.fov, cssW, cssH, clock.years, size, ratio, !!deep].join();
+  if (view === map.seen) return;
+  map.seen = view; map.drawnAt = now;
+  const B = cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), rim = deep ? RIM.deep : RIM.base, e = edgeAlong(cam.pos, B.forward, rim);
+  const far = e.far === null ? '' : `${(e.far >= 100 ? Math.round(e.far / 10) * 10 : Math.round(e.far)).toLocaleString('en-US')} ly`;
+  const text = e.inside ? `Edge ahead: ${far}` : far ? `Known sky ahead: ${far}` : 'Past the edge';
+  if ($('map-text').textContent !== text) $('map-text').textContent = text;
+  $('map-text').style.color = `rgb(${tint(e)})`;
+  if (!size) return;
+  if (disc.width !== Math.round(size * ratio)) disc.width = disc.height = Math.round(size * ratio);
+  const g = disc.getContext('2d')!;
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  drawMap(g, size, { pos: cam.pos, ...B, half: Math.atan(Math.tan((cam.fov * Math.PI) / 360) * (cssW / cssH)), rim }, [{ pos: [0, 0, 0], name: 'Sun' }, ...map.stars.map((s) => ({ name: s.name, pos: starPos(cat, s.i) }))]);
+}
+function toggleMap() {
+  map.open = !map.open;
+  map.seen = '';
+  $('map').setAttribute('aria-expanded', String(map.open));
+  localStorage.setItem('yo.map', map.open ? 'open' : 'closed');
 }
 
 /** The star under a point of the screen. */
@@ -1271,8 +1313,8 @@ async function receiveCulture(raw: unknown, how: string) {
 function helpList() {
   const touch = document.body.classList.contains('touch');
   return h('ul', {}, ...(touch
-    ? ['Drag to look around, pinch to zoom.', 'Use the pad on the left to fly, the arrows on the right to rise and sink.', 'Tap a star to learn about it or fly to it.', 'Tap a blinking marker to visit a sky culture someone drew there.']
-    : ['Drag to look around, scroll to zoom.', 'W A S D to fly, Q and E to sink and rise, hold Shift to go faster.', 'Click a star to learn about it or fly to it.', 'Click a blinking marker to visit a sky culture someone drew there.']
+    ? ['Drag to look around, pinch to zoom.', 'Use the pad on the left to fly, the arrows on the right to rise and sink.', 'Tap a star to learn about it or fly to it.', 'Tap a blinking marker to visit a sky culture someone drew there.', 'The round map shows how far the known sky reaches ahead of you. Tap it to fold it away.']
+    : ['Drag to look around, scroll to zoom.', 'W A S D to fly, Q and E to sink and rise, hold Shift to go faster.', 'Click a star to learn about it or fly to it.', 'Click a blinking marker to visit a sky culture someone drew there.', 'The round map shows how far the known sky reaches ahead of you. Click it or press M to fold it away.']
   ).map((t) => h('li', {}, t)));
 }
 
@@ -1396,11 +1438,12 @@ function bindInput() {
     if (k === '/') { e.preventDefault(); keys.delete(k); return openSearch(); }
     if (k === 'l') toggle('lines');
     else if (k === 'n') toggle('labels');
+    else if (k === 'm') { if (!e.repeat && !$('map').hidden) toggleMap(); }
     else if (k === 'h') goHome();
     else if (k === 't') openTime();
     else if (k === '=' || k === '+' || k === '-') cam.fov = clamp(cam.fov * (k === '-' ? 1.15 : 1 / 1.15), 4, 100); // zoom without a wheel
     else if (k === 'escape') { if (draw.on) setDraw(false); else if (place.on) endArt(); else { hideCard(); highlight(null); selectedStar = -1; closeDrawer(); } }
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && !(k === ' ' && (e.target as HTMLElement).matches?.('button, [role="button"]'))) e.preventDefault(); // Space still presses a button
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
@@ -1441,6 +1484,8 @@ function bindInput() {
 
   $('t-lines').addEventListener('click', () => toggle('lines'));
   $('t-labels').addEventListener('click', () => toggle('labels'));
+  $('map').setAttribute('aria-expanded', String(map.open));
+  $('map').addEventListener('click', toggleMap);
   $('t-art').addEventListener('click', () => toggle('art'));
   $('t-draw').addEventListener('click', startDraw);
   $('t-home').addEventListener('click', goHome);
@@ -1614,6 +1659,7 @@ function step(now: number) {
   renderer.drawLines(cam, draftSet, [0.6, 1.0, 0.75, 0.95], 2.4);
   renderer.drawStars(cam);
   drawOverlay(now, odpr);
+  updateMap(now);
 
   if (now - lastReadout > 400) {
     lastReadout = now;
@@ -1651,7 +1697,7 @@ function drawOverlay(now: number, odpr: number) {
   type Box = { x: number; y: number; w: number; h: number };
   const boxes: Box[] = [];
   const free = (b: Box) => !boxes.some((o) => Math.abs(o.x - b.x) < o.w + b.w && Math.abs(o.y - b.y) < o.h + b.h);
-  for (const el of (solid ??= [...document.querySelectorAll('#top .brand, #top .top-right, #toolbar, #card, #joystick, #updown')])) {
+  for (const el of (solid ??= [...document.querySelectorAll('#top .brand, #top .top-right, #toolbar, #card, #joystick, #updown, #map')])) {
     const r = el.getBoundingClientRect();
     if (!r.width) continue; // not on screen (a closed card, or the flight pad on a desktop)
     boxes.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2 + 6, h: r.height / 2 + 4 });
@@ -1831,6 +1877,7 @@ async function boot() {
   bindInput();
   $('loading').hidden = true;
   document.body.classList.remove('loading');
+  chartStars();
   requestAnimationFrame(step);
   if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, glow: () => milkyWay, nebulae: () => nebulae, deep: () => deep, cat: () => cat, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
     // Puts the observer where a flight to a star ends.

@@ -99,6 +99,12 @@ git fetch --depth 1 origin deep-sky-data && mkdir -p public/data/deep && git arc
 
 Whatever serves them must answer range requests; GitHub Pages and the server in this repository do. `scripts/fetch-gaia.mjs` and `scripts/build-deep-sky.mjs` made them. Saved sky cultures refer to their stars by position in these files, so a new set needs new ids.
 
+## The round map
+
+`src/map.ts` draws a flat slice through the visitor, 2,600 light-years in each direction, with ahead at the top. The blue
+area is where at least 60% of the stars one would see are known (the shares are in `src/edge.ts`), and the wedge is what is
+in view, as far as that edge. It does not show how far above or below the visitor a star is; those far off the slice are dimmer, and a Sun far above or below is said in words.
+
 ## The Milky Way
 
 Near the Sun the glow is a picture, `public/data/milky-way.jpg`, of the summed light of every Gaia star fainter than magnitude 10. Between 300 and 1,600 light-years out it gives way to a model of the galaxy (`src/milkyway.ts`), since the distances of most of those stars are not known well enough to move them. The arms and dust clouds of the model are invented. To make the picture again:
