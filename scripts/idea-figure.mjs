@@ -21,6 +21,7 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { skyFrom } from './sky.mjs';
 
 const root = new URL('../', import.meta.url);
 const [mode, ...rest] = process.argv.slice(2);
@@ -59,22 +60,13 @@ if (mode === 'sheet') {
   const [cultureFile, ideaFile] = rest;
   const c = JSON.parse(readFileSync(cultureFile, 'utf8')), idea = JSON.parse(readFileSync(ideaFile, 'utf8'));
   const lines = JSON.parse(opt('lines'));
-  const buf = readFileSync(new URL('public/data/stars.bin', root));
-  const meta = new Uint32Array(readFileSync(new URL('public/data/meta.bin', root)).buffer.slice(0));
-  const index = new Map();
-  for (let i = 0; i < meta.length / 2; i++) index.set(meta[i * 2], i);
-  const [ox, oy, oz] = c.vantage.pos;
   // Which star took which joint: the lines from `find` run through the same joints as the sketch's lines.
   const starOf = new Map();
   idea.lines.forEach((l, a) => l.forEach((p, b) => starOf.set(p, lines[a][b])));
   const joints = [...starOf.keys()], ids = joints.map((p) => starOf.get(p));
   if (new Set(ids).size !== ids.length) { console.error('the lines do not match the sketch (a star is used for two joints)'); process.exit(1); }
-  const dirs = ids.map((id) => {
-    const i = index.get(id);
-    if (i === undefined) { console.error(`unknown star ${id}`); process.exit(1); }
-    const v = [buf.readFloatLE(i * 20) - ox, buf.readFloatLE(i * 20 + 4) - oy, buf.readFloatLE(i * 20 + 8) - oz], l = Math.hypot(...v);
-    return v.map((q) => q / l);
-  });
+  const seen = new Map(skyFrom(c.vantage.pos, -99, ids).map((s) => [s.id, s.dir]));
+  const dirs = ids.map((id) => seen.get(id) ?? (console.error(`unknown star ${id}`), process.exit(1)));
   const want = joints.map((p) => [idea.points[p][0] / 512, idea.points[p][1] / 512]);
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
