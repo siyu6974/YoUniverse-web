@@ -92,6 +92,10 @@ describe('nebulae and galaxies', () => {
     // One of the countless faint stars that happens to be there does not take it, unless it is hit exactly.
     expect(starWins(5, 6.4, 6.5, 40)).toBe(false);
     expect(starWins(2, 6.4, 6.5, 40)).toBe(true);
+    // From inside, where the object is all around, stars stay easy to hit with a finger.
+    expect(starWins(24, 4.5, 6.5, Infinity)).toBe(true);
+    expect(starWins(7, 6.4, 6.5, Infinity)).toBe(true);
+    expect(starWins(15, 6.4, 6.5, Infinity)).toBe(false);
     expect(starWins(2, 6.4, 6.5, 0)).toBe(false); // the middle of the object was hit even better
   });
 
