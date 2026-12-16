@@ -16,6 +16,7 @@ import {
   add, apparentMagnitude, cameraBasis, clamp, dot, easeInOut, len, lerp, limitingMagnitude, normalize, NORTH, rollTo, scale, sub, yawPitchOf, type Vec3, fmtMag,
 } from './math';
 import { figureLayout, fitBase, homeScale, MAX_PINS, pinUv, type Pin } from './rig';
+import { shiftAt, stepVelocity } from './flight';
 import { searchStars } from './search';
 import { distortion, fadeFor, lineStrength, shapeSignature } from './shape';
 import { anchorWeights, Renderer, type Artwork, type Camera, type LineSet } from './renderer';
@@ -108,7 +109,8 @@ let artworks: Artwork[] = [];
 let artToken = 0;
 let lineSet: LineSet, hiSet: LineSet, draftSet: LineSet;
 const show = { lines: true, labels: true, art: true };
-let speedIdx = 1;
+/** Which of SPEEDS the visitor flies at once up to speed, and how they are moving now, in light-years per second. */
+let speedIdx = 1, vel: Vec3 = [0, 0, 0];
 let selectedStar = -1;
 let selectedFigure: Figure | null = null;
 let hoverStar = -1;
@@ -1611,6 +1613,8 @@ async function openSharedLink() {
 }
 
 // ---------- frame loop ----------
+/** Visitors who asked their device for less motion start and stop at once. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let last = performance.now(), lastReadout = 0, lastCard = 0, hoverAt = 0, lastFade = 0;
 
 function step(now: number) {
@@ -1634,10 +1638,14 @@ function step(now: number) {
   const vert = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0) + stick.v;
   const turn = (keys.has('arrowleft') ? 1 : 0) - (keys.has('arrowright') ? 1 : 0), tilt = (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0);
   if (turn || tilt) { cam.yaw += turn * dt * 0.9 * (cam.fov / 60); cam.pitch = clamp(cam.pitch + tilt * dt * 0.9 * (cam.fov / 60), -1.55, 1.55); }
-  if (fwd || side || vert) {
-    warp = null;
-    const v = SPEEDS[speedIdx] * (keys.has('shift') ? 5 : 1) * dt;
-    cam.pos = add(cam.pos, add(add(scale(b.forward, fwd * v), scale(b.right, side * v)), scale(b.up, vert * v)));
+  const wish = add(add(scale(b.forward, fwd), scale(b.right, side)), scale(b.up, vert)), pushing = len(wish) > 0;
+  const top = SPEEDS[speedIdx] * (keys.has('shift') ? 5 : 1), before = cam.pos;
+  if (pushing) warp = null;
+  if (warp) vel = [0, 0, 0];
+  else {
+    const target = scale(wish, top);
+    vel = calm.matches ? target : stepVelocity(vel, target, SPEEDS[speedIdx], dt);
+    if (len(vel) > 0) cam.pos = add(cam.pos, scale(vel, dt));
   }
   if (warp) {
     const t = clamp((now - warp.t0) / warp.dur, 0, 1), e = easeInOut(t), turnT = easeInOut(clamp((t - warp.turnAt) * 2.5, 0, 1));
@@ -1647,6 +1655,9 @@ function step(now: number) {
     if (warp.fov) cam.fov = warp.fov[0] + (warp.fov[1] - warp.fov[0]) * e;
     if (t >= 1) { const done = warp.done; warp = null; done?.(); }
   }
+  // The stars take the colour of the speed, on guided flights too.
+  const moved = sub(cam.pos, before), speed = dt > 0 ? len(moved) / dt : 0, amount = shiftAt(speed);
+  cam.shift = amount > 0 ? { dir: normalize(moved), amount } : undefined;
 
   lookDeep(now);
 
@@ -1833,7 +1844,7 @@ function drawOverlay(now: number, odpr: number) {
 // ---------- boot ----------
 /** Development only, used by scripts/shots.mjs and `?scene=`: jump straight to a fixed view with no flight animation. */
 async function devScene(s: { pos: Vec3; look?: number; fov?: number; culture?: string | null; years?: number }) {
-  warp = null; hideCard(); closeModal();
+  warp = null; vel = [0, 0, 0]; hideCard(); closeModal();
   cam.pos = [...s.pos] as Vec3; cam.fov = s.fov ?? 60; cam.up = NORTH; cam.roll = 0;
   if (s.look !== undefined && starIdx(s.look) >= 0) Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(s.look)), cam.pos)), cam.up));
   await activate(s.culture ?? null, true);
