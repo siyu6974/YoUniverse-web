@@ -332,7 +332,7 @@ function updateFades(snap = false) {
     const next = snap ? target : f.fade + (target - f.fade) * 0.35;
     const v = Math.abs(next - target) < 0.01 ? target : next;
     f.fade = v;
-    fade.fill(lineStrength(v, show.art && f.art ? f.art.fade?.() ?? 1 : 0), f.segStart, f.segStart + f.segCount);
+    fade.fill(lineStrength(v, show.art && f.art && !(place.on && place.fig === f) ? f.art.fade?.() ?? 1 : 0), f.segStart, f.segStart + f.segCount);
   }
   if (snap || fade.length !== lastFades.length || fade.some((v, i) => v !== lastFades[i])) renderer.updateLineFade(lineSet, lastFades = fade);
 }
@@ -360,6 +360,7 @@ function loadArtwork(spec: NonNullable<Constellation['artwork']>, token: number,
       if (clock.years) repin(art);
       artworks.push(art);
       fig.art = art;
+      lastFade = 0; // its lines go faint at once
     } catch { /* a cross-origin image without CORS headers cannot be drawn */ }
   };
   img.src = spec.src;
@@ -1498,6 +1499,7 @@ function bindInput() {
 
 function toggle(k: keyof typeof show) {
   show[k] = !show[k];
+  lastFade = 0;
   $(`t-${k}`).setAttribute('aria-pressed', String(show[k]));
 }
 
