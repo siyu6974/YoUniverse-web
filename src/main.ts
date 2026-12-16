@@ -3,6 +3,7 @@ import { dialogFrame, enterSubmits } from './dialog';
 import { MAX_YEARS, driftStars, heldPins, yearsLabel } from './drift';
 import { DeepSky } from './deep';
 import { MilkyWay } from './milkyway';
+import { Nebulae } from './nebulae';
 import { BASE, DEEP, shareAt, THIN } from './edge';
 import { loadCatalog, nearestStar, pickStar, starAbsMag, starName, starPos, type Catalog } from './catalog';
 import {
@@ -156,6 +157,7 @@ const DEEP_IDS = 1_000_000;
 /** Null until its index has arrived, and for good when the site was built without it. */
 let deep: DeepSky | null = null;
 let milkyWay: MilkyWay | null = null;
+let nebulae: Nebulae | null = null;
 let deepReady: Promise<unknown> = Promise.resolve(), deepSettled = false;
 /** Stars of the culture on show that could not be loaded so far. */
 let lacking: number[] = [];
@@ -1511,8 +1513,10 @@ function step(now: number) {
 
   // Everything per-star happens on the GPU from here.
   milkyWay?.update(cam.pos, now);
+  nebulae?.update(cam.pos, cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), cam.fov, renderer.width / renderer.height);
   renderer.begin();
   milkyWay?.draw(cameraBasis(cam.yaw, cam.pitch, cam.up, cam.roll), cam.fov, renderer.width / renderer.height, now);
+  nebulae?.draw();
   if (now - lastFade > 90) { lastFade = now; updateFades(); }
   if (show.art) for (const a of artworks) {
     const fd = a.fade?.() ?? 1;
@@ -1710,6 +1714,7 @@ async function boot() {
   openDeepSky();
   // The sky works without its glow.
   try { milkyWay = new MilkyWay(renderer.gl, 'data/milky-way.jpg'); } catch (err) { console.error(err); }
+  if (import.meta.env.DEV) { nebulae = new Nebulae(renderer.gl); nebulae.look = +(new URLSearchParams(location.search).get('neb') ?? 0); }
   lineSet = renderer.createLineSet(); hiSet = renderer.createLineSet(); draftSet = renderer.createLineSet();
   registry = await fetch('cultures/index.json').then((r) => r.json()).catch(() => []);
   for (const r of registry) bundled.add(r.id);
@@ -1729,7 +1734,7 @@ async function boot() {
   $('loading').hidden = true;
   document.body.classList.remove('loading');
   requestAnimationFrame(step);
-  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, glow: () => milkyWay, deep: () => deep, cat: () => cat, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
+  if (import.meta.env.DEV) Object.assign(window, { __yo: { cam, glow: () => milkyWay, nebulae: () => nebulae, deep: () => deep, cat: () => cat, visit: (id: string) => { const pl = places.find((p) => p.cultures.some((c) => c.id === id)); if (pl) visit(pl, id); }, places: () => places, art: (i: number, src: string) => beginArt(figures[i], src), look: (starId: number) => { Object.assign(cam, yawPitchOf(normalize(sub(starPos(cat, starIdx(starId)), cam.pos)), cam.up)); } , scene: devScene,
     // Puts the observer where a flight to a star ends.
     arrive: (id: number) => { const p = starPos(cat, starIdx(id)); cam.pos = add(p, scale(normalize(sub(cam.pos, p)), 0.05)); },
     // Used by scripts/shots.mjs: adds a culture as if this visitor had drawn it.
